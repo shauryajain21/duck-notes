@@ -1,9 +1,9 @@
 #!/bin/zsh
-# Builds "My Notes.app" into mac/build/ (needs only the Xcode Command Line Tools).
+# Builds "Duck Notes.app" into mac/build/ (needs only the Xcode Command Line Tools).
 #   zsh mac/build.sh            # build
 #   zsh mac/build.sh --install  # build and copy to ~/Applications
 #   zsh mac/build.sh --url https://your-notes.up.railway.app   # bake in your server (skips the first-launch question)
-#   zsh mac/build.sh --zip      # also make build/My-Notes-mac.zip for a GitHub release
+#   zsh mac/build.sh --zip      # also make build/Duck-Notes-mac.zip for a GitHub release
 set -e
 INSTALL=0; ZIP=0; SERVER=""
 while [[ $# -gt 0 ]]; do
@@ -16,7 +16,7 @@ while [[ $# -gt 0 ]]; do
 done
 cd "${0:a:h}"
 BUILD=build
-APP="$BUILD/My Notes.app"
+APP="$BUILD/Duck Notes.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
@@ -36,14 +36,14 @@ codesign --force --deep --sign - "$APP" >/dev/null 2>&1
 echo "Built $PWD/$APP"
 
 if [[ $ZIP == 1 ]]; then
-  rm -f "$BUILD/My-Notes-mac.zip"
-  ditto -c -k --keepParent "$APP" "$BUILD/My-Notes-mac.zip"
-  echo "Zipped $PWD/$BUILD/My-Notes-mac.zip"
+  rm -f "$BUILD/Duck-Notes-mac.zip"
+  ditto -c -k --keepParent "$APP" "$BUILD/Duck-Notes-mac.zip"
+  echo "Zipped $PWD/$BUILD/Duck-Notes-mac.zip"
 fi
 
 if [[ $INSTALL == 1 ]]; then
   mkdir -p ~/Applications
-  rm -rf ~/Applications/"My Notes.app"
-  cp -R "$APP" ~/Applications/"My Notes.app"
-  echo "Installed to ~/Applications/My Notes.app"
+  rm -rf ~/Applications/"My Notes.app" ~/Applications/"Duck Notes.app"   # older builds were called My Notes
+  cp -R "$APP" ~/Applications/"Duck Notes.app"
+  echo "Installed to ~/Applications/Duck Notes.app"
 fi

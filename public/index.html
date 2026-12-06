@@ -8,12 +8,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="My Notes">
+<meta name="apple-mobile-web-app-title" content="Duck Notes">
 <meta name="format-detection" content="telephone=no">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="/pwa/favicon-32.png">
-<title>My Notes</title>
+<title>Duck Notes</title>
 <style>
   /* Warm white palette */
   :root {
@@ -1118,7 +1118,7 @@ function showInstallGuide() {
   const bd = el('div', 'backdrop'), box = el('div', 'sheet');
   const close = () => bd.remove();
   bd.onclick = e => { if (e.target === bd) close(); };
-  box.append(el('div', 'sheet-title', 'Install My Notes on iPhone'));
+  box.append(el('div', 'sheet-title', 'Install Duck Notes on iPhone'));
   const steps = el('div', 'install-steps');
   const step = (num, text) => {
     const row = el('div', 'install-step');
@@ -1352,7 +1352,7 @@ function moreMenu() {
   if (isIOS && !isStandalone) items.push(['Install on iPhone…', showInstallGuide]);
   items.push(['Sign out', signOutApp]);
   if (n) items.push(['Delete page', () => remove(n.id), true]);
-  sheet(n ? n.name : 'My Notes', items);
+  sheet(n ? n.name : 'Duck Notes', items);
 }
 
 // ---------- home ----------
@@ -1374,7 +1374,7 @@ function renderHome() {
     const mainBtn = el('button', 'install-tip-btn'); mainBtn.type = 'button';
     const ic = el('img'); ic.src = '/apple-touch-icon.png'; ic.alt = '';
     const txt = el('span', 'txt');
-    txt.append(el('span', 'a', 'Install My Notes on iPhone'), el('span', 'b', 'Tap Share \u2192 Add to Home Screen for full-screen mode'));
+    txt.append(el('span', 'a', 'Install Duck Notes on iPhone'), el('span', 'b', 'Tap Share \u2192 Add to Home Screen for full-screen mode'));
     mainBtn.append(ic, txt);
     mainBtn.onclick = showInstallGuide;
     const x = el('button', 'install-tip-x'); x.type = 'button'; x.setAttribute('aria-label', 'Dismiss');

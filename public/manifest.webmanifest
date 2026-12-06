@@ -1,6 +1,6 @@
 {
-  "name": "My Notes",
-  "short_name": "My Notes",
+  "name": "Duck Notes",
+  "short_name": "Duck Notes",
   "description": "Personal notes, calendar, comments and agent tasks",
   "start_url": "/",
   "scope": "/",

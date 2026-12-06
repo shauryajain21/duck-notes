@@ -1,11 +1,11 @@
-// Notes for Mac: a native window around the hosted notes app.
+// Duck Notes for Mac: a native window around the hosted notes app.
 // Signs in once (password kept in the Keychain), adds Mac menus and shortcuts,
 // opens outside links in the browser, and handles Export/Import with the usual panels.
 import AppKit
 import WebKit
 import Security
 
-// The notes server this app opens. Asked for on first launch (My Notes ▸ Server Address… changes it) and kept in
+// The notes server this app opens. Asked for on first launch (Duck Notes ▸ Server Address… changes it) and kept in
 // user defaults. A build can also bake one in: `zsh mac/build.sh --url https://…` (Info.plist key NotesServerURL).
 enum Server {
     static let key = "NotesServerURL"
@@ -100,7 +100,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1180, height: 780),
                           styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                           backing: .buffered, defer: false)
-        window.title = "My Notes"
+        window.title = "Duck Notes"
         window.titlebarAppearsTransparent = true
         window.titleVisibility = .hidden
         window.backgroundColor = warmBackground
@@ -133,7 +133,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         if Server.url == nil { askForServer(first: true) } else { webView.load(appRequest()) }
     }
 
-    /// Ask which notes server to open (first launch, or My Notes ▸ Server Address…).
+    /// Ask which notes server to open (first launch, or Duck Notes ▸ Server Address…).
     func askForServer(first: Bool = false, problem: String? = nil) {
         let alert = NSAlert()
         alert.messageText = problem ?? (first ? "Where are your notes?" : "Notes server address")
@@ -182,7 +182,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         askForPassword(failed: failed) { password in
             guard let password, !password.isEmpty else {
                 completionHandler(.cancelAuthenticationChallenge, nil)
-                self.showMessage(title: "Not signed in", body: "Choose My Notes ▸ Sign In… to try again.", retry: true)
+                self.showMessage(title: "Not signed in", body: "Choose Duck Notes ▸ Sign In… to try again.", retry: true)
                 return
             }
             Keychain.save(password)
@@ -194,7 +194,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         guard !askingPassword else { done(nil); return }
         askingPassword = true
         let alert = NSAlert()
-        alert.messageText = failed ? "That password didn't work" : "Sign in to My Notes"
+        alert.messageText = failed ? "That password didn't work" : "Sign in to Duck Notes"
         alert.informativeText = failed ? "Try the app password again." : "Enter your notes app password. It's kept in your Mac's Keychain, so you only do this once."
         alert.addButton(withTitle: "Sign In")
         alert.addButton(withTitle: "Cancel")
@@ -351,18 +351,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
             return top
         }
 
-        main.addItem(menu("My Notes", [
-            item("About My Notes", #selector(NSApplication.orderFrontStandardAboutPanel(_:)), target: NSApp),
+        main.addItem(menu("Duck Notes", [
+            item("About Duck Notes", #selector(NSApplication.orderFrontStandardAboutPanel(_:)), target: NSApp),
             .separator(),
             item("Server Address…", #selector(changeServer(_:)), target: self),
             item("Sign In…", #selector(signIn(_:)), target: self),
             item("Sign Out", #selector(signOut(_:)), target: self),
             .separator(),
-            item("Hide My Notes", #selector(NSApplication.hide(_:)), "h", target: NSApp),
+            item("Hide Duck Notes", #selector(NSApplication.hide(_:)), "h", target: NSApp),
             item("Hide Others", #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option], target: NSApp),
             item("Show All", #selector(NSApplication.unhideAllApplications(_:)), target: NSApp),
             .separator(),
-            item("Quit My Notes", #selector(NSApplication.terminate(_:)), "q", target: NSApp),
+            item("Quit Duck Notes", #selector(NSApplication.terminate(_:)), "q", target: NSApp),
         ]))
         main.addItem(menu("File", [
             item("New Page…", #selector(newNote(_:)), "n", target: self),
@@ -395,7 +395,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
             item("Minimize", #selector(NSWindow.performMiniaturize(_:)), "m"),
             item("Zoom", #selector(NSWindow.performZoom(_:))),
             .separator(),
-            item("My Notes", #selector(showMainWindow(_:)), "1", target: self),
+            item("Duck Notes", #selector(showMainWindow(_:)), "1", target: self),
         ])
         main.addItem(windowMenu)
         NSApp.mainMenu = main

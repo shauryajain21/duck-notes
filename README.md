@@ -1,4 +1,4 @@
-# My Notes
+# 🦆 Duck Notes
 
 A personal notes app you host yourself: a calm, Notion-style editor, a ⌘K command palette, a calendar, comments and tasks you can hand to AI agents, and a native Mac app. Your notes live in your own Postgres database, behind one password.
 
@@ -16,15 +16,15 @@ A personal notes app you host yourself: a calm, Notion-style editor, a ⌘K comm
 
 ## Get the Mac app
 
-Download **My-Notes-mac.zip** from the [latest release](../../releases/latest), unzip it, and drag **My Notes** into Applications.
+Download **Duck-Notes-mac.zip** from the [latest release](../../releases/latest), unzip it, and drag **Duck Notes** into Applications.
 
 The app isn't notarised by Apple, so the first time you open it macOS will say it can't be checked. Open **System Settings ▸ Privacy & Security**, scroll down and click **Open Anyway**. Or run this once in Terminal:
 
 ```bash
-xattr -dr com.apple.quarantine "/Applications/My Notes.app"
+xattr -dr com.apple.quarantine "/Applications/Duck Notes.app"
 ```
 
-On first launch it asks for your server's address (for example `https://your-notes.up.railway.app`), then your password, which it keeps in the Keychain. Change the address any time under **My Notes ▸ Server Address…**.
+On first launch it asks for your server's address (for example `https://your-notes.up.railway.app`), then your password, which it keeps in the Keychain. Change the address any time under **Duck Notes ▸ Server Address…**.
 
 To build it yourself instead (needs only the Xcode Command Line Tools):
 

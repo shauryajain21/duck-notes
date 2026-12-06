@@ -77,9 +77,12 @@ const RULES = [
   [/\b(archive[sd]?|old|past)\b/, Archive],
 ];
 
+// The Duck Notes logo (drawn from scripts/duck.py).
+const DUCK = [["polygon", {"points": "17.52,14.88 19.68,12.48 21.12,11.28 21.72,12.00 21.24,14.40 19.44,16.80", "fill": "#FFD04D", "stroke": "none"}], ["ellipse", {"cx": 13.44, "cy": 15.96, "rx": 6.96, "ry": 4.92, "fill": "#FFD04D", "stroke": "none"}], ["ellipse", {"cx": 10.8, "cy": 12.72, "rx": 4.08, "ry": 3.6, "fill": "#FFD04D", "stroke": "none"}], ["ellipse", {"cx": 9.6, "cy": 8.76, "rx": 4.92, "ry": 4.92, "fill": "#FFD04D", "stroke": "none"}], ["ellipse", {"cx": 10.2, "cy": 3.72, "rx": 0.77, "ry": 1.32, "fill": "#FFD04D", "stroke": "none"}], ["ellipse", {"cx": 11.16, "cy": 4.08, "rx": 0.62, "ry": 1.01, "fill": "#FFD04D", "stroke": "none"}], ["ellipse", {"cx": 14.76, "cy": 15.72, "rx": 3.12, "ry": 1.73, "fill": "#F4BC2E", "stroke": "none"}], ["ellipse", {"cx": 5.16, "cy": 10.68, "rx": 1.49, "ry": 0.72, "fill": "#E9792A", "stroke": "none"}], ["ellipse", {"cx": 4.92, "cy": 9.96, "rx": 1.87, "ry": 0.96, "fill": "#FF9A3C", "stroke": "none"}], ["ellipse", {"cx": 9.0, "cy": 11.16, "rx": 1.08, "ry": 0.65, "fill": "#FFB3A1", "stroke": "none"}], ["ellipse", {"cx": 7.8, "cy": 8.28, "rx": 0.96, "ry": 1.1, "fill": "#2B2620", "stroke": "none"}], ["ellipse", {"cx": 7.51, "cy": 7.87, "rx": 0.34, "ry": 0.36, "fill": "#FFFFFF", "stroke": "none"}]];
+
 const UI = { plus: Plus, folderPlus: FolderPlus, pencil: Pencil, trash: Trash2, move: ArrowRightLeft,
   back: ChevronLeft, more: Ellipsis, wand: WandSparkles, type: Type, history: History, restore: RotateCcw, close: X,
-  search: Search, chevron: ChevronDown, download: Download, upload: Upload, newPage: SquarePen, brand: NotebookPen,
+  search: Search, chevron: ChevronDown, download: Download, upload: Upload, newPage: SquarePen, brand: DUCK,
   section: Library, inbox: Inbox, enter: CornerDownLeft, right: ChevronRight, filePlus: FilePlus2, folderInput: FolderInput,
   home: House, calendar: CalendarDays, comment: MessageSquare, tasks: ListChecks, check: CircleCheck, medal: Medal, link: Link2, bug: Bug, idea: Lightbulb };
 
