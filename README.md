@@ -1,0 +1,84 @@
+# My Notes
+
+A personal notes app you host yourself: a calm, Notion-style editor, a ⌘K command palette, a calendar, comments and tasks you can hand to AI agents, and a native Mac app. Your notes live in your own Postgres database, behind one password.
+
+## What it does
+
+- **Write like Notion.** Markdown as you type, a `/` menu for blocks (headings, to-dos, toggles, subpages), a selection toolbar, red text (⌥⌘R) and space-themed highlights (galaxy, sun, Mars, asteroid).
+- **Find anything with ⌘K.** Searches titles, the text inside pages, sections and actions, and forgives typos. **⌘N** asks for a section, then a folder.
+- **Organise** pages in sections and folders, with subpages inside pages.
+- **Plan on a calendar.** Give a page a day or a range of days by dragging across the month view.
+- **Prioritise with medals.** Turn on medal mode (⌥⌘P) and click lines in order: gold 1, silver 2, bronze 3…
+- **Comment and assign.** Comment on any text, or assign it as a task to Claude or another agent. Each agent gets a dashboard with status, updates and notes.
+- **Work with Claude over MCP.** Claude can read, write, comment, plan and work on its tasks through a built-in MCP connector, within short, readable writing limits. What it adds is marked with its logo.
+- **Stay safe.** Every edit is kept in version history, deleted pages can be brought back, and pages you haven't opened in a week get a gentle clean-up reminder.
+- **Extras:** shopping links become product cards, Fix writing corrects typos with AI, and a bug button logs bugs and feature ideas to a running list.
+
+## Get the Mac app
+
+Download **My-Notes-mac.zip** from the [latest release](../../releases/latest), unzip it, and drag **My Notes** into Applications.
+
+The app isn't notarised by Apple, so the first time you open it macOS will say it can't be checked. Open **System Settings ▸ Privacy & Security**, scroll down and click **Open Anyway**. Or run this once in Terminal:
+
+```bash
+xattr -dr com.apple.quarantine "/Applications/My Notes.app"
+```
+
+On first launch it asks for your server's address (for example `https://your-notes.up.railway.app`), then your password, which it keeps in the Keychain. Change the address any time under **My Notes ▸ Server Address…**.
+
+To build it yourself instead (needs only the Xcode Command Line Tools):
+
+```bash
+zsh mac/build.sh --install
+```
+
+## Run your own server
+
+You need Node 22 and a Postgres database. The app creates its tables on first start.
+
+**On Railway** (what this was built on):
+
+1. Create a project with a **Postgres** database and an empty service called `notes-app`.
+2. In the service's variables set `DATABASE_URL` (reference the Postgres one) and `APP_PASSWORD`. Optionally set `ANTHROPIC_API_KEY` for Fix writing and AI page icons.
+3. Deploy from this folder with `railway up --service notes-app`, then generate a public domain for the service.
+
+**Anywhere else:**
+
+```bash
+npm install
+cp .env.example .env   # then fill it in
+set -a; source .env; set +a
+npm start
+```
+
+Every setting is described in [.env.example](.env.example).
+
+## Connect Claude (MCP)
+
+```bash
+zsh scripts/setup-mcp.sh --claude-code
+```
+
+This creates a secret connector URL, stores it on Railway, copies it to your clipboard without printing it, and adds it to Claude Code as `notes`. To use it on claude.ai instead, paste the URL under **Settings ▸ Connectors ▸ Add custom connector**. Running the script again replaces the URL and cuts off the old one. If you don't host on Railway, set `MCP_TOKEN` yourself and use `https://<your server>/mcp/<token>`.
+
+## Develop
+
+The editor (TipTap) and icons are bundled from `src/` into `public/` with esbuild:
+
+```bash
+npm run bundle
+```
+
+| Path | What it is |
+| --- | --- |
+| `server.js` | Express server: sign-in, notes storage with sync and merging, link previews, Fix writing |
+| `auth.js` | Sign-in page and year-long session cookie |
+| `mcp.js` | The MCP connector: notes, calendar, comments and tasks tools |
+| `versions.js` | Version history and deleted pages |
+| `public/index.html` | The whole web app (one page) |
+| `src/` | Editor extensions: formatting, callouts, subpages, comments, highlights, medals |
+| `mac/` | The native Mac app (Swift, AppKit + WebKit) |
+
+## Licence
+
+[MIT](LICENSE)

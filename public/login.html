@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fbfaf8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1f1e1c" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="My Notes">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/pwa/favicon-32.png">
+<meta name="robots" content="noindex">
+<title>My Notes</title>
+<style>
+  :root { --bg: #fbfaf8; --ink: #37352f; --muted: #8e8a82; --line: #e9e6e0; --accent: #8a6a4f; --card: #ffffff; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #1f1e1c; --ink: #ebe9e4; --muted: #9b978f; --line: #363431; --accent: #c4a283; --card: #262523; }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; height: 100dvh; background: var(--bg); color: var(--ink);
+    font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; overscroll-behavior: none; }
+  body { display: flex; align-items: center; justify-content: center;
+    padding: max(24px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+  form { width: 100%; max-width: 340px; display: flex; flex-direction: column; gap: 12px; }
+  .mark { width: 40px; height: 40px; border-radius: 11px; display: flex; align-items: center; justify-content: center;
+    background: var(--card); color: var(--accent); box-shadow: 0 0 0 1px var(--line), 0 2px 8px rgba(55, 53, 47, .06); margin-bottom: 6px; }
+  h1 { margin: 0; font-size: 24px; letter-spacing: -.02em; }
+  p { margin: 0 0 6px; color: var(--muted); font-size: 14px; }
+  input[type=password] { width: 100%; height: 46px; padding: 0 14px; font: inherit; font-size: 16px; color: var(--ink);
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px; outline: none; }
+  input[type=password]:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(138, 106, 79, .15); }
+  button { height: 46px; border: 0; border-radius: 10px; background: var(--ink); color: var(--bg); font: inherit; font-weight: 600;
+    font-size: 15px; cursor: pointer; }
+  button:hover { opacity: .9; }
+  .err { color: #c2410c; font-size: 14px; min-height: 1.2em; margin: 0; }
+  .hidden { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+</style>
+</head>
+<body>
+<form method="post" action="/login">
+  <div class="mark" aria-hidden="true">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"/><path d="M2 6h4"/><path d="M2 10h4"/><path d="M2 14h4"/><path d="M2 18h4"/>
+      <path d="M21.4 5.6a2 2 0 0 0-2.8-2.8l-5.2 5.2-1 3.8 3.8-1Z"/>
+    </svg>
+  </div>
+  <h1>Your notes</h1>
+  <p>Enter your password once. This device stays signed in for a year.</p>
+  <input class="hidden" type="text" name="username" value="notes" autocomplete="username" tabindex="-1" aria-hidden="true">
+  <input type="password" name="password" placeholder="Password" autocomplete="current-password" autofocus required aria-label="Password">
+  <button type="submit">Sign in</button>
+  <p class="err" id="err" role="alert"></p>
+</form>
+<script>
+  // Keep a shared link (#thread=… / #page=…) through sign-in: the app opens it afterwards.
+  const keepLink = () => { try { if (/(thread|page)=/.test(location.hash)) sessionStorage.setItem('notes-after-login', location.hash); } catch (err) {} };
+  keepLink();
+  document.querySelector('form').addEventListener('submit', keepLink);
+  const e = new URLSearchParams(location.search).get('e');
+  document.getElementById('err').textContent = e === 'wrong' ? 'That password is not right.' : e === 'wait' ? 'Too many tries. Wait 15 minutes and try again.' : '';
+  if (e) history.replaceState(null, '', '/' + location.hash);
+</script>
+</body>
+</html>

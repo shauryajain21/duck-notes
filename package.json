@@ -1,0 +1,34 @@
+{
+  "name": "notes-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Notes organised in sections and folders, stored in Postgres",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "bundle": "node scripts/gen-icon-set.js && esbuild src/editor.js --bundle --minify --format=iife --target=es2020 --outfile=public/editor.js && esbuild src/icons.js --bundle --minify --format=iife --target=es2020 --outfile=public/icons.js"
+  },
+  "engines": {
+    "node": "22.x"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "express": "^4.21.2",
+    "pg": "^8.13.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tiptap/core": "^3.35.1",
+    "@tiptap/extension-details": "^3.35.1",
+    "@tiptap/extension-highlight": "^3.35.1",
+    "@tiptap/extension-list": "^3.35.1",
+    "@tiptap/extensions": "^3.35.1",
+    "@tiptap/pm": "^3.35.1",
+    "@tiptap/starter-kit": "^3.35.1",
+    "esbuild": "^0.28.2",
+    "lucide": "^1.87.0",
+    "markdown-it-container": "^4.0.0",
+    "tiptap-markdown": "^0.9.0"
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "name": "My Notes",
+  "short_name": "My Notes",
+  "description": "Personal notes, calendar, comments and agent tasks",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#fbfaf8",
+  "theme_color": "#fbfaf8",
+  "icons": [
+    {
+      "src": "/pwa/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "New page",
+      "short_name": "New",
+      "url": "/?action=new"
+    },
+    {
+      "name": "Calendar",
+      "short_name": "Calendar",
+      "url": "/?action=calendar"
+    }
+  ]
+}

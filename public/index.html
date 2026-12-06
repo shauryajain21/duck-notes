@@ -1,0 +1,2942 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fbfaf8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1f1e1c" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="My Notes">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/pwa/favicon-32.png">
+<title>My Notes</title>
+<style>
+  /* Warm white palette */
+  :root {
+    --bg: #fbfaf8; --panel: #f4f2ee; --ink: #37352f; --muted: #8e8a82;
+    --line: #e9e6e0; --accent: #8a6a4f; --hover: #ebe8e2; --sel: #e8e1d7;
+    --code: #f1eee9; --check: #8a6a4f; --card: #ffffff; --mark: #fcefc4;
+    --rowhover: rgba(55, 53, 47, .055); --rowsel: #ffffff; --rowsel-ring: rgba(55, 53, 47, .07); --guide: rgba(55, 53, 47, .09);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1f1e1c; --panel: #262523; --ink: #ebe9e4; --muted: #9b978f;
+      --line: #363431; --accent: #c4a283; --hover: #2f2e2b; --sel: #45403a;
+      --code: #2a2926; --check: #c4a283; --card: #262523; --mark: rgba(232, 196, 92, .32);
+      --rowhover: rgba(255, 255, 255, .05); --rowsel: #33312e; --rowsel-ring: rgba(255, 255, 255, .06); --guide: rgba(255, 255, 255, .08);
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; overscroll-behavior-y: none; }
+  button, input, textarea { font-family: inherit; touch-action: manipulation; }
+
+  .app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+  button { font-size: 13px; color: var(--ink); background: var(--bg); border: 1px solid var(--line);
+    border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+  button:hover { background: var(--hover); }
+  kbd { font: 11px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted);
+    border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; line-height: 16px; background: var(--bg); }
+
+  /* Top bar: home, where you are, search, new */
+  .bar { flex: none; display: flex; align-items: center; gap: 2px; height: 46px; padding: 0 10px; background: var(--bg); }
+  .bar.scrolled { box-shadow: 0 1px 0 var(--line); }
+  .barbtn { border: 0; background: none; color: var(--muted); height: 30px; min-width: 30px; padding: 0 7px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 7px; flex: none; }
+  .barbtn:hover { background: var(--rowhover); color: var(--ink); }
+  .bar .homebtn { color: var(--accent); }
+  .crumbs { flex: 1; min-width: 0; display: flex; align-items: center; gap: 1px; overflow: hidden; white-space: nowrap; }
+  .crumb { border: 0; background: none; color: var(--muted); font-size: 13px; padding: 3px 6px; border-radius: 6px;
+    max-width: 220px; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; min-width: 0; }
+  button.crumb:hover { background: var(--rowhover); color: var(--ink); }
+  .crumb.here { color: var(--ink); cursor: default; }
+  .crumb-sep { color: var(--muted); opacity: .45; font-size: 12px; flex: none; }
+  .searchpill { border: 1px solid var(--line); background: var(--card); color: var(--muted); height: 30px; min-width: 210px;
+    display: inline-flex; align-items: center; gap: 8px; padding: 0 6px 0 9px; border-radius: 8px; font-size: 12.5px; margin: 0 4px; }
+  .searchpill:hover { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(55, 53, 47, .08); }
+  .searchpill kbd { margin-left: auto; }
+  .status { align-self: center; font-size: 12px; color: var(--muted); white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 6px; padding: 0 8px; }
+  .status::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #9bb58a; flex: none; }
+  .status.bad::before { background: #c2410c; }
+  .status.bad { color: #c2410c; }
+  .phone-only { display: none !important; }
+
+  /* Home: where you land with nothing open */
+  .home { width: 100%; max-width: 760px; margin: 0 auto; padding: 8vh 40px 20vh; }
+  .home-date { font-size: 13px; color: var(--muted); }
+  .home-hi { font-size: 30px; font-weight: 700; letter-spacing: -.02em; margin: 2px 0 22px; line-height: 1.2; }
+  .home-search { display: flex; align-items: center; gap: 10px; width: 100%; height: 48px; padding: 0 12px 0 14px;
+    border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--muted); font-size: 15px;
+    box-shadow: 0 1px 2px rgba(55, 53, 47, .05); transition: box-shadow .15s; }
+  .home-search:hover { background: var(--card); box-shadow: 0 4px 16px rgba(55, 53, 47, .08); }
+  .home-search > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+  .home-search kbd { margin-left: auto; }
+  .home-h { display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 600;
+    letter-spacing: .07em; text-transform: uppercase; color: var(--muted); margin: 36px 0 6px; }
+  .home-h button { border: 0; background: none; color: var(--muted); font-size: 12px; letter-spacing: 0; text-transform: none;
+    font-weight: 500; display: inline-flex; align-items: center; gap: 5px; padding: 3px 6px; }
+  .home-h button:hover { color: var(--ink); background: var(--rowhover); }
+  .hrow { display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 8px; margin: 0 -8px; border-radius: 8px;
+    cursor: pointer; }
+  .hrow:hover { background: var(--rowhover); }
+  .hrow .ic { display: flex; color: var(--muted); flex: none; }
+  .hrow .t { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+  .hrow .p { flex: 1 1 0; min-width: 0; color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hrow .w { color: var(--muted); font-size: 12px; flex: none; margin-left: auto; padding-left: 8px; font-variant-numeric: tabular-nums; }
+  .places { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; margin-top: 8px; }
+  .place { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; padding: 14px 14px 13px;
+    border: 1px solid var(--line); border-radius: 12px; background: var(--card); transition: box-shadow .15s, transform .15s; }
+  .place:hover { background: var(--card); box-shadow: 0 4px 16px rgba(55, 53, 47, .08); transform: translateY(-1px); }
+  .place .ic { color: var(--accent); display: flex; margin-bottom: 6px; }
+  .place .n { font-weight: 600; font-size: 14px; }
+  .place .c { color: var(--muted); font-size: 12px; }
+  .place .f { color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; margin-top: 4px; }
+  .home-empty { color: var(--muted); padding: 10px 0; }
+
+  /* Command palette (⌘K) and the place picker (⌘N) */
+  .pal-bd { position: fixed; inset: 0; z-index: 70; display: flex; justify-content: center; align-items: flex-start;
+    padding-top: 12vh; background: rgba(30, 28, 25, .16); animation: fade .12s; }
+  .pal { width: min(640px, calc(100vw - 32px)); max-height: min(560px, 76vh); display: flex; flex-direction: column;
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
+    box-shadow: 0 24px 70px rgba(40, 36, 30, .22), 0 2px 8px rgba(40, 36, 30, .08);
+    animation: palin .16s cubic-bezier(.2, .8, .2, 1); }
+  @keyframes palin { from { transform: translateY(-8px) scale(.985); opacity: 0; } }
+  .pal-head { flex: none; display: flex; align-items: center; gap: 8px; height: 54px; padding: 0 14px; border-bottom: 1px solid var(--line); }
+  .pal-head > svg { color: var(--muted); flex: none; }
+  .pal-chips { display: contents; }
+  .pal-chip { flex: none; display: inline-flex; align-items: center; gap: 4px; max-width: 34%; font-size: 12.5px; padding: 3px 8px;
+    border-radius: 6px; background: var(--rowhover); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pal-input { flex: 1; min-width: 0; border: 0; outline: none; background: none; color: var(--ink); font-size: 16px; padding: 0; }
+  .pal-cancel { display: none; border: 0; background: none; color: var(--accent); font-size: 16px; padding: 6px 2px 6px 8px; }
+  .pal-list { flex: 1; overflow: auto; padding: 6px; overscroll-behavior: contain; }
+  .pal-group { font-size: 11px; font-weight: 550; letter-spacing: .04em; color: var(--muted); padding: 10px 10px 4px; }
+  .pal-group:first-child { padding-top: 4px; }
+  .pal-item { display: flex; align-items: center; gap: 11px; min-height: 40px; padding: 5px 10px; border-radius: 8px;
+    cursor: pointer; color: var(--ink); font-size: 14px; scroll-margin: 6px; }
+  .pal-item.active { background: var(--hover); }
+  .pal-ic { width: 20px; flex: none; display: flex; align-items: center; justify-content: center; color: var(--muted); }
+  .pal-item.active .pal-ic { color: var(--accent); }
+  .pal-main { flex: 1; min-width: 0; }
+  .pal-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pal-sub { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 1px; }
+  .pal-t b, .pal-sub b { font-weight: 650; color: var(--accent); }
+  .pal-sub b { font-weight: 600; }
+  .pal-hint { flex: none; color: var(--muted); font-size: 12px; display: inline-flex; align-items: center; gap: 4px; }
+  .pal-item:not(.active) .pal-hint.onactive { visibility: hidden; }
+  .pal-check { color: var(--accent); display: flex; }
+  .pal-empty { padding: 28px 16px; text-align: center; color: var(--muted); }
+  .pal-note { padding: 14px 12px; color: var(--muted); font-size: 13px; display: flex; align-items: center; gap: 8px; }
+  .pal-foot { flex: none; display: flex; gap: 16px; align-items: center; padding: 8px 14px; border-top: 1px solid var(--line);
+    font-size: 11.5px; color: var(--muted); background: var(--bg); }
+  .pal-foot span { display: inline-flex; align-items: center; gap: 5px; }
+  .pal-foot kbd { font-size: 10.5px; }
+
+  /* Editor */
+  main { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: auto; }
+  .page { width: 100%; max-width: 780px; margin: 0 auto; padding: 20px 56px 30vh;
+    display: flex; flex-direction: column; flex: 1; }
+  .page-icon { display: flex; width: fit-content; color: var(--accent); margin: 14px 0 2px -5px; padding: 5px; border-radius: 9px; cursor: pointer; }
+  .page-icon:hover { background: var(--rowhover); }
+  .iconpick { width: min(440px, 100%); background: var(--card); border-radius: 14px; padding: 12px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, .22); animation: rise .18s ease-out; }
+  .iconpick input { width: 100%; height: 38px; border: 1px solid var(--line); border-radius: 9px; padding: 0 11px;
+    background: var(--bg); color: var(--ink); font-size: 15px; outline: none; }
+  .iconpick input:focus { border-color: var(--accent); }
+  .iconpick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 2px; height: 290px;
+    overflow: auto; margin-top: 10px; align-content: start; }
+  .iconpick-grid button { border: 0; background: none; height: 40px; padding: 0; display: flex; align-items: center;
+    justify-content: center; color: var(--ink); border-radius: 8px; }
+  .iconpick-grid button:hover { background: var(--hover); }
+  .iconpick-grid button.on { background: var(--sel); color: var(--accent); }
+  .iconpick-empty { grid-column: 1 / -1; color: var(--muted); text-align: center; padding: 30px 0; }
+  .iconpick-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; }
+  .iconpick-note { color: var(--muted); font-size: 12px; }
+  @media (max-width: 700px) {
+    .iconpick { border-radius: 14px 14px 0 0; padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+    .iconpick input { font-size: 16px; height: 42px; }
+  }
+  .title { border: 0; background: none; color: var(--ink); font-size: 38px; font-weight: 700;
+    line-height: 1.2; padding: 6px 0 4px; outline: none; width: 100%; }
+  .meta { color: var(--muted); font-size: 12px; padding-bottom: 18px; }
+  .body { flex: 1; border: 0; background: none; color: var(--ink); font-size: 16px; line-height: 1.7;
+    padding: 0; outline: none; resize: none; }
+
+  /* Rendered markdown */
+  .prose { flex: 1; font-size: 16px; line-height: 1.7; cursor: text; }
+  .prose .ProseMirror { outline: none; min-height: 100%; }
+  .prose .ProseMirror > * + * { margin-top: .35em; }
+  .prose p { margin: 0; }
+  .prose h1, .prose h2, .prose h3 { line-height: 1.3; margin: 1.1em 0 .1em; font-weight: 650; }
+  .prose h1 { font-size: 1.85em; } .prose h2 { font-size: 1.45em; } .prose h3 { font-size: 1.2em; }
+  .prose .ProseMirror > :first-child { margin-top: 0; }
+  .prose ul, .prose ol { margin: .2em 0; padding-left: 1.5em; }
+  .prose li > p { margin: 0; }
+  .prose li::marker { color: var(--muted); }
+  .prose blockquote { margin: .4em 0; padding: 2px 0 2px 14px; border-left: 3px solid var(--ink); }
+  .prose code { background: var(--code); color: var(--accent); padding: .1em .35em; border-radius: 4px;
+    font: .88em/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .prose pre { background: var(--code); padding: 14px 16px; border-radius: 6px; overflow-x: auto; margin: .5em 0; }
+  .prose pre code { background: none; color: var(--ink); padding: 0; font-size: .86em; }
+  .prose hr { border: 0; border-top: 1px solid var(--line); margin: 1.2em 0; }
+  .prose a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+  .prose strong { font-weight: 650; }
+  .prose ul[data-type="taskList"] { list-style: none; padding-left: 2px; }
+  .prose ul[data-type="taskList"] li { display: flex; gap: 8px; align-items: flex-start; }
+  .prose ul[data-type="taskList"] li > label { flex: none; margin-top: .28em; user-select: none; }
+  .prose ul[data-type="taskList"] li > div { flex: 1; min-width: 0; }
+  .prose ul[data-type="taskList"] input { width: 15px; height: 15px; margin: 0; accent-color: var(--check); cursor: pointer; }
+  .prose li[data-checked="true"] > div { color: var(--muted); text-decoration: line-through; }
+  .prose .is-empty::before { content: attr(data-placeholder); float: left; height: 0;
+    color: var(--muted); opacity: .6; pointer-events: none; }
+  .prose mark { background: var(--mark); color: inherit; padding: .05em .15em; border-radius: 3px;
+    -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .prose s { color: var(--muted); }
+  .prose span[data-color="red"] { color: #d0312d; }
+  .fmtbar button[aria-label^="Red text"] { color: #d0312d; }
+  .fmtbar button[aria-label^="Red text"].on { background: rgba(208, 49, 45, .1); }
+  @media (prefers-color-scheme: dark) {
+    .prose span[data-color="red"], .fmtbar button[aria-label^="Red text"] { color: #ff7a6e; }
+  }
+
+  /* Agent callouts: text an AI agent added, in a minimal translucent block with its logo */
+  .prose .callout { display: flex; gap: 10px; align-items: flex-start; margin: .55em 0; padding: 9px 14px 10px 11px;
+    border-radius: 10px; background: rgba(138, 106, 79, .055); border: 1px solid rgba(138, 106, 79, .12);
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+  .prose .callout[data-agent="claude"] { background: rgba(217, 119, 87, .06); border-color: rgba(217, 119, 87, .14); }
+  .prose .callout-logo { flex: none; display: flex; margin-top: .3em; color: var(--muted); user-select: none; }
+  .prose .callout-body { flex: 1; min-width: 0; }
+  .prose .callout-body > :first-child { margin-top: 0; }
+  @media (prefers-color-scheme: dark) {
+    .prose .callout { background: rgba(196, 162, 131, .07); border-color: rgba(196, 162, 131, .14); }
+    .prose .callout[data-agent="claude"] { background: rgba(217, 119, 87, .09); border-color: rgba(217, 119, 87, .2); }
+  }
+
+  /* Subpage blocks */
+  .prose .subpage { display: flex; align-items: center; gap: 8px; padding: 3px 6px; margin: .15em -6px; border-radius: 6px;
+    cursor: pointer; color: var(--ink); font-weight: 500; user-select: none; }
+  .prose .subpage:hover { background: var(--hover); }
+  .prose .subpage-icon { display: flex; color: var(--muted); }
+  .prose .subpage-title { border-bottom: 1px solid var(--line); line-height: 1.45; }
+  .prose .subpage.gone { color: var(--muted); cursor: default; font-weight: 400; font-style: italic; }
+  .prose .subpage.gone .subpage-title { border-bottom: 0; }
+  .prose .ProseMirror-selectednode.subpage { background: var(--sel); }
+  .byline { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); }
+  .byline svg { flex: none; }
+
+  /* Toggle lists ("dropdowns") */
+  .prose [data-type="details"] { display: flex; gap: 4px; align-items: flex-start; margin: .15em 0; }
+  .prose [data-type="details"] > button { flex: none; width: 24px; height: 27px; padding: 0; border: 0; background: none;
+    border-radius: 4px; color: var(--muted); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .prose [data-type="details"] > button:hover { background: var(--hover); }
+  .prose [data-type="details"] > button::before { content: ''; border-style: solid; border-width: 5px 0 5px 7px;
+    border-color: transparent transparent transparent currentColor; transition: transform .15s; }
+  .prose [data-type="details"].is-open > button::before { transform: rotate(90deg); }
+  .prose [data-type="details"] > div { flex: 1; min-width: 0; }
+  .prose [data-type="details"] summary { list-style: none; font-weight: 500; }
+  .prose [data-type="details"] summary::-webkit-details-marker { display: none; }
+  .prose [data-type="detailsContent"] { padding-top: 2px; }
+  .prose [data-type="details"]:not(.is-open) [data-type="detailsContent"] { display: none; }
+
+  /* Selection toolbar and block menus */
+  .fmtbar { position: fixed; z-index: 40; display: flex; align-items: center; gap: 1px; padding: 3px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 9px;
+    box-shadow: 0 6px 24px rgba(40, 36, 30, .14), 0 1px 3px rgba(40, 36, 30, .08); }
+  .fmtbar[hidden] { display: none; }
+  .fmtbar button { border: 0; background: none; color: var(--ink); height: 30px; min-width: 30px; padding: 0 6px;
+    border-radius: 6px; display: flex; align-items: center; justify-content: center; gap: 3px; font-size: 13px; }
+  .fmtbar button:hover { background: var(--hover); }
+  .fmtbar button.on { color: var(--accent); background: var(--sel); }
+  .fmt-turn { font-weight: 500; padding: 0 8px !important; }
+  .fmt-turn svg { color: var(--muted); }
+  .fmt-sep { width: 1px; align-self: stretch; margin: 4px 3px; background: var(--line); }
+  .blockmenu { display: flex; flex-direction: column; padding: 5px; }
+  .blockmenu.floating { position: fixed; z-index: 45; min-width: 220px; max-height: 340px; overflow-y: auto;
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    box-shadow: 0 10px 30px rgba(40, 36, 30, .16), 0 1px 3px rgba(40, 36, 30, .08); }
+  .bm-head { font-size: 11px; color: var(--muted); padding: 6px 8px 4px; letter-spacing: .03em; }
+  .bm-item { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; background: none; text-align: left;
+    padding: 6px 8px; border-radius: 6px; color: var(--ink); font-size: 14px; }
+  .bm-item:hover, .bm-item.active { background: var(--hover); }
+  .bm-icon { width: 30px; height: 30px; flex: none; display: flex; align-items: center; justify-content: center;
+    border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); }
+  .bm-label { flex: 1; }
+  .bm-hint { color: var(--muted); font-size: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .bm-check { color: var(--accent); display: flex; }
+  .sheet .blockmenu { padding: 0 2px; }
+  .sheet .bm-item { font-size: 16px; padding: 9px 10px; }
+
+  /* Fix writing */
+  .meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .fixbtn { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line); background: var(--bg);
+    color: var(--ink); font-size: 12px; padding: 3px 9px 3px 7px; border-radius: 999px; }
+  .fixbtn svg { color: var(--accent); }
+  .fixbtn:hover { background: var(--hover); }
+  .fixbtn:disabled { opacity: .7; cursor: progress; }
+  .fixbtn.busy svg { animation: spinwand 1s linear infinite; }
+  @keyframes spinwand { to { transform: rotate(360deg); } }
+  .toast { position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translateX(-50%);
+    z-index: 60; display: flex; align-items: center; gap: 12px; max-width: calc(100vw - 32px);
+    background: #37352f; color: #f4f2ee; padding: 10px 14px; border-radius: 10px; font-size: 14px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .2); animation: rise .18s ease-out; }
+  .toast button { border: 0; background: none; color: #e8c9a6; font-weight: 600; padding: 2px 4px; font-size: 14px; }
+
+  /* Version history */
+  .hist-bd { align-items: center; padding: 24px; }
+  .hist { width: min(1040px, 100%); height: min(720px, 100%); background: var(--bg); border-radius: 14px;
+    display: grid; grid-template-columns: 280px 1fr; overflow: hidden; box-shadow: 0 20px 60px rgba(0, 0, 0, .25);
+    animation: rise .18s ease-out; }
+  .hist-list { background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+  .hist-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 14px 10px; font-weight: 600; font-size: 15px; }
+  .hist-head button, .hist-bar .back { border: 0; background: none; color: var(--muted); display: flex; align-items: center; padding: 4px; }
+  .hist-sub { color: var(--muted); font-size: 12px; padding: 0 14px 10px; line-height: 1.4; }
+  .hist-items { flex: 1; overflow: auto; padding: 0 8px 12px; }
+  .hist-day { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; padding: 12px 8px 4px; }
+  .hist-item { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; border: 0; background: none;
+    padding: 8px 10px; border-radius: 7px; font-size: 14px; color: var(--ink); }
+  .hist-item:hover { background: var(--hover); }
+  .hist-item.active { background: var(--sel); }
+  .hist-item .when { font-variant-numeric: tabular-nums; }
+  .hist-item .what { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+  .hist-badge { font-size: 11px; padding: 1px 7px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); color: var(--muted); }
+  .hist-view { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .hist-bar { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+  .hist-bar .back { display: none; color: var(--accent); font-size: 15px; }
+  .hist-bar .label { flex: 1; color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hist-restore { display: inline-flex; align-items: center; gap: 6px; background: var(--ink); color: var(--bg);
+    border: 0; border-radius: 8px; padding: 7px 12px; font-size: 13px; font-weight: 500; }
+  .hist-restore:hover { background: var(--ink); opacity: .9; }
+  .hist-restore:disabled { opacity: .35; cursor: default; }
+  .hist-doc { flex: 1; overflow: auto; padding: 28px 44px 60px; }
+  .hist-doc h1 { font-size: 30px; margin: 0 0 14px; line-height: 1.2; }
+  .hist-empty { margin: auto; color: var(--muted); padding: 24px; text-align: center; }
+  @media (max-width: 700px) {
+    .hist-bd { padding: 0; }
+    .hist { width: 100%; height: 100%; border-radius: 0; grid-template-columns: 1fr; }
+    .hist-list { padding-top: env(safe-area-inset-top); border-right: 0; }
+    .hist-view { display: none; padding-top: env(safe-area-inset-top); }
+    .hist.showing .hist-list { display: none; }
+    .hist.showing .hist-view { display: flex; }
+    .hist-bar .back { display: flex; }
+    .hist-doc { padding: 18px 18px 60px; }
+    .hist-item { padding: 12px 10px; font-size: 16px; }
+  }
+  .prose ::selection, .title::selection { background: var(--sel); }
+
+  /* Product cards (pasted shopping links) */
+  .prose div[data-type="product-list"] { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: 14px; margin: .7em 0; }
+  .pcard { position: relative; display: flex; flex-direction: column; border: 1px solid var(--line);
+    border-radius: 10px; overflow: hidden; background: var(--card); transition: box-shadow .15s, transform .15s; }
+  .pcard:hover { box-shadow: 0 4px 16px rgba(55, 53, 47, .09); transform: translateY(-1px); }
+  .ProseMirror-focused .ProseMirror-selectednode.pcard { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .prose a.pimg { display: flex; align-items: center; justify-content: center; aspect-ratio: 4 / 3; background: #fff;
+    padding: 12px; overflow: hidden; text-decoration: none; }
+  .pimg img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .prose a.pimg.noimg { background: var(--code); color: var(--muted); font-size: 34px; font-weight: 600; }
+  .pbody { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 3px; flex: 1; }
+  .psite { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .prose a.ptitle { color: var(--ink); text-decoration: none; font-size: 13.5px; line-height: 1.38; font-weight: 500;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
+  .prose a.ptitle:hover { text-decoration: underline; }
+  .pprice { font-weight: 650; font-size: 15px; margin-top: auto; padding-top: 4px; }
+  .pdel { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; padding: 0; border-radius: 50%;
+    display: none; align-items: center; justify-content: center; font-size: 15px; line-height: 1;
+    background: rgba(255, 255, 255, .92); border: 1px solid var(--line); color: #37352f; }
+  .pcard:hover .pdel { display: flex; }
+  .pcard.loading a.pimg { animation: pulse 1.2s ease-in-out infinite; background: var(--code); }
+  .pcard.loading .ptitle { color: var(--muted); }
+  @keyframes pulse { 50% { opacity: .55; } }
+  .placeholder { margin: auto; color: var(--muted); text-align: center; padding: 24px; }
+  ::placeholder { color: var(--muted); opacity: .7; }
+
+  /* Row "⋯" menu (touch screens) and the action sheet it opens */
+  .row .more { display: none; border: 0; background: none; color: var(--muted); font-size: 18px; line-height: 1;
+    padding: 4px 8px; margin-right: -4px; }
+  .backdrop { position: fixed; inset: 0; background: rgba(30, 28, 25, .35); z-index: 50;
+    display: flex; align-items: flex-end; justify-content: center; animation: fade .15s; }
+  .sheet { background: var(--bg); width: 100%; max-width: 420px; max-height: 80vh; overflow: auto;
+    border-radius: 14px 14px 0 0; padding: 8px 8px max(10px, env(safe-area-inset-bottom));
+    box-shadow: 0 -8px 30px rgba(0, 0, 0, .15); animation: rise .18s ease-out; }
+  .sheet-title { color: var(--muted); font-size: 13px; text-align: center; padding: 10px 12px 8px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sheet-item { display: block; width: 100%; text-align: left; border: 0; border-radius: 10px; background: none;
+    font-size: 16px; padding: 13px 14px; color: var(--ink); }
+  .sheet-item:hover { background: var(--hover); }
+  .sheet-item.danger { color: #c2410c; }
+  .sheet-item.cancel { text-align: center; color: var(--muted); margin-top: 4px; border-top: 1px solid var(--line); border-radius: 0; }
+  .sheet-note { color: var(--muted); font-size: 14px; padding: 6px 14px 12px; }
+  @keyframes fade { from { opacity: 0; } }
+  @keyframes rise { from { transform: translateY(30px); opacity: 0; } }
+  @media (min-width: 701px) { .backdrop { align-items: center; } .sheet { border-radius: 14px; padding-bottom: 8px; } }
+
+  /* Calendar */
+  .barbtn.on { color: var(--accent); background: var(--rowhover); }
+  .hrow .w.now { color: var(--accent); font-weight: 550; }
+  .cal { width: 100%; max-width: 1180px; margin: 0 auto; padding: 18px 32px 60px; }
+  .cal-head { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+  .cal-title { font-size: 24px; font-weight: 700; letter-spacing: -.02em; }
+  .cal-help { color: var(--muted); font-size: 12.5px; flex: 1; }
+  .cal-nav { display: flex; align-items: center; gap: 2px; }
+  .cal-today { border: 1px solid var(--line); background: var(--card); font-size: 12.5px; padding: 4px 10px; border-radius: 7px; margin-right: 4px; }
+  .cal-names { display: grid; grid-template-columns: repeat(7, 1fr); font-size: 11px; font-weight: 600; letter-spacing: .06em;
+    text-transform: uppercase; color: var(--muted); padding: 0 0 6px; }
+  .cal-names > div { padding-left: 8px; }
+  .cal-grid { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--card);
+    touch-action: none; user-select: none; -webkit-user-select: none; }
+  .cal-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: 3px; min-height: 108px; padding-bottom: 6px;
+    border-top: 1px solid var(--line); }
+  .cal-week:first-child { border-top: 0; }
+  .cal-day { grid-row: 1 / -1; border-left: 1px solid var(--line); padding: 6px 8px; cursor: cell; transition: background .08s; }
+  .cal-day:first-child { border-left: 0; }
+  .cal-day.weekend { background: rgba(55, 53, 47, .018); }
+  .cal-day.other .cal-num { opacity: .4; }
+  .cal-day:hover { background: var(--rowhover); }
+  .cal-day.picking { background: rgba(138, 106, 79, .13); }
+  .cal-num { font-size: 12.5px; font-variant-numeric: tabular-nums; color: var(--ink); display: inline-flex; align-items: center;
+    justify-content: center; min-width: 22px; height: 22px; border-radius: 11px; margin-left: -4px; }
+  .cal-day.today .cal-num { background: var(--accent); color: #fff; font-weight: 600; }
+  .cal-bar { z-index: 1; display: flex; align-items: center; gap: 5px; margin: 0 4px; padding: 0 8px; height: 22px; border-radius: 6px;
+    background: color-mix(in srgb, var(--accent) 15%, var(--card)); color: var(--ink); font-size: 12.5px; font-weight: 500; cursor: grab; min-width: 0;
+    overflow: hidden; white-space: nowrap; touch-action: none; transition: box-shadow .12s; }
+  .cal-bar:hover { box-shadow: 0 0 0 1px rgba(138, 106, 79, .35); }
+  .cal-bar.dragging { opacity: .5; cursor: grabbing; }
+  .cal-bar.clip-start { margin-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+  .cal-bar.clip-end { margin-right: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+  .cal-bar-ic { display: flex; color: var(--accent); flex: none; }
+  .cal-bar-t { overflow: hidden; text-overflow: ellipsis; }
+  @media (prefers-color-scheme: dark) {
+    .cal-bar { background: color-mix(in srgb, var(--accent) 24%, var(--card)); }
+    .cal-day.weekend { background: rgba(255, 255, 255, .015); }
+    .cal-day.picking { background: rgba(196, 162, 131, .2); }
+  }
+
+  /* Page date picker */
+  .datechip.set { color: var(--accent); border-color: rgba(138, 106, 79, .3); }
+  .datechip svg { color: var(--accent); }
+  .datepick { max-width: 360px; padding: 6px 14px 14px; }
+  .dp-presets { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 0 10px; }
+  .dp-preset { font-size: 12.5px; padding: 4px 10px; border-radius: 999px; background: var(--card); }
+  .dp-head { display: flex; align-items: center; justify-content: space-between; padding: 2px 0 6px; }
+  .dp-month { font-weight: 600; font-size: 14px; }
+  .dp-grid { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 2px; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .dp-name { text-align: center; font-size: 11px; color: var(--muted); padding: 4px 0; }
+  .dp-day { text-align: center; font-size: 13.5px; height: 36px; line-height: 36px; cursor: pointer; font-variant-numeric: tabular-nums; border-radius: 8px; }
+  .dp-day:hover { background: var(--rowhover); }
+  .dp-day.other { color: var(--muted); opacity: .55; }
+  .dp-day.today { font-weight: 700; color: var(--accent); }
+  .dp-day.in { background: rgba(138, 106, 79, .13); border-radius: 0; }
+  .dp-day.in.first { border-top-left-radius: 8px; border-bottom-left-radius: 8px; }
+  .dp-day.in.last { border-top-right-radius: 8px; border-bottom-right-radius: 8px; }
+  .dp-day.first, .dp-day.last { background: var(--accent); color: #fff; }
+  .dp-day.picking { background: rgba(138, 106, 79, .22); border-radius: 0; }
+  .dp-status { color: var(--muted); font-size: 13px; text-align: center; padding: 10px 0 4px; }
+  .dp-foot { display: flex; justify-content: space-between; gap: 8px; padding-top: 8px; }
+  .dp-clear { border: 0; background: none; color: var(--muted); }
+  .dp-done { background: var(--ink); color: var(--bg); border: 0; border-radius: 8px; padding: 7px 16px; font-weight: 500; }
+  .dp-done:hover { background: var(--ink); opacity: .9; }
+  @media (max-width: 700px) {
+    .cal { padding: 8px 8px 40px; }
+    .cal-head { flex-wrap: wrap; gap: 6px; padding: 0 6px; }
+    .cal-title { font-size: 20px; flex: 1; }
+    .cal-help { order: 3; flex-basis: 100%; }
+    .cal-names > div { padding-left: 4px; font-size: 10px; letter-spacing: .02em; }
+    .cal-week { min-height: 84px; }
+    .cal-day { padding: 4px 3px; }
+    .cal-num { font-size: 12px; margin-left: 0; }
+    .cal-bar { margin: 0 1px; padding: 0 4px; font-size: 11px; height: 20px; gap: 3px; }
+    .cal-bar-ic { display: none; }
+    .datepick { max-width: none; }
+    .dp-day { height: 42px; line-height: 42px; font-size: 15px; }
+  }
+
+  /* Clean-up reminder */
+  .cleanup-card { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 14px; padding: 12px 14px; text-align: left;
+    border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--ink); }
+  .cleanup-card:hover { background: var(--hover); }
+  .cleanup-card .ic { display: flex; color: var(--accent); flex: none; }
+  .cleanup-card .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  .cleanup-card .a { font-weight: 550; font-size: 14px; }
+  .cleanup-card .b { color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cleanup-card .go { flex: none; color: var(--accent); font-size: 13px; font-weight: 550; }
+  .sheet.cleanup { max-width: 520px; padding: 16px 12px 12px; display: flex; flex-direction: column; max-height: 82vh; }
+  .cl-title { font-weight: 650; font-size: 16px; padding: 0 8px; }
+  .cl-sub { color: var(--muted); font-size: 13px; padding: 4px 8px 10px; line-height: 1.45; }
+  .cl-list { overflow: auto; flex: 1; }
+  .cl-row { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 8px; }
+  .cl-row:hover { background: var(--rowhover); }
+  .cl-ic { display: flex; color: var(--muted); flex: none; }
+  .cl-main { flex: 1; min-width: 0; }
+  .cl-t { display: block; max-width: 100%; border: 0; background: none; padding: 0; font-size: 14px; font-weight: 500; color: var(--ink);
+    text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cl-t:hover { background: none; text-decoration: underline; text-underline-offset: 2px; }
+  .cl-s { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cl-keep { flex: none; font-size: 12.5px; padding: 4px 10px; border-radius: 7px; background: var(--card); }
+  .cl-del { flex: none; display: flex; align-items: center; padding: 6px; border: 0; background: none; color: var(--muted); border-radius: 7px; }
+  .cl-del:hover { color: #c2410c; background: rgba(194, 65, 12, .08); }
+  .cl-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 8px 2px; border-top: 1px solid var(--line); margin-top: 8px; }
+  .cl-keepall { border-radius: 8px; padding: 7px 14px; background: var(--card); }
+  .cl-delall { border: 0; border-radius: 8px; padding: 7px 14px; background: #c2410c; color: #fff; font-weight: 550; }
+  .cl-delall:hover { background: #a8380a; }
+  @media (max-width: 700px) {
+    .sheet.cleanup { max-width: none; max-height: 88vh; }
+    .cl-row { padding: 9px 6px; }
+    .cl-t { font-size: 16px; }
+    .cl-keep { padding: 7px 12px; font-size: 14px; }
+    .cl-del { padding: 9px; }
+  }
+
+  /* Comments and tasks */
+  .prose span[data-comment] { background: linear-gradient(rgba(214, 165, 40, .6), rgba(214, 165, 40, .6)) 0 100% / 100% 1.5px no-repeat,
+    rgba(240, 196, 70, .1); cursor: pointer; border-radius: 2px; transition: background-color .15s; }
+  .prose span[data-comment][data-assignee] { background: linear-gradient(90deg, var(--accent) 55%, transparent 0) 0 100% / 6px 1.5px repeat-x, rgba(138, 106, 79, .05); }
+  .prose span[data-comment][data-assignee="claude"] { background: linear-gradient(90deg, #D97757 55%, transparent 0) 0 100% / 6px 1.5px repeat-x, rgba(217, 119, 87, .06); }
+  .prose span[data-comment][data-assignee="instinct"] { background: linear-gradient(90deg, #4f9a5e 55%, transparent 0) 0 100% / 6px 1.5px repeat-x, rgba(79, 154, 94, .06); }
+  .prose span[data-comment].active { background-color: rgba(240, 196, 70, .24); }
+  .prose span[data-comment][data-assignee].active { background-color: rgba(138, 106, 79, .14); }
+  .barbtn { position: relative; }
+  .barcount { position: absolute; top: 2px; right: 1px; min-width: 15px; height: 15px; padding: 0 4px; border-radius: 8px;
+    background: var(--accent); color: #fff; font-size: 10px; font-weight: 650; line-height: 15px; text-align: center; }
+  body.comments-open main { padding-right: 340px; }
+  .cpanel { position: fixed; right: 0; bottom: 0; width: 340px; z-index: 30; overflow: auto; background: var(--panel);
+    border-left: 1px solid var(--line); padding: 0 12px 40px; animation: slidein .16s ease-out; }
+  @keyframes slidein { from { transform: translateX(16px); opacity: 0; } }
+  .cp-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; padding: 12px 2px 10px;
+    background: var(--panel); }
+  .cp-title { font-weight: 650; font-size: 14px; }
+  .cp-x { border: 0; background: none; color: var(--muted); padding: 4px; display: flex; }
+  .cp-empty { color: var(--muted); font-size: 13px; padding: 20px 6px; line-height: 1.5; }
+  .cp-draft, .cp-thread { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; }
+  .cp-thread.focus { box-shadow: 0 0 0 2px rgba(138, 106, 79, .35); }
+  .cp-thread.closed { opacity: .7; }
+  .cp-quote { display: block; width: 100%; text-align: left; border: 0; border-left: 3px solid rgba(214, 165, 40, .75); background: none;
+    border-radius: 0; padding: 1px 0 1px 8px; margin-bottom: 8px; color: var(--muted); font-size: 12.5px; line-height: 1.4;
+    overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+  .cp-quote:hover { background: none; color: var(--ink); }
+  .cp-quote.detached { text-decoration: line-through; }
+  .cp-taskrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  .cp-assignee { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 550; margin-bottom: 6px; }
+  .cp-taskrow .cp-assignee { margin: 0; }
+  .cp-status { font: inherit; font-size: 12px; font-weight: 550; border: 0; border-radius: 999px; padding: 3px 8px; cursor: pointer;
+    background: var(--rowhover); color: var(--ink); }
+  .s-doing.cp-status { background: rgba(59, 130, 246, .14); color: #2563eb; }
+  .s-blocked.cp-status { background: rgba(194, 65, 12, .12); color: #c2410c; }
+  .s-done.cp-status { background: rgba(22, 163, 74, .13); color: #15803d; }
+  .cp-msg { padding: 4px 0; }
+  .cp-by { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+  .cp-by .n { font-weight: 600; }
+  .cp-by .t { color: var(--muted); }
+  .cp-text { font-size: 13.5px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; padding: 2px 0 0 21px; }
+  .cp-text.muted { color: var(--muted); }
+  .cp-status-change { font-size: 12px; color: var(--muted); padding: 2px 0 0 21px; font-style: italic; }
+  .cp-notes { margin: 6px 0 4px; padding: 8px 10px; border-radius: 8px; background: var(--bg); border: 1px dashed var(--line); }
+  .cp-notes-h { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--muted); font-weight: 550; }
+  .cp-notes .cp-text { padding-left: 0; }
+  .who-logo { display: inline-flex; align-items: center; justify-content: center; flex: none; }
+  .who-logo svg { width: 100%; height: 100%; }
+  .who-logo.you { border-radius: 50%; background: var(--ink); color: var(--bg); font-size: 9px; font-weight: 700; }
+  .cp-foot { display: flex; align-items: center; gap: 4px; margin-top: 6px; }
+  .cp-reply { flex: 1; min-width: 0; height: 30px; border: 1px solid var(--line); border-radius: 8px; padding: 0 9px; background: var(--bg);
+    color: var(--ink); font-size: 13px; outline: none; }
+  .cp-reply:focus { border-color: var(--accent); }
+  .cp-icon { border: 0; background: none; color: var(--muted); padding: 6px; display: flex; border-radius: 7px; }
+  .cp-icon:hover { color: var(--ink); background: var(--rowhover); }
+  .cp-draft textarea { width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 8px 9px; font: inherit; font-size: 13.5px;
+    background: var(--bg); color: var(--ink); resize: vertical; outline: none; }
+  .cp-draft textarea:focus { border-color: var(--accent); }
+  .cp-actions { display: flex; justify-content: flex-end; gap: 6px; margin-top: 8px; }
+  .cp-btn { font-size: 12.5px; padding: 5px 12px; border-radius: 7px; }
+  .cp-btn.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .cp-toggle { border: 0; background: none; color: var(--muted); font-size: 12.5px; padding: 6px 4px 10px; }
+  .cp-toggle:hover { background: none; color: var(--ink); }
+
+  /* Agent dashboards */
+  .board { width: 100%; max-width: 1180px; margin: 0 auto; padding: 22px 32px 60px; }
+  .board-head { display: flex; align-items: center; gap: 14px; }
+  .board-logo { width: 40px; height: 40px; border-radius: 11px; display: flex; align-items: center; justify-content: center; background: var(--card);
+    box-shadow: 0 0 0 1px var(--line); flex: none; }
+  .board-logo svg { width: 22px; height: 22px; }
+  .board-titles { flex: 1; min-width: 0; }
+  .board-title { font-size: 24px; font-weight: 700; letter-spacing: -.02em; }
+  .board-sub { color: var(--muted); font-size: 13px; }
+  .board-switch { display: flex; gap: 2px; padding: 3px; border-radius: 9px; background: var(--rowhover); }
+  .board-switch button { border: 0; background: none; font-size: 12.5px; padding: 4px 10px; border-radius: 7px; color: var(--muted); }
+  .board-switch button.on { background: var(--card); color: var(--ink); box-shadow: 0 1px 2px rgba(55, 53, 47, .08); }
+  .board-info { display: grid; grid-template-columns: 1fr 2fr; gap: 12px; margin: 20px 0; }
+  .board-card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; min-width: 0; }
+  .board-card-h { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+  .board-status { font-size: 14px; line-height: 1.5; }
+  .board-status.muted { color: var(--muted); }
+  .board-when { color: var(--muted); font-size: 12px; margin-top: 6px; }
+  .board-notes { font-size: 14px; max-height: 220px; overflow: auto; }
+  .board-cols { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; align-items: start; }
+  .board-col { background: var(--panel); border-radius: 12px; padding: 10px; min-height: 120px; }
+  .board-col-h { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; padding: 2px 4px 10px; }
+  .board-col-h .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .board-col.s-doing .dot { background: #3b82f6; } .board-col.s-blocked .dot { background: #c2410c; } .board-col.s-done .dot { background: #16a34a; }
+  .board-col-h .count { color: var(--muted); font-weight: 500; margin-left: auto; }
+  .board-empty { color: var(--muted); font-size: 12.5px; padding: 4px 6px; }
+  .task-card { display: flex; flex-direction: column; gap: 5px; width: 100%; text-align: left; background: var(--card); border: 1px solid var(--line);
+    border-radius: 10px; padding: 10px 11px; margin-bottom: 8px; transition: box-shadow .15s; }
+  .task-card:hover { background: var(--card); box-shadow: 0 4px 14px rgba(55, 53, 47, .09); }
+  .task-page { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: 11.5px; }
+  .task-quote { font-weight: 550; font-size: 13.5px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .task-text { font-size: 13px; color: var(--ink); opacity: .85; }
+  .task-update { display: flex; gap: 6px; align-items: flex-start; font-size: 12.5px; color: var(--muted); }
+  .task-update span:last-child { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .task-notes { font-size: 12px; color: var(--muted); font-style: italic; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .task-when { font-size: 11.5px; color: var(--muted); }
+  .agent-card .ic svg { width: 18px; height: 18px; }
+  @media (max-width: 1100px) { body.comments-open main { padding-right: 0; } .cpanel { box-shadow: -10px 0 30px rgba(40, 36, 30, .12); } }
+  @media (max-width: 700px) {
+    .cpanel { left: 0; width: auto; top: auto !important; height: 72vh; border-left: 0; border-top: 1px solid var(--line);
+      border-radius: 14px 14px 0 0; box-shadow: 0 -10px 30px rgba(40, 36, 30, .15); padding-bottom: max(20px, env(safe-area-inset-bottom)); animation: rise .18s ease-out; }
+    .cp-reply { height: 38px; font-size: 16px; }
+    .cp-draft textarea { font-size: 16px; }
+    .board { padding: 12px 12px 40px; }
+    .board-head { flex-wrap: wrap; }
+    .board-sub { display: none; }
+    .board-info { grid-template-columns: 1fr; }
+    .board-cols { grid-template-columns: 1fr; }
+  }
+
+  /* Space highlights: a fine coloured line under the text and only a whisper of tint, so the words stay in front */
+  .prose span[data-hl], .hl-swatch span[data-hl] { padding: 0 .12em; margin: 0 -.12em; border-radius: 3px;
+    background-repeat: no-repeat; background-position: 0 100%, 0 0; background-size: 100% 1.5px, 100% 100%;
+    -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  span[data-hl="galaxy"] { background-image: linear-gradient(90deg, #7b6cf6, #b06ee6 55%, #e07ab8), linear-gradient(rgba(123, 108, 246, .07), rgba(224, 122, 184, .07)); }
+  span[data-hl="sun"] { background-image: linear-gradient(90deg, #f2b632, #f08a3c), linear-gradient(rgba(242, 182, 50, .1), rgba(242, 182, 50, .1)); }
+  span[data-hl="mars"] { background-image: linear-gradient(90deg, #d0643f, #b44a2c), linear-gradient(rgba(208, 100, 63, .07), rgba(208, 100, 63, .07)); }
+  span[data-hl="asteroid"] { background-image: linear-gradient(90deg, #8a8279 2px, transparent 2px), linear-gradient(rgba(143, 135, 127, .08), rgba(143, 135, 127, .08)); }
+  .prose span[data-hl="asteroid"], .hl-swatch span[data-hl="asteroid"] { background-size: 4px 2px, 100% 100%; background-repeat: repeat-x, no-repeat; }
+  @media (prefers-color-scheme: dark) {
+    span[data-hl="galaxy"] { background-image: linear-gradient(90deg, #9d90ff, #c992f5 55%, #f19ccb), linear-gradient(rgba(157, 144, 255, .1), rgba(241, 156, 203, .1)); }
+    span[data-hl="sun"] { background-image: linear-gradient(90deg, #f5c451, #f5a05e), linear-gradient(rgba(245, 196, 81, .1), rgba(245, 196, 81, .1)); }
+    span[data-hl="mars"] { background-image: linear-gradient(90deg, #e57f5b, #cf6545), linear-gradient(rgba(229, 127, 91, .1), rgba(229, 127, 91, .1)); }
+    span[data-hl="asteroid"] { background-image: linear-gradient(90deg, #aaa298 2px, transparent 2px), linear-gradient(rgba(166, 158, 150, .1), rgba(166, 158, 150, .1)); }
+  }
+  .hl-swatch span[data-hl] { font-size: 12px; font-weight: 600; color: var(--ink); }
+
+  /* Priority medals */
+  .prose .medal { display: inline-flex; vertical-align: -3px; margin-right: 6px; user-select: none; cursor: default; }
+  .prose .medal svg { filter: drop-shadow(0 1px 1px rgba(40, 36, 30, .18)); }
+  body.prioritizing .prose .ProseMirror, body.prioritizing .prose .ProseMirror * { cursor: var(--medal-cursor), pointer !important; caret-color: transparent; }
+  body.prioritizing .prose .ProseMirror :is(p, h1, h2, h3, summary) { border-radius: 6px; transition: background .1s; }
+  body.prioritizing .prose .ProseMirror :is(p, h1, h2, h3, summary):hover { background: rgba(242, 201, 76, .16); }
+  .medal-pill { position: fixed; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 55;
+    display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 12px; max-width: calc(100vw - 24px);
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 10px 30px rgba(40, 36, 30, .16); }
+  .mp-icon { display: flex; flex: none; }
+  .mp-text { display: flex; flex-direction: column; font-size: 13px; min-width: 0; }
+  .mp-text b { font-weight: 600; }
+  .mp-text span { color: var(--muted); font-size: 12px; }
+  .mp-btn { flex: none; font-size: 12.5px; padding: 6px 12px; border-radius: 8px; }
+  .mp-btn.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  @media (max-width: 700px) { .mp-text span { display: none; } .medal-pill { gap: 8px; } }
+
+  /* Features & bugs quick capture */
+  .bl-pop { position: fixed; z-index: 60; width: 340px; padding: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    box-shadow: 0 14px 40px rgba(40, 36, 30, .16), 0 2px 6px rgba(40, 36, 30, .06); animation: palin .14s ease-out; }
+  .bl-seg { display: flex; gap: 2px; padding: 3px; border-radius: 9px; background: var(--rowhover); margin-bottom: 8px; }
+  .bl-seg button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 0; background: none;
+    font-size: 12.5px; padding: 5px 8px; border-radius: 7px; color: var(--muted); }
+  .bl-seg button.on { background: var(--card); color: var(--ink); box-shadow: 0 1px 2px rgba(55, 53, 47, .1); }
+  .bl-seg button.on[data-k="bug"] svg { color: #c2410c; }
+  .bl-seg button.on[data-k="feature"] svg { color: #d29a1d; }
+  .bl-input { width: 100%; height: 38px; padding: 0 11px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg); color: var(--ink);
+    font-size: 14px; outline: none; }
+  .bl-input:focus { border-color: var(--accent); }
+  .bl-hint { color: var(--muted); font-size: 11.5px; padding: 6px 2px 2px; }
+  .bl-info { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; padding-top: 8px;
+    border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+  .bl-open { border: 0; background: none; color: var(--accent); font-size: 12px; font-weight: 550; padding: 2px 4px; }
+  @media (max-width: 700px) {
+    .bl-pop { left: 10px; right: 10px; width: auto; top: max(60px, env(safe-area-inset-top)); }
+    .bl-input { font-size: 16px; height: 44px; }
+  }
+
+  /* Touch screens: no hover */
+  @media (hover: none) {
+    .pcard:hover { box-shadow: none; transform: none; }
+    .pcard:hover .pdel { display: none; }
+    .ProseMirror-selectednode.pcard .pdel { display: flex; }
+    .place:hover { box-shadow: none; transform: none; }
+  }
+
+  /* iOS keyboard accessory bar (touch phones while editing) */
+  .kbbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 44; display: flex; align-items: center;
+    background: var(--panel); border-top: 1px solid var(--line);
+    padding: 5px max(8px, env(safe-area-inset-right)) max(5px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+    box-shadow: 0 -2px 12px rgba(40, 36, 30, .08); }
+  .kbbar[hidden] { display: none; }
+  .kbbar-scroll { flex: 1; min-width: 0; display: flex; align-items: center; gap: 2px; overflow-x: auto;
+    -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .kbbar-scroll::-webkit-scrollbar { display: none; }
+  .kbbar button { flex: none; border: 0; background: none; color: var(--ink); height: 36px; min-width: 38px;
+    padding: 0 8px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; }
+  .kbbar button.on { background: var(--sel); color: var(--accent); }
+  .kbbar button.kb-red { color: #d0312d; }
+  .kbbar button.kb-red.on { background: rgba(208, 49, 45, .12); color: #d0312d; }
+  .kbbar button.kb-done { margin-left: 6px; padding: 0 12px; font-weight: 600; color: var(--accent);
+    background: var(--card); border: 1px solid var(--line); }
+  @media (prefers-color-scheme: dark) {
+    .kbbar button.kb-red, .kbbar button.kb-red.on { color: #ff7a6e; }
+  }
+
+  /* iOS Home Screen install tip (shown only in iOS Safari before installing) */
+  .install-tip { display: flex; align-items: center; gap: 11px; margin-top: 14px; padding: 11px 12px;
+    border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+  .install-tip-btn { flex: 1; min-width: 0; display: flex; align-items: center; gap: 11px; border: 0; background: none;
+    padding: 0; text-align: left; color: var(--ink); }
+  .install-tip-btn:hover { background: none; }
+  .install-tip img { width: 34px; height: 34px; border-radius: 8px; flex: none; box-shadow: 0 1px 4px rgba(55, 53, 47, .14); }
+  .install-tip .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  .install-tip .a { font-size: 14px; font-weight: 600; }
+  .install-tip .b { font-size: 12.5px; color: var(--muted); }
+  .install-tip-x { border: 0; background: none; color: var(--muted); padding: 6px; display: flex; border-radius: 7px; flex: none; }
+  .install-steps { padding: 6px 14px 12px; display: flex; flex-direction: column; gap: 12px; font-size: 15px; line-height: 1.45; }
+  .install-step { display: flex; align-items: flex-start; gap: 10px; }
+  .install-num { width: 24px; height: 24px; border-radius: 50%; background: var(--sel); color: var(--accent);
+    font-size: 13px; font-weight: 650; display: inline-flex; align-items: center; justify-content: center; flex: none; margin-top: 1px; }
+
+  /* Phones */
+  @media (max-width: 700px) {
+    .bar { height: auto; padding: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) 6px max(6px, env(safe-area-inset-left)); gap: 0; }
+    .barbtn { height: 40px; min-width: 40px; }
+    .phone-only { display: inline-flex !important; }
+    .desk-only { display: none !important; }
+    .crumb { font-size: 14px; max-width: 140px; }
+    .crumb, .crumb-sep { display: none; }
+    .crumb.parent { display: block; }
+    .bar .status { font-size: 0; gap: 0; padding: 0 6px; }
+    .bar .status.bad { font-size: 12px; gap: 6px; }
+    .fmtbar { max-width: calc(100vw - 16px); overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding: 4px; }
+    .fmtbar::-webkit-scrollbar { display: none; }
+    .fmtbar button { height: 36px; min-width: 36px; flex: none; }
+    .home { padding: 18px max(18px, env(safe-area-inset-right)) 30vh max(18px, env(safe-area-inset-left)); }
+    .home-hi { font-size: 26px; }
+    .home-search { height: 50px; font-size: 16px; }
+    .home-search kbd { display: none; }
+    .hrow { height: 46px; font-size: 16px; }
+    .hrow .p { display: none; }
+    .places { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .pal-bd { padding: 0; background: var(--bg); animation: none; }
+    .pal { width: 100%; height: 100%; max-height: none; border: 0; border-radius: 0; box-shadow: none; background: var(--bg);
+      padding-top: env(safe-area-inset-top); animation: rise .18s ease-out; }
+    .pal-head { height: 56px; }
+    .pal-input { font-size: 17px; }
+    .pal-cancel { display: block; }
+    .pal-list { padding: 6px 8px max(20px, env(safe-area-inset-bottom)); }
+    .pal-item { min-height: 50px; font-size: 16px; }
+    .pal-sub { font-size: 13px; }
+    .pal-foot, .pal-hint kbd { display: none; }
+    .page { padding: 6px max(18px, env(safe-area-inset-right)) 45vh max(18px, env(safe-area-inset-left)); }
+    .page-icon { margin-top: 8px; }
+    .title { font-size: 28px; }
+    .prose { font-size: 16.5px; }
+    .prose ul[data-type="taskList"] input { width: 18px; height: 18px; }
+    .prose div[data-type="product-list"] { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .pbody { padding: 8px 10px 10px; }
+    .prose a.ptitle { font-size: 13px; }
+    .pdel { width: 28px; height: 28px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="bar" id="bar"></header>
+  <main id="editor"></main>
+  <input id="file" type="file" accept="application/json,.json" hidden>
+
+</div>
+
+<script src="icons.js"></script>
+<script src="editor.js"></script>
+<script>
+// Data model: one flat map of nodes.
+//   section: parent = null
+//   folder:  parent = section id, or null (Unsorted)
+//   note:    parent = folder id, section id, or null (Unsorted)
+const LAST_OPEN_KEY = 'notes-last-open';
+const $ = s => document.querySelector(s);
+const app = $('.app'), bar = $('#bar'), editor = $('#editor');
+
+// Icons: chosen from each note's / folder's title (icons.js). Plain glyphs if that script failed to load.
+const FALLBACK = { back: '‹', more: '⋯', plus: '+', folderPlus: '+▢', pencil: '✎', trash: '×', move: '⇄', chevron: '▾', search: '', newPage: '+', brand: '', download: '↓', upload: '↑' };
+const ui = (name, size) => window.NotesIcons ? NotesIcons.ui(name, size) : document.createTextNode(FALLBACK[name] || '');
+function itemIcon(n, size, stroke) {
+  // The AI's (or your) pick, while it still belongs to the current title; else a quick keyword match.
+  if (n.icon && (n.iconManual || n.iconFor === n.name) && window.NotesIcons && NotesIcons.byName) {
+    const i = NotesIcons.byName(n.icon, size, stroke);
+    if (i) return i;
+  }
+  if (n.type !== 'note' && n.type !== 'folder') return document.createTextNode('');
+  return window.NotesIcons ? NotesIcons.forItem(n.type, n.name, size, stroke)
+    : document.createTextNode(n.type === 'folder' ? '📁' : '📄');
+}
+
+// Keyboard: ⌘K searches and jumps anywhere, ⌘N asks where a new page should go.
+document.addEventListener('keydown', e => {
+  const mod = e.metaKey || e.ctrlKey, k = e.key.toLowerCase();
+  if (!mod || e.altKey) return;
+  if (k === 'k' && !e.shiftKey) { e.preventDefault(); pal ? closePalette() : openPalette(); }
+  else if (k === 'n' && !e.shiftKey) { e.preventDefault(); newPage(); }
+});
+// Hooks for the Mac app's menus.
+window.notesApp = { newPage: () => newPage(), newSection: () => newSection(), search: () => (pal ? closePalette() : openPalette()) };
+
+// Back and forward move between pages you opened (and the phone's back gesture works).
+window.addEventListener('popstate', e => {
+  closePalette();
+  const id = e.state && e.state.note;
+  current = id && db.nodes[id] ? id : null;
+  calView = !!(e.state && e.state.cal);
+  board = (e.state && e.state.board) || null;
+  rememberOpen(); renderEditor();
+});
+editor.addEventListener('scroll', () => bar.classList.toggle('scrolled', editor.scrollTop > 4), { passive: true });
+
+// Short message at the bottom of the screen, with an optional action (e.g. Undo).
+let toastTimer = null;
+function toast(text, actionLabel, action) {
+  document.querySelectorAll('.toast').forEach(t => t.remove());
+  clearTimeout(toastTimer);
+  const t = el('div', 'toast');
+  t.append(el('span', null, text));
+  if (actionLabel) {
+    const b = el('button', null, actionLabel);
+    b.type = 'button'; b.onclick = () => { t.remove(); action(); };
+    t.append(b);
+  }
+  document.body.append(t);
+  toastTimer = setTimeout(() => t.remove(), actionLabel ? 8000 : 3500);
+}
+
+// AI proofreading: fixes spelling, grammar and punctuation in the open note.
+async function fixWriting(btn) {
+  const n = db.nodes[current];
+  if (!n || !ed) return;
+  const id = n.id, before = ed.storage.markdown.getMarkdown();
+  if (!before.trim()) { toast('Nothing to fix yet.'); return; }
+  btn.disabled = true; btn.classList.add('busy'); btn.lastChild.textContent = 'Fixing…';
+  try {
+    const r = await fetch('/api/fix', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ markdown: before }) });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.error || 'Something went wrong.');
+    if (current !== id || !ed) return;
+    if (ed.storage.markdown.getMarkdown() !== before) { toast('The note changed while fixing. Try again.'); return; }
+    if (!data.changed) { toast('No mistakes found.'); return; }
+    ed.commands.setContent(data.markdown, { emitUpdate: true });
+    toast('Fixed spelling and grammar.', 'Undo', () => {
+      if (current === id && ed) ed.commands.setContent(before, { emitUpdate: true });
+    });
+  } catch (e) {
+    toast(e.message || "Couldn't fix the writing.");
+  } finally {
+    btn.disabled = false; btn.classList.remove('busy'); btn.lastChild.textContent = 'Fix writing';
+  }
+}
+
+// ---------- version history ----------
+const api = async path => {
+  const r = await fetch(path, { cache: 'no-store' });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+};
+function dayLabel(d) {
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const day = new Date(d); day.setHours(0, 0, 0, 0);
+  const diff = Math.round((today - day) / 86400000);
+  if (diff === 0) return 'Today';
+  if (diff === 1) return 'Yesterday';
+  return d.toLocaleDateString(undefined, { weekday: diff < 7 ? 'long' : undefined, day: 'numeric', month: 'short',
+    year: d.getFullYear() === today.getFullYear() ? undefined : 'numeric' });
+}
+const timeLabel = d => d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+
+async function openHistory() {
+  const n = db.nodes[current];
+  if (!n) return;
+  const noteId = n.id;
+  if (isDirty()) { clearTimeout(saveTimer); await flush(); }  // so the newest edits are in the list
+
+  const bd = el('div', 'backdrop hist-bd'), box = el('div', 'hist');
+  let preview = null;
+  const close = () => { if (preview) preview.destroy(); bd.remove(); document.removeEventListener('keydown', onKey); };
+  const onKey = e => { if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', onKey);
+  bd.onclick = e => { if (e.target === bd) close(); };
+
+  const list = el('div', 'hist-list'), head = el('div', 'hist-head');
+  const x = el('button'); x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.append(ui('close', 18)); x.onclick = close;
+  head.append(el('span', null, 'Version history'), x);
+  const items = el('div', 'hist-items');
+  list.append(head, el('div', 'hist-sub', 'A version is saved for every editing session and kept for good.'), items);
+
+  const view = el('div', 'hist-view'), bar = el('div', 'hist-bar');
+  const back = el('button', 'back'); back.type = 'button'; back.append(ui('back', 18), document.createTextNode('Versions'));
+  back.onclick = () => box.classList.remove('showing');
+  const label = el('span', 'label', '');
+  const restore = el('button', 'hist-restore'); restore.type = 'button'; restore.disabled = true;
+  restore.append(ui('restore', 15), document.createTextNode('Restore this version'));
+  const doc = el('div', 'hist-doc');
+  doc.append(el('div', 'hist-empty', 'Pick a version to see it.'));
+  bar.append(back, label, restore);
+  view.append(bar, doc);
+  box.append(list, view);
+  bd.append(box);
+  document.body.append(bd);
+
+  let vs;
+  try { vs = await api('/api/versions?note=' + encodeURIComponent(noteId)); }
+  catch (e) { items.append(el('div', 'hist-empty', "Couldn't load the history.")); return; }
+  if (!vs.length) { items.append(el('div', 'hist-empty', 'No earlier versions yet. Versions appear as you edit.')); return; }
+
+  let lastDay = '';
+  vs.forEach((v, i) => {
+    const d = new Date(v.updated_at), day = dayLabel(d);
+    if (day !== lastDay) { items.append(el('div', 'hist-day', day)); lastDay = day; }
+    const it = el('button', 'hist-item'); it.type = 'button';
+    const words = Number(v.words) || 0;
+    const what = (words ? `${words} word${words === 1 ? '' : 's'}` : 'Empty') +
+      (v.name !== (db.nodes[noteId] || {}).name ? ` · “${v.name}”` : '');
+    it.append(el('span', 'when', timeLabel(d)), el('span', 'what', what));
+    if (i === 0) it.append(el('span', 'hist-badge', 'Latest'));
+    it.onclick = () => show(v, it, i === 0);
+    items.append(it);
+  });
+
+  async function show(v, it, latest) {
+    items.querySelectorAll('.hist-item').forEach(b => b.classList.toggle('active', b === it));
+    box.classList.add('showing');
+    const d = new Date(v.updated_at);
+    label.textContent = `${dayLabel(d)}, ${timeLabel(d)}`;
+    restore.disabled = true;
+    let full;
+    try { full = await api('/api/versions/' + v.id); } catch (e) { doc.replaceChildren(el('div', 'hist-empty', "Couldn't load this version.")); return; }
+    if (preview) { preview.destroy(); preview = null; }
+    const prose = el('div', 'prose');
+    doc.replaceChildren(el('h1', null, full.name || 'Untitled'), prose);
+    if (window.NotesEditor) preview = NotesEditor.create(prose, full.body, () => {}, { readOnly: true });
+    else prose.textContent = full.body;
+    const same = db.nodes[noteId] && db.nodes[noteId].body === full.body && db.nodes[noteId].name === full.name;
+    restore.disabled = same;
+    restore.title = same ? 'This is what the note looks like now' : '';
+    restore.onclick = () => { close(); restoreVersion(noteId, full); };
+  }
+}
+
+function restoreVersion(noteId, v) {
+  const n = db.nodes[noteId];
+  if (!n) return;
+  const was = { name: n.name, body: n.body };
+  const apply = (name, body) => {
+    const m = db.nodes[noteId]; if (!m) return;
+    m.name = name; m.body = body; m.updated = Date.now();
+    save(); render();
+    if (current === noteId) renderEditor();
+  };
+  apply(v.name, v.body);
+  const d = new Date(v.updated_at);
+  toast(`Restored the version from ${dayLabel(d).toLowerCase()}, ${timeLabel(d)}.`, 'Undo', () => apply(was.name, was.body));
+}
+
+async function openDeleted() {
+  let gone;
+  try { gone = await api('/api/deleted'); } catch (e) { toast("Couldn't load deleted notes."); return; }
+  sheet('Deleted notes', gone.map(g => [`${g.name || 'Untitled'}  ·  deleted ${ago(new Date(g.created_at).getTime())}`, async () => {
+    try {
+      const v = await api('/api/versions/' + g.id);
+      const t = Date.now();
+      db.nodes[v.note_id] = { id: v.note_id, type: 'note', name: v.name, body: v.body, parent: null, created: t, updated: t };
+      db.rootCollapsed = false;
+      save(); render(); open(v.note_id);
+      toast(`Brought back “${v.name}” to Unsorted.`);
+    } catch (e) { toast("Couldn't bring that note back."); }
+  }]), gone.length ? 'Tap a note to bring it back.' : 'Nothing has been deleted.');
+}
+
+// Phone "Aa" menu: turn the current line into a heading, list, toggle…
+function blockSheet() {
+  if (!ed || !window.NotesEditor) return;
+  const cur = NotesEditor.currentBlock(ed);
+  sheet('Turn into', NotesEditor.BLOCKS.map(b => [
+    (b.id === cur && !b.insertOnly ? '✓  ' : '') + (b.insertOnly ? 'Insert ' + b.label.toLowerCase() : b.label),
+    () => NotesEditor.turnInto(ed, b.id)]));
+}
+
+// A list of choices that slides up from the bottom (centred on desktop).
+function sheet(title, items, note) {
+  const bd = el('div', 'backdrop'), box = el('div', 'sheet');
+  const close = () => bd.remove();
+  box.append(el('div', 'sheet-title', title));
+  if (note) box.append(el('div', 'sheet-note', note));
+  items.forEach(([label, fn, danger]) => {
+    const b = el('button', 'sheet-item' + (danger ? ' danger' : ''), label);
+    b.type = 'button';
+    b.onclick = () => { close(); fn(); };
+    box.append(b);
+  });
+  const cancel = el('button', 'sheet-item cancel', 'Cancel');
+  cancel.type = 'button'; cancel.onclick = close;
+  box.append(cancel);
+  bd.onclick = e => { if (e.target === bd) close(); };
+  bd.append(box);
+  document.body.append(bd);
+}
+const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+
+let db = { nodes: {} };
+let current = null;
+
+function seed() {
+  const t = Date.now(), s = uid(), f = uid(), n = uid();
+  return { nodes: {
+    [s]: { id: s, type: 'section', name: 'Personal', parent: null, created: t },
+    [f]: { id: f, type: 'folder', name: 'Ideas', parent: s, created: t + 1 },
+    [n]: { id: n, type: 'note', name: 'Welcome', parent: f, created: t + 2, updated: t + 2, body:
+      'Sections hold folders, folders hold notes.\n\n' +
+      '- Type markdown as you go: `#` heading, `-` list, `[ ]` to-do, `**bold**`\n' +
+      '- Paste shopping links to turn them into product cards\n' +
+      '- Press ⌘K to search, jump to any page or section, or run a command\n' +
+      '- Press ⌘N (or the new-page button) and pick a section, then a folder\n' +
+      '- Icons follow the title: call a note *Recipes* or *Japan trip* and see\n' +
+      '- Everything saves automatically and syncs across your devices. Use Export to keep a backup.' },
+  } };
+}
+
+// ---------- sync with the server ----------
+// The whole notes tree is one JSON document on the server, saved with a version number.
+// `synced` remembers each node as the server last had it, so local edits can be merged
+// onto a newer server copy when another device saved in between.
+let version = 0, synced = {}, saveTimer = null, inFlight = false, again = false, retryDelay = 2000;
+
+let statusText = '', statusBad = false;
+function setStatus(text, bad) {
+  statusText = text; statusBad = !!bad;
+  document.querySelectorAll('.status').forEach(s => { s.textContent = text; s.classList.toggle('bad', statusBad); });
+}
+const indexOf = d => Object.fromEntries(Object.entries(d.nodes).map(([k, v]) => [k, JSON.stringify(v)]));
+function isDirty() {
+  for (const k in db.nodes) if (synced[k] !== JSON.stringify(db.nodes[k])) return true;
+  for (const k in synced) if (!db.nodes[k]) return true;
+  return false;
+}
+function rememberOpen() { try { localStorage.setItem(LAST_OPEN_KEY, current || ''); } catch (e) {} }
+
+function save() { clearTimeout(saveTimer); setStatus('Saving…'); saveTimer = setTimeout(flush, 400); scheduleIcons(); }
+const saveSoon = save;
+
+async function flush() {
+  if (inFlight) { again = true; return; }
+  inFlight = true; again = false;
+  const sent = JSON.parse(JSON.stringify(db));
+  try {
+    const r = await fetch('/api/data', {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ data: sent, version }),
+    });
+    if (r.status === 409) { adopt(await r.json(), true); again = true; }
+    else if (!r.ok) throw new Error('HTTP ' + r.status);
+    else {
+      version = (await r.json()).version;
+      synced = indexOf(sent);
+      retryDelay = 2000;
+      if (!again) setStatus('Saved');
+    }
+  } catch (e) {
+    inFlight = false; again = false;
+    setStatus('Offline: not saved yet, retrying…', true);
+    clearTimeout(saveTimer); saveTimer = setTimeout(flush, retryDelay);
+    retryDelay = Math.min(retryDelay * 2, 30000);
+    return;
+  }
+  inFlight = false;
+  if (again) flush();
+}
+
+// Take the server's copy. With merge, local edits since the last sync are laid on top of it.
+function adopt(cur, merge) {
+  const server = cur && cur.data && cur.data.nodes ? cur.data : { nodes: {} };
+  const out = JSON.parse(JSON.stringify(server));
+  if (merge) {
+    for (const k in db.nodes) if (synced[k] !== JSON.stringify(db.nodes[k])) out.nodes[k] = db.nodes[k];
+    for (const k in synced) if (!db.nodes[k]) delete out.nodes[k];
+    out.rootCollapsed = db.rootCollapsed;
+    out.openedSince = out.openedSince || db.openedSince;
+    for (const n of Object.values(out.nodes)) if (n.parent && !out.nodes[n.parent]) n.parent = null;
+  }
+  const shown = JSON.stringify(db.nodes[current]);
+  db = out; version = cur ? cur.version : 0; synced = indexOf(server);
+  if (!db.nodes[current]) current = null;
+  render();
+  if (JSON.stringify(db.nodes[current]) !== shown) renderEditor();
+}
+
+// Pick up changes made on other devices when coming back to this tab or iOS Home Screen app.
+async function refresh() {
+  if (inFlight || isDirty()) return;
+  try {
+    const r = await fetch('/api/data', { cache: 'no-store' });
+    if (r.status === 401) { location.reload(); return; }
+    if (!r.ok) return;
+    const cur = await r.json();
+    if (cur.version !== version) adopt(cur, false);
+  } catch (e) {}
+}
+window.addEventListener('focus', refresh);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+window.addEventListener('pageshow', e => { if (e.persisted) refresh(); });
+window.addEventListener('online', () => { if (isDirty()) flush(); else refresh(); });
+setInterval(() => { if (!document.hidden) refresh(); }, 30000);
+function saveOnLeave() {
+  if (!isDirty()) return;
+  fetch('/api/data', { method: 'PUT', keepalive: true, headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ data: db, version }) }).catch(() => {});
+}
+window.addEventListener('pagehide', saveOnLeave);
+window.addEventListener('beforeunload', e => {
+  if (!isDirty()) return;
+  saveOnLeave();
+  e.preventDefault(); e.returnValue = '';
+});
+
+// iOS / PWA detection and Home Screen install guide.
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isStandalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+if (isStandalone) document.documentElement.classList.add('pwa-standalone');
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+}
+function showInstallGuide() {
+  const bd = el('div', 'backdrop'), box = el('div', 'sheet');
+  const close = () => bd.remove();
+  bd.onclick = e => { if (e.target === bd) close(); };
+  box.append(el('div', 'sheet-title', 'Install My Notes on iPhone'));
+  const steps = el('div', 'install-steps');
+  const step = (num, text) => {
+    const row = el('div', 'install-step');
+    row.append(el('span', 'install-num', String(num)), el('span', null, text));
+    return row;
+  };
+  steps.append(
+    step(1, 'Open this page in Safari (if you are in another browser, copy the link into Safari).'),
+    step(2, 'Tap the Share button (square with an up arrow) in Safari\u2019s toolbar.'),
+    step(3, 'Scroll down and tap \u201cAdd to Home Screen\u201d, then tap Add.')
+  );
+  const ok = el('button', 'sheet-item', 'Got it');
+  ok.type = 'button'; ok.style.textAlign = 'center'; ok.style.fontWeight = '600'; ok.onclick = close;
+  box.append(steps, ok);
+  bd.append(box);
+  document.body.append(bd);
+}
+async function signOutApp() {
+  if (isDirty()) { clearTimeout(saveTimer); await flush(); }
+  location.href = '/logout';
+}
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+function kids(pid, type) {
+  return Object.values(db.nodes).filter(n => (n.parent ?? null) === pid && n.type === type)
+    .sort((a, b) => a.created - b.created);
+}
+function pathOf(n) {
+  const parts = [];
+  let p = n.parent && db.nodes[n.parent];
+  while (p) { parts.unshift(p.name); p = p.parent && db.nodes[p.parent]; }
+  return parts.length ? parts.join(' › ') : 'Unsorted';
+}
+function ago(t) {
+  const s = (Date.now() - t) / 1000;
+  if (s < 60) return 'just now';
+  if (s < 3600) return Math.floor(s / 60) + ' min ago';
+  if (s < 86400) return Math.floor(s / 3600) + ' h ago';
+  return new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+}
+const words = s => (s || '').trim().split(/\s+/).filter(Boolean).length;
+
+// ---------- places and actions ----------
+// Unsorted is the place for anything that isn't in a section.
+const ROOT = { id: null, type: 'root', name: 'Unsorted' };
+const DEFAULT_NAMES = { note: 'Untitled', folder: 'New folder', section: 'New section' };
+const nodeOrRoot = id => (id == null ? ROOT : db.nodes[id]);
+const placeName = id => (id == null ? 'Unsorted' : (db.nodes[id] || ROOT).name);
+const notes = () => Object.values(db.nodes).filter(n => n.type === 'note');
+const byEdited = (a, b) => (b.updated || 0) - (a.updated || 0);
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+function placeIcon(n, size = 16) {
+  if (n.type === 'root') return ui('inbox', size);
+  const i = itemIcon(n, size);
+  return n.type === 'section' && i.nodeType === 3 ? ui('section', size) : i;
+}
+function ancestors(n) {
+  const out = [];
+  for (let p = n.parent && db.nodes[n.parent]; p; p = p.parent && db.nodes[p.parent]) out.unshift(p);
+  return out;
+}
+// Is n somewhere under the section/folder `cid` (null = Unsorted)?
+function inside(n, cid) {
+  const up = ancestors(n);
+  if (cid == null) return n.type !== 'section' && !up.some(a => a.type === 'section');
+  return up.some(a => a.id === cid);
+}
+// The folder or section a page lives in (skipping parent pages), or null for Unsorted.
+function containerOf(n) {
+  let p = n && n.parent && db.nodes[n.parent];
+  while (p && p.type === 'note') p = p.parent && db.nodes[p.parent];
+  return p ? p.id : null;
+}
+function sectionOf(id) {
+  let p = id != null && db.nodes[id];
+  while (p && p.type !== 'section') p = p.parent && db.nodes[p.parent];
+  return p ? p.id : null;
+}
+const countPages = cid => notes().filter(n => inside(n, cid)).length;
+const hasUnsorted = () => kids(null, 'folder').length > 0 || notes().some(n => inside(n, null));
+function placeSummary(p) {
+  const f = kids(p.id, 'folder').length;
+  return [f ? plural(f, 'folder') : '', plural(countPages(p.id), 'page')].filter(Boolean).join(' · ');
+}
+
+function add(type, parent, name, extra) {
+  const t = Date.now();
+  const n = { id: uid(), type, parent, created: t, name: String(name || '').trim() || DEFAULT_NAMES[type], ...(extra || {}) };
+  if (type === 'note') { n.body = ''; n.updated = t; }
+  db.nodes[n.id] = n;
+  save(); render();
+  if (type === 'note') open(n.id, name ? 'body' : 'title');
+  return n.id;
+}
+
+function remove(id) {
+  const n = db.nodes[id];
+  if (!n) return;
+  if (n.type === 'note') {
+    const subs = kids(id, 'note');
+    const up = n.parent && db.nodes[n.parent] ? db.nodes[n.parent].name : 'Unsorted';
+    if (!confirm(`Delete “${n.name}”? You can bring it back from Deleted pages.` +
+      (subs.length ? `\n\nIts ${subs.length} subpage(s) will move to ${up}.` : ''))) return;
+    subs.forEach(c => { c.parent = n.parent; });
+    delete db.nodes[id];
+    if (current === id) current = null;
+  } else {
+    // Deleting a container keeps its contents: they move up a level.
+    const up = n.type === 'folder' ? n.parent : null;
+    const children = Object.values(db.nodes).filter(c => c.parent === id);
+    const dest = up && db.nodes[up] ? db.nodes[up].name : 'Unsorted';
+    if (!confirm(`Delete ${n.type} “${n.name}”?` + (children.length ? `\n\nIts ${children.length} item(s) will move to ${dest}.` : ''))) return;
+    children.forEach(c => { c.parent = up; });
+    delete db.nodes[id];
+  }
+  save(); rememberOpen(); renderEditor();
+}
+
+function movePage(id, target) {
+  const n = db.nodes[id];
+  if (!n) return;
+  if (n.parent === target) { toast(`Already in ${placeName(target)}.`); return; }
+  n.parent = target;
+  save(); render();
+  toast(`Moved “${n.name}” to ${placeName(target)}.`);
+}
+
+function exportBackup() {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' }));
+  a.download = 'notes-' + new Date().toISOString().slice(0, 10) + '.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+// ---------- navigation ----------
+function open(id, focus) {
+  if (!db.nodes[id]) return;
+  closePalette();
+  if (current !== id) {
+    history.pushState({ note: id }, '');
+    commentDraft = null; commentFocus = null;
+    commentsOpen = commentsOpen && (db.nodes[id].comments || []).some(isOpenThread);
+  }
+  current = id; rememberOpen();
+  renderEditor();
+  editor.scrollTop = 0;
+  if (focus === 'body' && ed) ed.commands.focus('start');
+  else if (focus) { const t = $('#title'); if (t) { t.focus(); t.select(); } }
+}
+function goHome() {
+  closePalette();
+  if (current !== null || calView) history.pushState({ note: null }, '');
+  current = null; calView = false; board = null; rememberOpen(); renderEditor();
+}
+
+// Data changed: refresh what's on screen around the editor.
+function render() {
+  scheduleIcons();
+  renderBar();
+  if (!db.nodes[current] && editor.querySelector('.home')) { editor.replaceChildren(); renderHome(); }
+  if (!db.nodes[current] && editor.querySelector('.board')) { const y = editor.scrollTop; editor.replaceChildren(); renderBoard(board); editor.scrollTop = y; }
+  if (db.nodes[current]) renderComments();
+  if (!db.nodes[current] && editor.querySelector('.cal')) { const y = editor.scrollTop; editor.replaceChildren(); renderCalendar(); editor.scrollTop = y; }
+}
+
+// ---------- top bar ----------
+function barButton(cls, icon, label, fn) {
+  const b = el('button', 'barbtn' + (cls ? ' ' + cls : ''));
+  b.type = 'button'; b.title = label; b.setAttribute('aria-label', label);
+  if (icon) b.append(ui(icon, 17));
+  b.onclick = fn;
+  return b;
+}
+function renderBar() {
+  const n = db.nodes[current];
+  bar.replaceChildren();
+  const home = barButton('homebtn', n ? 'home' : 'brand', 'Home', goHome);
+  const crumbs = el('div', 'crumbs');
+  if (n) {
+    const up = ancestors(n);
+    const chain = up.some(a => a.type === 'section') ? up : [ROOT, ...up];
+    chain.forEach((a, i) => {
+      const c = el('button', 'crumb' + (i === chain.length - 1 ? ' parent' : ''), a.name || 'Untitled');
+      c.type = 'button';
+      c.title = a.type === 'note' ? 'Open this page' : `Browse ${a.name}`;
+      c.onclick = () => (a.type === 'note' ? open(a.id) : openPalette(placeView(a.id)));
+      crumbs.append(c, el('span', 'crumb-sep', '/'));
+    });
+    crumbs.append(el('span', 'crumb here', n.name || 'Untitled'));
+  } else if (board) crumbs.append(el('span', 'crumb here parent', `${whoName(board)}'s tasks`));
+  else if (calView) crumbs.append(el('span', 'crumb here parent', 'Calendar'));
+  const st = el('span', 'status', statusText);
+  st.classList.toggle('bad', statusBad);
+  const search = el('button', 'searchpill desk-only');
+  search.type = 'button'; search.title = 'Search, jump or run a command (⌘K)';
+  search.append(ui('search', 14), el('span', null, 'Search or jump to…'), el('kbd', null, '⌘K'));
+  search.onclick = () => openPalette();
+  const searchPhone = barButton('phone-only', 'search', 'Search', () => openPalette());
+  const plus = barButton('', 'newPage', 'New page (⌘N)', () => newPage());
+  plus.id = 'newNote';
+  const more = barButton('', 'more', 'More', moreMenu);
+  bar.append(home, crumbs, st);
+  if (n) {
+    const aa = barButton('phone-only', 'type', 'Turn into', blockSheet);
+    aa.onmousedown = e => e.preventDefault();  // keep the cursor where it is
+    const openCount = (n.comments || []).filter(isOpenThread).length;
+    const pOn = window.NotesEditor && NotesEditor.space.priority.active;
+    const md = barButton('desk-only' + (pOn ? ' on' : ''), 'medal', 'Prioritize with medals (⌥⌘P)', () => setPriorityMode(!pOn));
+    bar.append(md);
+    const cm = barButton(commentsOpen ? 'on' : '', 'comment', 'Comments & tasks', toggleComments);
+    if (openCount) cm.append(el('span', 'barcount', String(openCount)));
+    bar.append(aa, cm);
+  }
+  const cal = barButton('desk-only' + (calView && !n ? ' on' : ''), 'calendar', 'Calendar', () => (calView && !n ? goHome() : openCalendar()));
+  const bug = barButton('desk-only', 'bug', 'Log a bug or feature', () => openBacklog('bug', bug));
+  bar.append(search, searchPhone, bug, cal, plus, more);
+}
+function moreMenu() {
+  const n = db.nodes[current], items = [];
+  items.push(['Log a bug or feature', () => openBacklog('bug')]);
+  if (n) items.push(['Prioritize with medals', () => setPriorityMode(true)], ['Copy link to this page', () => copyLink('page', n.id)], ['Comments & tasks', toggleComments], ['Set dates…', () => datePicker(n.id)], ['Version history', openHistory], ['Move page to…', () => openPalette(movePicker(n.id))],
+    ['New subpage', () => addSubpage(n.id)]);
+  items.push(['Calendar', () => openCalendar()], ["Claude's tasks", () => openBoard('claude')], ["Instinct's tasks", () => openBoard('instinct')], ['Review unused pages', openCleanup], ['New section', newSection], ['Deleted pages', openDeleted], ['Refresh notes', async () => { await refresh(); toast('Up to date.'); }], ['Export a backup', exportBackup],
+    ['Import a backup', () => $('#file').click()]);
+  if (isIOS && !isStandalone) items.push(['Install on iPhone…', showInstallGuide]);
+  items.push(['Sign out', signOutApp]);
+  if (n) items.push(['Delete page', () => remove(n.id), true]);
+  sheet(n ? n.name : 'My Notes', items);
+}
+
+// ---------- home ----------
+function renderHome() {
+  const h = el('div', 'home');
+  const now = new Date(), hr = now.getHours();
+  h.append(el('div', 'home-date', now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })),
+    el('div', 'home-hi', hr >= 5 && hr < 12 ? 'Good morning' : hr >= 12 && hr < 18 ? 'Good afternoon' : 'Good evening'));
+  const sb = el('button', 'home-search');
+  sb.type = 'button';
+  sb.append(ui('search', 17), el('span', null, 'Search, jump to a page, or run a command'), el('kbd', null, '⌘K'));
+  sb.onclick = () => openPalette();
+  h.append(sb);
+
+  let hideTip = false;
+  try { hideTip = localStorage.getItem('notes-install-dismissed') === '1'; } catch (e) {}
+  if (isIOS && !isStandalone && !hideTip) {
+    const tip = el('div', 'install-tip');
+    const mainBtn = el('button', 'install-tip-btn'); mainBtn.type = 'button';
+    const ic = el('img'); ic.src = '/apple-touch-icon.png'; ic.alt = '';
+    const txt = el('span', 'txt');
+    txt.append(el('span', 'a', 'Install My Notes on iPhone'), el('span', 'b', 'Tap Share \u2192 Add to Home Screen for full-screen mode'));
+    mainBtn.append(ic, txt);
+    mainBtn.onclick = showInstallGuide;
+    const x = el('button', 'install-tip-x'); x.type = 'button'; x.setAttribute('aria-label', 'Dismiss');
+    x.append(ui('close', 16));
+    x.onclick = () => { try { localStorage.setItem('notes-install-dismissed', '1'); } catch (e) {} tip.remove(); };
+    tip.append(mainBtn, x);
+    h.append(tip);
+  }
+
+  const stale = stalePages();
+  if (stale.length) {
+    const card = el('button', 'cleanup-card'), ic = el('span', 'ic'), txt = el('span', 'txt');
+    card.type = 'button';
+    ic.append(ui('history', 17));
+    txt.append(el('span', 'a', `${plural(stale.length, 'page')} you haven\u2019t opened in a week`),
+      el('span', 'b', stale.slice(0, 3).map(n => n.name || 'Untitled').join(', ') + (stale.length > 3 ? ', …' : '')));
+    card.append(ic, txt, el('span', 'go', 'Review'));
+    card.onclick = openCleanup;
+    h.append(card);
+  }
+
+  const head = (label, action, icon, fn) => {
+    const d = el('div', 'home-h');
+    d.append(el('span', null, label));
+    const b = el('button'); b.type = 'button'; b.append(ui(icon, 13), document.createTextNode(action)); b.onclick = fn;
+    d.append(b);
+    return d;
+  };
+  const soon = comingUp();
+  if (soon.length) {
+    h.append(head('Coming up', 'Calendar', 'calendar', () => openCalendar()));
+    soon.forEach(n => {
+      const r = el('div', 'hrow'), ic = el('span', 'ic');
+      ic.append(itemIcon(n, 16));
+      const now = n.dates.start <= today();
+      r.append(ic, el('span', 't', n.name || 'Untitled'), el('span', 'p', pathOf(n)), el('span', 'w' + (now ? ' now' : ''), now ? (n.dates.end === today() ? 'Today' : 'Now · until ' + rangeLabel({ start: n.dates.end, end: n.dates.end })) : rangeLabel(n.dates)));
+      r.onclick = () => open(n.id);
+      h.append(r);
+    });
+  }
+  h.append(head('Agents', "Claude's tasks", 'tasks', () => openBoard('claude')));
+  const ag = el('div', 'places');
+  AGENTS.forEach(([w, label]) => {
+    const tasks = allTasks(w), openN = tasks.filter(t => t.c.status !== 'done').length, a = agentNode(w);
+    const c = el('button', 'place agent-card'), ic = el('span', 'ic');
+    c.type = 'button';
+    ic.innerHTML = NotesEditor.agentLogo(w);
+    c.append(ic, el('span', 'n', label), el('span', 'c', openN ? `${plural(openN, 'open task')}` : 'No open tasks'));
+    if (a && a.status) c.append(el('span', 'f', a.status));
+    c.onclick = () => openBoard(w);
+    ag.append(c);
+  });
+  h.append(ag);
+  h.append(head('Recent', 'New page', 'plus', () => newPage()));
+  const recent = notes().sort(byEdited).slice(0, 8);
+  if (!recent.length) h.append(el('div', 'home-empty', 'No pages yet. Press ⌘N or New page to write your first one.'));
+  recent.forEach(n => {
+    const r = el('div', 'hrow'), ic = el('span', 'ic');
+    ic.append(itemIcon(n, 16));
+    r.append(ic, el('span', 't', n.name || 'Untitled'), el('span', 'p', pathOf(n)), el('span', 'w', ago(n.updated)));
+    r.onclick = () => open(n.id);
+    h.append(r);
+  });
+
+  h.append(head('Sections', 'New section', 'folderPlus', newSection));
+  const grid = el('div', 'places');
+  [...kids(null, 'section'), ...(hasUnsorted() ? [ROOT] : [])].forEach(p => {
+    const c = el('button', 'place'), ic = el('span', 'ic');
+    c.type = 'button';
+    ic.append(placeIcon(p, 18));
+    c.append(ic, el('span', 'n', p.name), el('span', 'c', placeSummary(p)));
+    const fs = kids(p.id, 'folder');
+    if (fs.length) c.append(el('span', 'f', fs.map(f => f.name).join(', ')));
+    c.onclick = () => openPalette(placeView(p.id));
+    grid.append(c);
+  });
+  h.append(grid);
+  editor.append(h);
+}
+
+// ---------- icons chosen by AI ----------
+// When a title settles, Claude picks a fitting icon from the curated set. A hand-picked icon is kept.
+const iconAsking = new Set();
+let iconTimer = null, iconPausedUntil = 0;
+const iconStale = n => ['note', 'folder', 'section'].includes(n.type) && !n.iconManual && n.name
+  && n.name !== DEFAULT_NAMES[n.type] && n.iconFor !== n.name;
+function scheduleIcons() { clearTimeout(iconTimer); iconTimer = setTimeout(pickIconsNow, 1500); }
+async function pickIconsNow() {
+  if (Date.now() < iconPausedUntil || !window.NotesIcons || !NotesIcons.byName) return;
+  const todo = Object.values(db.nodes).filter(n => iconStale(n) && !iconAsking.has(n.id)).slice(0, 40);
+  if (!todo.length) return;
+  const asked = {};
+  todo.forEach(n => { asked[n.id] = n.name; iconAsking.add(n.id); });
+  try {
+    const r = await fetch('/api/icons', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ items: todo.map(n => ({ id: n.id, kind: n.type === 'note' ? 'page' : n.type, title: n.name,
+        hint: n.type === 'note' ? plainOf(n).slice(0, 200) : '' })) }) });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const { icons } = await r.json();
+    let changed = false;
+    for (const id in asked) {
+      const n = db.nodes[id];
+      if (!n || n.name !== asked[id] || n.iconManual) continue;
+      if (icons && icons[id]) n.icon = icons[id];
+      n.iconFor = asked[id];  // remembered even without a pick, so it isn't asked again
+      changed = true;
+    }
+    if (changed) { save(); refreshIcons(); }
+  } catch (e) {
+    iconPausedUntil = Date.now() + 5 * 60 * 1000;  // no key or service trouble: keep the keyword icons for now
+  } finally {
+    todo.forEach(n => iconAsking.delete(n.id));
+  }
+}
+function refreshIcons() {
+  render();
+  const n = db.nodes[current], pi = editor.querySelector('.page-icon');
+  if (n && pi) pi.replaceChildren(itemIcon(n, 34, 1.5));
+}
+
+// Click the page icon to choose one yourself.
+function iconPicker(id) {
+  const n = db.nodes[id];
+  if (!n || !window.NotesIcons || !NotesIcons.names) return;
+  const bd = el('div', 'backdrop'), box = el('div', 'iconpick');
+  const close = () => { bd.remove(); document.removeEventListener('keydown', onKey); };
+  const onKey = e => { if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', onKey);
+  bd.onclick = e => { if (e.target === bd) close(); };
+  const q = el('input');
+  q.type = 'text'; q.placeholder = 'Search icons'; q.autocomplete = 'off'; q.spellcheck = false;
+  const grid = el('div', 'iconpick-grid');
+  const choose = name => {
+    const m = db.nodes[id]; if (!m) return;
+    if (name) { m.icon = name; m.iconManual = true; m.iconFor = m.name; }
+    else { delete m.iconManual; m.iconFor = null; scheduleIcons(); }
+    save(); refreshIcons(); close();
+  };
+  const draw = () => {
+    const t = tokenize(q.value);
+    grid.replaceChildren(...NotesIcons.names.filter(x => t.every(w => x.words.includes(w))).map(x => {
+      const b = el('button', n.icon === x.name && n.iconFor === n.name ? 'on' : '');
+      b.type = 'button'; b.title = x.words; b.append(NotesIcons.byName(x.name, 20, 1.75));
+      b.onclick = () => choose(x.name);
+      return b;
+    }));
+    if (!grid.children.length) grid.append(el('div', 'iconpick-empty', 'No icons match.'));
+  };
+  q.oninput = draw;
+  q.onkeydown = e => { if (e.key === 'Enter' && grid.querySelector('button')) grid.querySelector('button').click(); };
+  const foot = el('div', 'iconpick-foot');
+  const auto = el('button', 'fixbtn');
+  auto.type = 'button'; auto.append(ui('wand', 14), document.createTextNode('Let AI choose'));
+  auto.onclick = () => choose(null);
+  foot.append(el('span', 'iconpick-note', n.iconManual ? 'You chose this icon.' : 'Picked by AI from the title.'), auto);
+  box.append(q, grid, foot);
+  bd.append(box);
+  document.body.append(bd);
+  draw();
+  q.focus();
+}
+
+// ---------- command palette (⌘K) ----------
+// A stack of views: each builds its rows for the typed query. Rows either run something (and close)
+// or `go` to the next view (a folder, a picker step, a name prompt).
+let pal = null;
+function openPalette(view) {
+  closePalette();
+  const bd = el('div', 'pal-bd'), box = el('div', 'pal'), head = el('div', 'pal-head');
+  const chips = el('span', 'pal-chips'), input = el('input', 'pal-input'), list = el('div', 'pal-list'), foot = el('div', 'pal-foot');
+  input.type = 'text'; input.autocomplete = 'off'; input.spellcheck = false; input.enterKeyHint = 'go';
+  input.setAttribute('aria-label', 'Search');
+  const cancel = el('button', 'pal-cancel', 'Cancel');
+  cancel.type = 'button'; cancel.onclick = closePalette;
+  head.append(ui('search', 17), chips, input, cancel);
+  box.append(head, list, foot);
+  bd.append(box);
+  bd.onmousedown = e => { if (e.target === bd) closePalette(); };
+  pal = { bd, input, list, chips, foot, stack: [], items: [], active: 0, back: document.activeElement };
+  input.oninput = () => draw(true);
+  input.onkeydown = onPaletteKey;
+  document.body.append(bd);
+  pushView(view || rootView());
+}
+function closePalette() {
+  if (!pal) return;
+  const p = pal;
+  pal = null;
+  p.bd.remove();
+  if (p.back && p.back.isConnected && p.back !== document.body) try { p.back.focus({ preventScroll: true }); } catch (e) {}
+}
+const topView = () => pal.stack[pal.stack.length - 1];
+function pushView(v) {
+  if (!pal) return;
+  if (pal.stack.length) topView().query = pal.input.value;
+  pal.stack.push(v);
+  pal.input.value = v.value || '';
+  showView();
+}
+function popView() {
+  if (!pal || pal.stack.length < 2) return false;
+  pal.stack.pop();
+  pal.input.value = topView().query || '';
+  showView();
+  return true;
+}
+function showView() {
+  const v = topView();
+  pal.input.placeholder = (typeof v.placeholder === 'function' ? v.placeholder() : v.placeholder) || '';
+  const chips = typeof v.chips === 'function' ? v.chips() : (v.chips || []);
+  pal.chips.replaceChildren(...chips.map(c => el('span', 'pal-chip', c)));
+  const keys = v.foot || (v.text ? [['↵', 'Save'], ['esc', 'Cancel']]
+    : [['↑↓', 'Move'], ['↵', 'Open'], ...(pal.stack.length > 1 ? [['⌫', 'Back']] : []), ['esc', 'Close']]);
+  pal.foot.replaceChildren(...keys.map(([k, t]) => { const s = el('span'); s.append(el('kbd', null, k), document.createTextNode(t)); return s; }));
+  draw(true);
+  pal.input.focus();
+  if (v.text) pal.input.select();
+}
+function draw(reset) {
+  const v = topView(), q = pal.input.value.trim(), tokens = tokenize(q);
+  pal.list.replaceChildren();
+  pal.items = [];
+  if (v.text) {
+    const note = el('div', 'pal-note');
+    note.append(ui('enter', 14), document.createTextNode(v.hint || 'Type a name, then press Enter'));
+    pal.list.append(note);
+    return;
+  }
+  v.build(q, tokens).filter(g => g.items.length).forEach(g => {
+    if (g.title) pal.list.append(el('div', 'pal-group', g.title));
+    g.items.forEach(it => {
+      const i = pal.items.push(it) - 1;
+      const row = el('div', 'pal-item'), ic = el('span', 'pal-ic'), main = el('div', 'pal-main'), t = el('div', 'pal-t');
+      const icon = typeof it.icon === 'function' ? it.icon() : it.icon;
+      if (icon) ic.append(icon);
+      mark(t, it.title, it.ranges, tokens);
+      main.append(t);
+      if (it.sub) { const s = el('div', 'pal-sub'); mark(s, it.sub, null, tokens); main.append(s); }
+      row.append(ic, main);
+      if (it.checked) row.append(el('span', 'pal-hint', 'Current'));
+      if (it.hint) { const h = el('span', 'pal-hint'); h.append(el('kbd', null, it.hint)); row.append(h); }
+      if (it.drill) { const h = el('span', 'pal-hint'); h.append(ui('right', 14)); row.append(h); }
+      row.onmousemove = () => { if (pal.active !== i) setActive(i, true); };
+      row.onclick = () => runItem(it);
+      it.row = row;
+      pal.list.append(row);
+    });
+  });
+  if (!pal.items.length) { pal.list.append(el('div', 'pal-empty', v.empty || 'Nothing matches.')); return; }
+  let a = reset ? Math.max(0, pal.items.findIndex(x => x.preferred)) : Math.min(pal.active, pal.items.length - 1);
+  pal.active = a;
+  setActive(a);
+}
+function setActive(i, fromMouse) {
+  if (!pal.items.length) return;
+  pal.items.forEach(x => x.row.classList.remove('active'));
+  pal.active = (i + pal.items.length) % pal.items.length;
+  const r = pal.items[pal.active].row;
+  r.classList.add('active');
+  if (!fromMouse) r.scrollIntoView({ block: 'nearest' });
+}
+function runItem(it) {
+  if (!it) return;
+  if (it.go) { const next = it.go(); if (next) pushView(next); else closePalette(); return; }
+  closePalette();
+  it.run();
+}
+function onPaletteKey(e) {
+  if (e.isComposing) return;
+  const v = topView();
+  if (e.key === 'Escape') { e.preventDefault(); closePalette(); return; }
+  if (e.key === 'Backspace' && !pal.input.value) { if (popView()) e.preventDefault(); return; }
+  if (v.text) {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    const val = pal.input.value.trim();
+    if (!val) return;
+    const next = v.submit(val);
+    if (next === 'back') popView();
+    else if (next) pushView(next);
+    else closePalette();
+    return;
+  }
+  if (e.key === 'ArrowDown' || (e.ctrlKey && e.key === 'n')) { e.preventDefault(); setActive(pal.active + 1); }
+  else if (e.key === 'ArrowUp' || (e.ctrlKey && e.key === 'p')) { e.preventDefault(); setActive(pal.active - 1); }
+  else if (e.key === 'Tab') { e.preventDefault(); const it = pal.items[pal.active]; if (it && it.drill) runItem(it); }
+  else if (e.key === 'Enter') {
+    e.preventDefault();
+    if ((e.metaKey || e.ctrlKey) && v.alt) { const next = v.alt(pal.input.value.trim()); if (next) pushView(next); return; }
+    runItem(pal.items[pal.active]);
+  }
+}
+// Bold the parts of `text` that match (given ranges, or every occurrence of each search word).
+function mark(node, text, ranges, tokens) {
+  text = String(text || '');
+  const rs = ranges ? ranges.slice() : [];
+  if (!ranges) {
+    const low = text.toLowerCase();
+    for (const t of tokens) for (let i = low.indexOf(t); i !== -1; i = low.indexOf(t, i + t.length)) rs.push([i, i + t.length]);
+  }
+  rs.sort((a, b) => a[0] - b[0]);
+  let pos = 0;
+  for (const [a, b] of rs) {
+    if (b <= pos) continue;
+    const s = Math.max(a, pos);
+    if (s > pos) node.append(text.slice(pos, s));
+    node.append(el('b', null, text.slice(s, b)));
+    pos = b;
+  }
+  if (pos < text.length) node.append(text.slice(pos));
+}
+
+// ---------- search ----------
+const tokenize = q => q.toLowerCase().split(/\s+/).filter(Boolean);
+// 0 if any word is missing; otherwise higher when words start the text (3) or a word (2).
+function hit(text, tokens) {
+  const low = String(text || '').toLowerCase();
+  let score = 0;
+  for (const t of tokens) {
+    let best = 0;
+    for (let i = low.indexOf(t); i !== -1 && best < 3; i = low.indexOf(t, i + 1)) {
+      best = Math.max(best, i === 0 ? 3 : /[^\p{L}\p{N}]/u.test(low[i - 1]) ? 2 : 1);
+    }
+    if (!best) return 0;
+    score += best;
+  }
+  return score;
+}
+// Letters in order, close together: "jptrp" finds "Japan trip".
+function subseq(text, q) {
+  const low = text.toLowerCase(), r = [];
+  for (let i = 0, j = 0; i < low.length && j < q.length; i++) if (low[i] === q[j]) { r.push([i, i + 1]); j++; }
+  return r.length === q.length && r[r.length - 1][0] - r[0][0] < q.length * 3 ? r : null;
+}
+const recency = t => { const d = (Date.now() - (t || 0)) / 86400000; return d < 1 ? 2 : d < 7 ? 1 : d < 30 ? .5 : 0; };
+// Note text without markdown, cards or callout fences, for searching inside pages.
+const plainCache = new Map();
+function plainOf(n) {
+  const c = plainCache.get(n.id);
+  if (c && c.body === n.body) return c.text;
+  const text = String(n.body || '')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/^:::.*$/gm, ' ')
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/^\s{0,3}(#{1,6}|>|[-*+]( \[[ xX]\])?|\d+[.)])\s+/gm, '')
+    .replace(/[*_`~]+/g, '')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/\s+/g, ' ').trim();
+  plainCache.set(n.id, { body: n.body, text });
+  return text;
+}
+function snippet(text, tokens) {
+  const low = text.toLowerCase();
+  let i = -1;
+  for (const t of tokens) { i = low.indexOf(t); if (i >= 0) break; }
+  if (i < 0) return text.slice(0, 90);
+  let a = Math.max(0, i - 34);
+  if (a > 0) { const sp = text.indexOf(' ', a); if (sp > 0 && sp < i) a = sp + 1; }
+  const b = Math.min(text.length, i + 80);
+  return (a > 0 ? '…' : '') + text.slice(a, b) + (b < text.length ? '…' : '');
+}
+const pageItem = n => ({ icon: () => itemIcon(n, 16), title: n.name || 'Untitled', sub: `${pathOf(n)} · ${ago(n.updated)}`,
+  run: () => open(n.id) });
+const placeItem = p => ({ icon: () => placeIcon(p, 16), title: p.name, sub: placeSummary(p), drill: true, go: () => placeView(p.id) });
+
+function searchPages(q, tokens, scope) {
+  const out = [], whole = q.toLowerCase();
+  for (const n of notes()) {
+    if (scope !== undefined && !inside(n, scope)) continue;
+    const name = n.name || 'Untitled', path = pathOf(n);
+    let s = 0, sub = path, ranges = null, t;
+    if ((t = hit(name, tokens))) s = 20 + t * 3 + (name.toLowerCase() === whole ? 15 : 0);
+    else if ((t = hit(name + ' ' + path, tokens))) s = 12 + t;
+    else if ((t = hit(plainOf(n), tokens))) { s = 6 + t; sub = snippet(plainOf(n), tokens); }
+    else if (tokens.length === 1 && whole.length >= 4 && (ranges = subseq(name, whole))) s = 4;
+    if (!s) continue;
+    out.push({ id: n.id, s: s + recency(n.updated) - (n.id === current ? 3 : 0), icon: () => itemIcon(n, 16), title: name,
+      ranges, sub, run: () => open(n.id) });
+  }
+  return out.sort((a, b) => b.s - a.s);
+}
+function searchPlaces(q, tokens, scope) {
+  const all = [...Object.values(db.nodes).filter(n => n.type === 'section' || n.type === 'folder'), ...(scope === undefined && hasUnsorted() ? [ROOT] : [])];
+  return all.filter(p => scope === undefined || (p.id !== scope && inside(p, scope)))
+    .map(p => { const t = hit(p.name, tokens); return t ? { ...placeItem(p), s: 18 + t * 3,
+      sub: (p.type === 'folder' ? placeName(p.parent) + ' · ' : '') + placeSummary(p) } : null; })
+    .filter(Boolean).sort((a, b) => b.s - a.s);
+}
+function scoreCommands(list, tokens) {
+  return list.map(c => { const t = hit(c.title, tokens), k = t ? 0 : hit(c.title + ' ' + (c.keys || ''), tokens);
+    return t || k ? { ...c, s: t ? 16 + t * 2 : 9 + k } : null; })
+    .filter(Boolean).sort((a, b) => b.s - a.s);
+}
+function commands() {
+  const n = db.nodes[current], c = [];
+  const cmd = (title, icon, keys, more) => c.push({ title, icon: () => ui(icon, 16), keys, ...more });
+  cmd('New page…', 'newPage', 'create add write note', { hint: '⌘N', quick: true, go: () => placePicker(newPageOptions()) });
+  cmd('New section', 'section', 'create add', { quick: true, go: () => nameView('Name the new section', '', name => placeView(add('section', null, name))) });
+  cmd('New folder…', 'folderPlus', 'create add directory', { go: () => placePicker({ heading: 'New folder in…', folders: false,
+    here: n ? sectionOf(containerOf(n)) : undefined,
+    pick: sid => nameView('Name the new folder', '', name => placeView(add('folder', sid, name)), [placeName(sid)]) }) });
+  if (n) {
+    cmd('Set dates…', 'calendar', 'date schedule when deadline day week plan due', { page: true, run: () => datePicker(n.id) });
+    cmd('Move this page…', 'move', 'relocate folder section file', { page: true, go: () => movePicker(n.id) });
+    cmd('New subpage', 'filePlus', 'child page inside nested embed', { page: true, run: () => addSubpage(n.id) });
+    cmd('Version history', 'history', 'versions restore undo older changes', { page: true, run: openHistory });
+    if (fixBtn && fixBtn.isConnected) cmd('Fix writing', 'wand', 'spelling grammar typos proofread ai', { page: true, run: () => fixWriting(fixBtn) });
+    cmd('Delete this page', 'trash', 'trash erase', { page: true, run: () => remove(n.id) });
+    cmd('Go home', 'home', 'start recent dashboard', { run: goHome });
+  }
+  cmd('Calendar', 'calendar', 'schedule dates month agenda plan week upcoming', { quick: true, run: () => openCalendar() });
+  AGENTS.forEach(([w, label]) => cmd(`${label}'s tasks`, 'tasks', `${w} agent dashboard board assigned todo status`, { quick: true, run: () => openBoard(w) }));
+  if (n) cmd('Copy link to this page', 'link', 'share url copy paste claude', { page: true, run: () => copyLink('page', n.id) });
+  if (n) cmd('Prioritize with medals', 'medal', 'priority rank order medal gold silver bronze 1 2 3', { page: true, hint: '⌥⌘P', run: () => setPriorityMode(true) });
+  if (n) cmd('Comments & tasks', 'comment', 'comment discuss threads replies resolve', { page: true, run: () => { if (!commentsOpen) toggleComments(); } });
+  cmd('Log a bug', 'bug', 'bug broken issue report fix backlog', { run: () => openBacklog('bug', bar.querySelector('[aria-label="Log a bug or feature"]')) });
+  cmd('Log a feature idea', 'idea', 'feature idea request wish backlog', { run: () => openBacklog('feature', bar.querySelector('[aria-label="Log a bug or feature"]')) });
+  cmd('Open Features & bugs', 'bug', 'backlog list issues roadmap', { run: () => { const p = backlogPage(); if (p) open(p.id); else toast('Nothing logged yet. Use the bug button to add the first one.'); } });
+  cmd('Review unused pages', 'history', 'clean up tidy delete old stale unopened declutter', { run: openCleanup });
+  cmd('Deleted pages', 'restore', 'trash bin recover restore undelete', { quick: true, run: openDeleted });
+  cmd('Export a backup', 'download', 'download save json', { run: exportBackup });
+  cmd('Import a backup', 'upload', 'restore upload json', { run: () => $('#file').click() });
+  return c;
+}
+const newPageRow = (q, run) => ({ s: -1, icon: () => ui('plus', 16), title: `New page “${q}”`, sub: 'Choose where it goes',
+  hint: '⌘↵', go: run });
+
+function rootView() {
+  return {
+    placeholder: 'Search pages, jump to a section, or type a command…',
+    foot: [['↑↓', 'Move'], ['↵', 'Open'], ['⌘↵', 'New page'], ['esc', 'Close']],
+    alt: q => placePicker(newPageOptions(q)),
+    build(q, tokens) {
+      if (q.startsWith('>')) {
+        const t2 = tokenize(q.slice(1));
+        return [{ title: 'Commands', items: t2.length ? scoreCommands(commands(), t2) : commands() }];
+      }
+      if (!q) {
+        const cmds = commands();
+        return [
+          { title: 'Recent', items: notes().filter(n => n.id !== current).sort(byEdited).slice(0, 6).map(pageItem) },
+          { title: 'Sections', items: [...kids(null, 'section'), ...(hasUnsorted() ? [ROOT] : [])].map(placeItem) },
+          { title: 'This page', items: cmds.filter(x => x.page) },
+          { title: 'Actions', items: cmds.filter(x => x.quick) },
+        ];
+      }
+      const groups = [
+        { title: 'Pages', items: searchPages(q, tokens).slice(0, 8) },
+        { title: 'Sections & folders', items: searchPlaces(q, tokens).slice(0, 4) },
+        { title: 'Commands', items: scoreCommands(commands(), tokens).slice(0, 4) },
+      ].filter(g => g.items.length).sort((a, b) => b.items[0].s - a.items[0].s);
+      groups.push({ title: '', items: [newPageRow(q, () => placePicker(newPageOptions(q)))] });
+      return groups;
+    },
+  };
+}
+
+// Browsing one section, folder or Unsorted inside the palette.
+function placeView(cid) {
+  const name = () => placeName(cid);
+  return {
+    chips: () => { const p = nodeOrRoot(cid); return p ? [...ancestors(p).map(a => a.name), p.name] : []; },
+    placeholder: () => `Search in ${name()}…`,
+    foot: [['↑↓', 'Move'], ['↵', 'Open'], ['⌘↵', 'New page here'], ['⌫', 'Back'], ['esc', 'Close']],
+    alt: q => { closePalette(); add('note', cid, q); },
+    empty: 'Nothing here yet.',
+    build(q, tokens) {
+      const p = nodeOrRoot(cid);
+      if (!p) return [];
+      const acts = placeActions(p);
+      if (!q) return [
+        { title: '', items: acts.filter(a => a.top) },
+        { title: 'Folders', items: kids(cid, 'folder').map(placeItem) },
+        { title: 'Pages', items: kids(cid, 'note').sort(byEdited).map(pageItem) },
+        { title: 'Manage', items: acts.filter(a => !a.top) },
+      ];
+      return [
+        { title: 'Pages', items: searchPages(q, tokens, cid).slice(0, 10) },
+        { title: 'Folders', items: searchPlaces(q, tokens, cid).slice(0, 4) },
+        { title: 'Actions', items: scoreCommands(acts.filter(a => !a.top), tokens) },
+        { title: '', items: [{ icon: () => ui('plus', 16), title: `New page “${q}” in ${p.name}`, hint: '⌘↵', run: () => add('note', cid, q) }] },
+      ];
+    },
+  };
+}
+function placeActions(p) {
+  const id = p.id, a = [];
+  a.push({ top: true, icon: () => ui('newPage', 16), title: `New page in ${p.name}`, hint: '⌘↵', run: () => add('note', id) });
+  if (p.type !== 'folder') a.push({ top: true, icon: () => ui('folderPlus', 16), title: `New folder in ${p.name}`,
+    go: () => nameView('Name the new folder', '', name => placeView(add('folder', id, name)), [p.name]) });
+  if (p.type !== 'root') {
+    a.push({ icon: () => ui('pencil', 16), title: `Rename ${p.type}`, keys: 'name title',
+      go: () => nameView(`Rename “${p.name}”`, p.name, name => { const m = db.nodes[id]; if (m) { m.name = name; save(); render(); } return 'back'; }, [p.name]) });
+    if (p.type === 'folder') a.push({ icon: () => ui('move', 16), title: 'Move folder…', keys: 'relocate section',
+      go: () => placePicker({ heading: `Move “${p.name}” to…`, folders: false, here: p.parent, mark: p.parent,
+        pick: t => { const f = db.nodes[id]; if (f && f.parent !== t) { f.parent = t; save(); render(); toast(`Moved “${f.name}” to ${placeName(t)}.`); } } }) });
+    a.push({ icon: () => ui('trash', 16), title: `Delete ${p.type}`, keys: 'remove', run: () => remove(id) });
+  }
+  return a;
+}
+const nameView = (placeholder, value, submit, chips) => ({ text: true, placeholder, value, submit, chips,
+  hint: value ? 'Press Enter to rename' : 'Type a name, then press Enter' });
+
+// ---------- where should it go? (⌘N, Move) ----------
+// Step 1: a section (or Unsorted). Step 2, if that section has folders: one of them, or the section itself.
+// o = { heading, pick(id) -> next view or nothing, here (place to preselect), mark (place it's in now), folders }
+function placePicker(o) {
+  const hereSection = o.here === undefined ? undefined : (o.here == null ? null : sectionOf(o.here));
+  const choose = id => ({ go: () => o.pick(id), checked: o.mark !== undefined && o.mark === id });
+  return {
+    placeholder: o.heading, chips: o.chips,
+    foot: [['↑↓', 'Move'], ['↵', 'Choose'], ['esc', 'Close']],
+    build(q, tokens) {
+      const secs = [...kids(null, 'section'), ROOT].filter(s => !tokens.length || hit(s.name, tokens)).map(s => {
+        const hasFolders = o.folders !== false && kids(s.id, 'folder').length > 0;
+        return { icon: () => placeIcon(s, 16), title: s.name, sub: placeSummary(s), preferred: !tokens.length && s.id === hereSection,
+          ...(hasFolders ? { drill: true, go: () => folderStep(o, s) } : choose(s.id)) };
+      });
+      const folders = o.folders === false || !tokens.length ? [] : Object.values(db.nodes)
+        .filter(f => f.type === 'folder' && hit(f.name, tokens))
+        .map(f => ({ icon: () => itemIcon(f, 16), title: f.name, sub: placeName(f.parent), ...choose(f.id) }));
+      const create = { icon: () => ui('folderPlus', 16), title: tokens.length ? `New section “${q}”` : 'New section…',
+        go: () => (tokens.length ? o.pick(add('section', null, q))
+          : nameView('Name the new section', '', name => o.pick(add('section', null, name)))) };
+      return [{ title: '', items: secs }, { title: 'Folders', items: folders }, { title: '', items: [create] }];
+    },
+  };
+}
+function folderStep(o, s) {
+  return {
+    chips: [s.name], placeholder: 'Which folder?',
+    foot: [['↑↓', 'Move'], ['↵', 'Choose'], ['⌫', 'Back'], ['esc', 'Close']],
+    build(q, tokens) {
+      const mk = (f, title, sub) => ({ icon: () => (f === s ? placeIcon(s, 16) : itemIcon(f, 16)), title, sub,
+        preferred: !tokens.length && o.here === f.id, checked: o.mark !== undefined && o.mark === f.id, go: () => o.pick(f.id) });
+      const direct = mk(s, `Directly in ${s.name}`, 'Not in a folder');
+      const fs = kids(s.id, 'folder').filter(f => !tokens.length || hit(f.name, tokens)).map(f => mk(f, f.name, plural(countPages(f.id), 'page')));
+      const create = { icon: () => ui('folderPlus', 16), title: tokens.length ? `New folder “${q}”` : 'New folder…',
+        go: () => (tokens.length ? o.pick(add('folder', s.id, q))
+          : nameView('Name the new folder', '', name => o.pick(add('folder', s.id, name)), [s.name])) };
+      return [{ title: '', items: [...(tokens.length ? [] : [direct]), ...fs] }, { title: '', items: [create] }];
+    },
+  };
+}
+function newPageOptions(title) {
+  // Preselect where the open page lives (or the last edited one), so ⌘N ↵ ↵ makes a sibling.
+  const ref = db.nodes[current] || notes().sort(byEdited)[0];
+  return { heading: title ? `Where should “${title}” go?` : 'New page in…', here: ref ? containerOf(ref) : undefined,
+    pick: id => { add('note', id, title || ''); } };
+}
+function newPage(title) { openPalette(placePicker(newPageOptions(title))); }
+function newSection() { openPalette(nameView('Name the new section', '', name => placeView(add('section', null, name)))); }
+function movePicker(id) {
+  const n = db.nodes[id];
+  return placePicker({ heading: `Move “${n.name}” to…`, here: containerOf(n), mark: n.parent, pick: t => movePage(id, t) });
+}
+
+// ---------- calendar ----------
+// A page can cover a stretch of days: note.dates = { start: 'YYYY-MM-DD', end: 'YYYY-MM-DD' } (both included).
+let calView = false;              // showing the calendar instead of home
+let calMonth = null;              // first day of the month on screen
+const pad2 = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const parseDay = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const addDays = (s, n) => { const d = parseDay(s); d.setDate(d.getDate() + n); return ymd(d); };
+const dayDiff = (a, b) => Math.round((parseDay(b) - parseDay(a)) / 86400000);
+const today = () => ymd(new Date());
+const weekStart = s => { const d = parseDay(s); return addDays(s, -((d.getDay() + 6) % 7)); };  // Monday
+const validDates = d => d && /^\d{4}-\d{2}-\d{2}$/.test(d.start) && /^\d{4}-\d{2}-\d{2}$/.test(d.end) && d.start <= d.end;
+const dated = () => notes().filter(n => validDates(n.dates));
+function rangeLabel(r) {
+  const a = parseDay(r.start), b = parseDay(r.end), yr = new Date().getFullYear();
+  const md = (d, year) => d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: year ? 'numeric' : undefined });
+  const showYear = a.getFullYear() !== yr || b.getFullYear() !== yr;
+  if (r.start === r.end) return a.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: showYear ? 'numeric' : undefined });
+  if (a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth())
+    return `${md(a)} – ${b.getDate()}${showYear ? ', ' + b.getFullYear() : ''}`;
+  return `${md(a, showYear)} – ${md(b, showYear)}`;
+}
+const rangeLength = r => { const n = dayDiff(r.start, r.end) + 1; return n === 1 ? '1 day' : n % 7 === 0 ? plural(n / 7, 'week') : plural(n, 'day'); };
+function setDates(id, r) {
+  const n = db.nodes[id];
+  if (!n) return;
+  if (r) n.dates = { start: r.start, end: r.end }; else delete n.dates;
+  n.updated = Date.now();
+  save(); render();
+  if (id === current) refreshDateChip();
+}
+function openCalendar(month) {
+  closePalette();
+  if (current !== null || !calView) history.pushState({ note: null, cal: true }, '');
+  current = null; calView = true; board = null; rememberOpen();
+  if (month) calMonth = month;
+  renderEditor();
+}
+
+// Day grid for a month: whole weeks, Monday first. Returns { weeks: [[day strings ×7]], month }.
+function monthGrid(first) {
+  const start = weekStart(ymd(first)), weeks = [];
+  for (let w = 0; w < 6; w++) {
+    const days = Array.from({ length: 7 }, (_, i) => addDays(start, w * 7 + i));
+    if (w > 3 && parseDay(days[0]).getMonth() !== first.getMonth()) break;
+    weeks.push(days);
+  }
+  return weeks;
+}
+// Pages overlapping a week, placed in lanes so bars don't collide.
+function weekLanes(days, items) {
+  const a = days[0], b = days[6];
+  const inWeek = items.filter(n => n.dates.start <= b && n.dates.end >= a)
+    .sort((x, y) => x.dates.start.localeCompare(y.dates.start) || dayDiff(y.dates.start, y.dates.end) - dayDiff(x.dates.start, x.dates.end));
+  const lanes = [];
+  return inWeek.map(n => {
+    const from = Math.max(0, dayDiff(a, n.dates.start)), to = Math.min(6, dayDiff(a, n.dates.end));
+    let lane = 0;
+    while ((lanes[lane] || []).some(([f, t]) => f <= to && t >= from)) lane++;
+    (lanes[lane] ||= []).push([from, to]);
+    return { n, from, to, lane, clipStart: n.dates.start < a, clipEnd: n.dates.end > b };
+  });
+}
+
+// Drag across days (or tap one) to pick a range. `onPick(range)` runs on release; `onMove` while dragging.
+function rangeDrag(grid, onPick, onMove) {
+  let anchor = null, last = null;
+  const dayAt = e => { const c = document.elementFromPoint(e.clientX, e.clientY); const d = c && c.closest('[data-day]'); return d && grid.contains(d) ? d.dataset.day : null; };
+  const range = () => (anchor <= last ? { start: anchor, end: last } : { start: last, end: anchor });
+  const paint = () => grid.querySelectorAll('[data-day]').forEach(c => {
+    const r = anchor && range();
+    c.classList.toggle('picking', !!r && c.dataset.day >= r.start && c.dataset.day <= r.end);
+  });
+  grid.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || e.target.closest('.cal-bar')) return;
+    const d = dayAt(e);
+    if (!d) return;
+    e.preventDefault();
+    anchor = last = d;
+    grid.setPointerCapture(e.pointerId);
+    paint(); if (onMove) onMove(range());
+  });
+  grid.addEventListener('pointermove', e => {
+    if (!anchor) return;
+    const d = dayAt(e);
+    if (d && d !== last) { last = d; paint(); if (onMove) onMove(range()); }
+  });
+  const end = e => {
+    if (!anchor) return;
+    const r = range();
+    anchor = last = null;
+    paint();
+    if (e.type === 'pointerup') onPick(r);
+  };
+  grid.addEventListener('pointerup', end);
+  grid.addEventListener('pointercancel', end);
+}
+
+function renderCalendar() {
+  if (!calMonth) { const t = new Date(); calMonth = new Date(t.getFullYear(), t.getMonth(), 1); }
+  const wrap = el('div', 'cal');
+  const head = el('div', 'cal-head');
+  const title = el('div', 'cal-title', calMonth.toLocaleDateString(undefined, { month: 'long', year: 'numeric' }));
+  const nav = el('div', 'cal-nav');
+  const step = n => { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + n, 1); editor.replaceChildren(); renderCalendar(); };
+  const prev = barButton('', 'back', 'Previous month', () => step(-1));
+  const next = barButton('', 'right', 'Next month', () => step(1));
+  const now = el('button', 'cal-today', 'Today'); now.type = 'button';
+  now.onclick = () => { const t = new Date(); calMonth = new Date(t.getFullYear(), t.getMonth(), 1); editor.replaceChildren(); renderCalendar(); };
+  nav.append(now, prev, next);
+  head.append(title, el('div', 'cal-help', 'Drag across days, or tap one, to plan a page'), nav);
+  wrap.append(head);
+
+  const grid = el('div', 'cal-grid');
+  const names = el('div', 'cal-names');
+  for (let i = 0; i < 7; i++) names.append(el('div', null, parseDay(addDays('2026-11-30', i)).toLocaleDateString(undefined, { weekday: 'short' })));
+  wrap.append(names);
+  const items = dated(), t = today(), month = calMonth.getMonth();
+  monthGrid(calMonth).forEach(days => {
+    const placed = weekLanes(days, items);
+    const lanes = placed.reduce((m, p) => Math.max(m, p.lane + 1), 0);
+    const week = el('div', 'cal-week');
+    week.style.gridTemplateRows = `30px repeat(${lanes}, 24px) minmax(14px, 1fr)`;
+    days.forEach((d, i) => {
+      const c = el('div', 'cal-day' + (parseDay(d).getMonth() !== month ? ' other' : '') + (d === t ? ' today' : '') + (i > 4 ? ' weekend' : ''));
+      c.dataset.day = d;
+      c.style.gridColumn = String(i + 1);
+      c.append(el('span', 'cal-num', String(parseDay(d).getDate())));
+      week.append(c);
+    });
+    placed.forEach(p => {
+      const b = el('div', 'cal-bar' + (p.clipStart ? ' clip-start' : '') + (p.clipEnd ? ' clip-end' : ''));
+      b.style.gridColumn = `${p.from + 1} / ${p.to + 2}`;
+      b.style.gridRow = String(p.lane + 2);
+      const ic = el('span', 'cal-bar-ic'); ic.append(itemIcon(p.n, 13, 2));
+      b.append(ic, el('span', 'cal-bar-t', p.n.name || 'Untitled'));
+      b.title = `${p.n.name || 'Untitled'} · ${rangeLabel(p.n.dates)}\nDrag to move · click to open`;
+      barDrag(b, p.n.id, grid);
+      week.append(b);
+    });
+    grid.append(week);
+  });
+  rangeDrag(grid, r => openPalette(scheduleView(r)));
+  wrap.append(grid);
+  editor.append(wrap);
+}
+
+// Drag a bar to shift its dates; a click without moving opens the page.
+function barDrag(b, id, grid) {
+  let grab = null, over = null, moved = false;
+  // The day under the pointer, looking through the bar itself.
+  const dayAt = e => {
+    b.style.pointerEvents = 'none';
+    const c = document.elementFromPoint(e.clientX, e.clientY);
+    b.style.pointerEvents = '';
+    const d = c && c.closest('[data-day]');
+    return d ? d.dataset.day : null;
+  };
+  b.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    e.preventDefault(); e.stopPropagation();
+    grab = over = dayAt(e); moved = false;
+    b.setPointerCapture(e.pointerId);
+  });
+  b.addEventListener('pointermove', e => {
+    if (!grab) return;
+    const d = dayAt(e);
+    if (!d || d === over) return;
+    over = d; moved = true;
+    const n = db.nodes[id], delta = dayDiff(grab, over);
+    const s = addDays(n.dates.start, delta), en = addDays(n.dates.end, delta);
+    grid.querySelectorAll('[data-day]').forEach(c => c.classList.toggle('picking', c.dataset.day >= s && c.dataset.day <= en));
+    b.classList.add('dragging');
+  });
+  b.addEventListener('pointerup', () => {
+    if (!grab) return;
+    const delta = moved ? dayDiff(grab, over) : 0;
+    grab = null;
+    if (!moved) { open(id); return; }
+    const n = db.nodes[id];
+    if (n && delta) { setDates(id, { start: addDays(n.dates.start, delta), end: addDays(n.dates.end, delta) }); toast(`Moved “${n.name}” to ${rangeLabel(n.dates)}.`); }
+    else { editor.replaceChildren(); renderCalendar(); }
+  });
+}
+
+// After picking days on the calendar: name a new page, or put an existing one on those days.
+function scheduleView(r) {
+  const label = rangeLabel(r);
+  return {
+    chips: [label], placeholder: 'Name a new page, or find one to put here…',
+    foot: [['↑↓', 'Move'], ['↵', 'Choose'], ['esc', 'Close']],
+    build(q, tokens) {
+      const create = { icon: () => ui('plus', 16), title: q ? `New page “${q}”` : 'New page…', sub: `${label} · ${rangeLength(r)}`,
+        go: () => placePicker({ ...newPageOptions(q), heading: q ? `Where should “${q}” go?` : 'New page in…',
+          pick: id => { add('note', id, q, { dates: { ...r } }); } }) };
+      const pick = n => ({ icon: () => itemIcon(n, 16), title: n.name || 'Untitled',
+        sub: validDates(n.dates) ? `Now ${rangeLabel(n.dates)} · move to ${label}` : pathOf(n), run: () => { setDates(n.id, r); toast(`“${n.name}” is on ${label}.`); } });
+      const pages = q ? searchPages(q, tokens).slice(0, 8).map(x => pick(db.nodes[x.id]))
+        : notes().filter(n => !validDates(n.dates)).sort(byEdited).slice(0, 6).map(pick);
+      return [{ title: '', items: [create] }, { title: q ? 'Put on these days' : 'Recent pages without dates', items: pages }];
+    },
+  };
+}
+
+// Date button on a page: shows its days, opens a small picker.
+let dateChip = null;
+function refreshDateChip() {
+  const n = db.nodes[current];
+  if (!dateChip || !n) return;
+  dateChip.replaceChildren(ui('calendar', 14), document.createTextNode(validDates(n.dates) ? rangeLabel(n.dates) : 'Add dates'));
+  dateChip.classList.toggle('set', validDates(n.dates));
+}
+function datePicker(id) {
+  const n = db.nodes[id];
+  if (!n) return;
+  const bd = el('div', 'backdrop'), box = el('div', 'sheet datepick');
+  const close = () => { bd.remove(); document.removeEventListener('keydown', onKey); };
+  const onKey = e => { if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', onKey);
+  bd.onmousedown = e => { if (e.target === bd) close(); };
+  let shown = validDates(n.dates) ? parseDay(n.dates.start) : new Date();
+  shown = new Date(shown.getFullYear(), shown.getMonth(), 1);
+  const status = el('div', 'dp-status');
+  const body = el('div');
+  const say = r => { status.textContent = r ? `${rangeLabel(r)} · ${rangeLength(r)}` : 'Tap a day, or drag across days'; };
+  const apply = r => { setDates(id, r); say(r); draw(); };
+  function draw() {
+    const cur = db.nodes[id] && db.nodes[id].dates, t = today();
+    body.replaceChildren();
+    const head = el('div', 'dp-head');
+    const prev = barButton('', 'back', 'Previous month', () => { shown = new Date(shown.getFullYear(), shown.getMonth() - 1, 1); draw(); });
+    const next = barButton('', 'right', 'Next month', () => { shown = new Date(shown.getFullYear(), shown.getMonth() + 1, 1); draw(); });
+    head.append(prev, el('div', 'dp-month', shown.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })), next);
+    const grid = el('div', 'dp-grid');
+    for (let i = 0; i < 7; i++) grid.append(el('div', 'dp-name', parseDay(addDays('2026-11-30', i)).toLocaleDateString(undefined, { weekday: 'narrow' })));
+    monthGrid(shown).flat().forEach(d => {
+      const inRange = validDates(cur) && d >= cur.start && d <= cur.end;
+      const c = el('div', 'dp-day' + (parseDay(d).getMonth() !== shown.getMonth() ? ' other' : '') + (d === t ? ' today' : '')
+        + (inRange ? ' in' : '') + (inRange && d === cur.start ? ' first' : '') + (inRange && d === cur.end ? ' last' : ''), String(parseDay(d).getDate()));
+      c.dataset.day = d;
+      grid.append(c);
+    });
+    rangeDrag(grid, apply, say);
+    body.append(head, grid);
+  }
+  const presets = el('div', 'dp-presets');
+  const t = today(), ws = weekStart(t), m0 = new Date(), mEnd = new Date(m0.getFullYear(), m0.getMonth() + 1, 0);
+  [['Today', { start: t, end: t }], ['Tomorrow', { start: addDays(t, 1), end: addDays(t, 1) }],
+    ['This week', { start: ws, end: addDays(ws, 6) }], ['Next week', { start: addDays(ws, 7), end: addDays(ws, 13) }],
+    ['This month', { start: ymd(new Date(m0.getFullYear(), m0.getMonth(), 1)), end: ymd(mEnd) }]].forEach(([label, r]) => {
+    const b = el('button', 'dp-preset', label); b.type = 'button';
+    b.onclick = () => { shown = new Date(parseDay(r.start).getFullYear(), parseDay(r.start).getMonth(), 1); apply(r); };
+    presets.append(b);
+  });
+  const foot = el('div', 'dp-foot');
+  const clear = el('button', 'dp-clear', 'Remove dates'); clear.type = 'button';
+  clear.onclick = () => { apply(null); };
+  const done = el('button', 'dp-done', 'Done'); done.type = 'button'; done.onclick = close;
+  foot.append(clear, done);
+  box.append(el('div', 'sheet-title', 'When is this page for?'), presets, body, status, foot);
+  say(validDates(n.dates) ? n.dates : null);
+  draw();
+  bd.append(box);
+  document.body.append(bd);
+}
+
+// Home: what's on in the next two weeks.
+function comingUp() {
+  const t = today(), horizon = addDays(t, 13);
+  return dated().filter(n => n.dates.end >= t && n.dates.start <= horizon)
+    .sort((a, b) => a.dates.start.localeCompare(b.dates.start) || a.dates.end.localeCompare(b.dates.end)).slice(0, 6);
+}
+
+// ---------- clean-up reminders ----------
+// Pages you haven't opened for a week get a gentle nudge to delete them. Opening a page records `opened`.
+// Pages from before this existed count from the day it started (db.openedSince), so nothing is flagged early.
+const WEEK = 7 * 86400000;
+const KEEP_FOR = 30 * 86400000;      // "Keep" stops asking about a page for 30 days
+const REMIND_KEY = 'notes-cleanup-reminded';
+function markOpened(n) {
+  if (n.opened && Date.now() - n.opened < 3600000) return;  // at most once an hour, to keep saves rare
+  n.opened = Date.now();
+  save();
+}
+const lastSeen = n => n.opened || Math.max(db.openedSince || Date.now(), n.created || 0);
+function stalePages() {
+  const now = Date.now(), t = today();
+  return notes().filter(n => n.id !== current
+    && now - lastSeen(n) >= WEEK
+    && !(n.keepUntil && n.keepUntil > now)
+    && !(validDates(n.dates) && n.dates.end >= t))       // still on the calendar: leave it alone
+    .sort((a, b) => lastSeen(a) - lastSeen(b));
+}
+function seenLabel(n) {
+  const days = Math.floor((Date.now() - lastSeen(n)) / 86400000);
+  const when = days >= 60 ? `${Math.floor(days / 30)} months` : days >= 14 ? `${Math.floor(days / 7)} weeks` : plural(days, 'day');
+  return n.opened ? `Last opened ${when} ago` : `Not opened in ${when}`;
+}
+// Delete pages without asking one by one (they stay restorable from Deleted pages). Subpages move up a level.
+function deletePages(ids) {
+  ids.forEach(id => {
+    const n = db.nodes[id];
+    if (!n) return;
+    kids(id, 'note').forEach(c => { c.parent = n.parent; });
+    delete db.nodes[id];
+    if (current === id) current = null;
+  });
+  save(); rememberOpen(); renderEditor();
+}
+function keepPages(ids) {
+  const until = Date.now() + KEEP_FOR;
+  ids.forEach(id => { if (db.nodes[id]) db.nodes[id].keepUntil = until; });
+  save(); render();
+}
+
+function openCleanup() {
+  const bd = el('div', 'backdrop'), box = el('div', 'sheet cleanup');
+  const close = () => { bd.remove(); document.removeEventListener('keydown', onKey); render(); };
+  const onKey = e => { if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', onKey);
+  bd.onmousedown = e => { if (e.target === bd) close(); };
+  const list = el('div', 'cl-list'), foot = el('div', 'cl-foot');
+  const sub = el('div', 'cl-sub');
+  function draw() {
+    const pages = stalePages();
+    sub.textContent = pages.length
+      ? 'Delete what you no longer need. Deleted pages can be brought back from Deleted pages. Keep stops asking for 30 days.'
+      : 'All tidy. Nothing has gone unopened for a week.';
+    list.replaceChildren(...pages.map(n => {
+      const r = el('div', 'cl-row'), ic = el('span', 'cl-ic'), main = el('div', 'cl-main');
+      ic.append(itemIcon(n, 16));
+      const t = el('button', 'cl-t', n.name || 'Untitled'); t.type = 'button'; t.title = 'Open this page';
+      t.onclick = () => { bd.remove(); document.removeEventListener('keydown', onKey); open(n.id); };
+      main.append(t, el('div', 'cl-s', `${seenLabel(n)} · ${pathOf(n)}`));
+      const keep = el('button', 'cl-keep', 'Keep'); keep.type = 'button';
+      keep.onclick = () => { keepPages([n.id]); draw(); };
+      const del = el('button', 'cl-del'); del.type = 'button'; del.title = 'Delete'; del.setAttribute('aria-label', `Delete ${n.name}`);
+      del.append(ui('trash', 15));
+      del.onclick = () => { const name = n.name; deletePages([n.id]); draw(); toast(`Deleted “${name}”.`, 'Undo', () => undoDelete(n)); };
+      r.append(ic, main, keep, del);
+      return r;
+    }));
+    foot.replaceChildren();
+    if (pages.length > 1) {
+      const all = el('button', 'cl-delall', `Delete all ${pages.length}`); all.type = 'button';
+      all.onclick = () => {
+        if (!confirm(`Delete ${plural(pages.length, 'page')}? You can bring them back from Deleted pages.`)) return;
+        const copies = pages.map(p => ({ ...p })); deletePages(pages.map(p => p.id)); draw();
+        toast(`Deleted ${plural(copies.length, 'page')}.`, 'Undo', () => copies.forEach(undoDelete));
+      };
+      const keepAll = el('button', 'cl-keepall', 'Keep all'); keepAll.type = 'button';
+      keepAll.onclick = () => { keepPages(pages.map(p => p.id)); draw(); };
+      foot.append(keepAll, all);
+    } else {
+      const done = el('button', 'cl-keepall', 'Done'); done.type = 'button'; done.onclick = close;
+      foot.append(done);
+    }
+  }
+  box.append(el('div', 'cl-title', 'Pages you haven’t opened in a week'), sub, list, foot);
+  draw();
+  bd.append(box);
+  document.body.append(bd);
+}
+// Put a just-deleted page back exactly as it was (its subpages stay where they moved).
+function undoDelete(copy) {
+  if (db.nodes[copy.id]) return;
+  db.nodes[copy.id] = { ...copy, opened: Date.now() };
+  save(); render();
+}
+// Once a day per device, a nudge when the app opens.
+function remindCleanup() {
+  const pages = stalePages();
+  if (!pages.length) return;
+  const day = today();
+  try { if (localStorage.getItem(REMIND_KEY) === day) return; localStorage.setItem(REMIND_KEY, day); } catch (e) {}
+  setTimeout(() => toast(`${plural(pages.length, 'page')} not opened in a week. Delete what you don’t need?`, 'Review', openCleanup), 1200);
+}
+
+// ---------- links ----------
+// Shareable links: /#thread=<id> opens a comment or task, /#page=<id> opens a page. Paste one to Claude and the
+// notes connector understands it too.
+const linkTo = (kind, id) => `${location.origin}/#${kind}=${encodeURIComponent(id)}`;
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+  const ta = el('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.append(ta); ta.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+  ta.remove();
+  return ok;
+}
+async function copyLink(kind, id) {
+  const ok = await copyText(linkTo(kind, id));
+  toast(ok ? 'Link copied. Paste it to Claude, or open it to jump here.' : "Couldn't copy the link.");
+}
+// Open whatever a #thread= / #page= link points to. Returns true if it found something.
+function followLink(hash) {
+  const m = String(hash || '').match(/(thread|page)=([\w-]+)/);
+  if (!m) return false;
+  const [, kind, id] = m;
+  if (kind === 'page') { if (!db.nodes[id] || db.nodes[id].type !== 'note') { toast("That page doesn't exist any more."); return false; } open(id); return true; }
+  const n = notes().find(x => (x.comments || []).some(c => c.id === id));
+  if (!n) { toast("That comment or task doesn't exist any more."); return false; }
+  const c = n.comments.find(x => x.id === id);
+  open(n.id);
+  if (!isOpenThread(c)) showResolved = true;
+  openThread(id);
+  return true;
+}
+window.addEventListener('hashchange', () => {
+  if (!/(thread|page)=/.test(location.hash)) return;
+  const h = location.hash;
+  history.replaceState(history.state, '', location.pathname);
+  followLink(h);
+});
+
+// ---------- comments and tasks ----------
+// note.comments = [{ id, quote, by: 'you' | agent, text, at, replies: [{ id, by, text, at, status? }],
+//   resolved, resolvedBy, resolvedAt,                      // plain comments
+//   assignee, status: todo|doing|blocked|done, notes, notesAt }]   // tasks (assigned to an agent)
+// Each agent also has a node { id: 'agent-<who>', type: 'agent', status, statusAt, notes, notesAt } for its dashboard.
+const AGENTS = [['claude', 'Claude'], ['instinct', 'Instinct']];
+const STATUSES = [['todo', 'To do'], ['doing', 'In progress'], ['blocked', 'Blocked'], ['done', 'Done']];
+const statusName = s => (STATUSES.find(x => x[0] === s) || STATUSES[0])[1];
+const isTask = c => !!c.assignee;
+const isOpenThread = c => (isTask(c) ? c.status !== 'done' : !c.resolved);
+const whoName = by => (by === 'you' ? 'You' : window.NotesEditor ? NotesEditor.agentName(by) : by);
+function whoMark(by, size = 16) {
+  const s = el('span', 'who-logo');
+  if (by === 'you') { s.classList.add('you'); s.textContent = 'Y'; }
+  else if (window.NotesEditor) s.innerHTML = NotesEditor.agentLogo(by);
+  s.style.width = s.style.height = size + 'px';
+  return s;
+}
+const agentNode = who => db.nodes['agent-' + who];
+function allTasks(who) {
+  const out = [];
+  notes().forEach(n => (n.comments || []).forEach(c => { if (isTask(c) && (!who || c.assignee === who)) out.push({ c, n }); }));
+  return out;
+}
+let commentsOpen = false, commentFocus = null, commentDraft = null, showResolved = false, cpanel = null;
+
+function startComment(editor, assignee) {
+  const sel = editor.state.selection;
+  if (sel.empty) { toast('Select some text first.'); return; }
+  const quote = editor.state.doc.textBetween(sel.from, sel.to, ' ').trim();
+  if (!quote) { toast('Select some text first.'); return; }
+  commentDraft = { from: sel.from, to: sel.to, quote, assignee: assignee || null };
+  commentsOpen = true; commentFocus = null;
+  renderComments();
+  setTimeout(() => { const t = cpanel && cpanel.querySelector('.cp-draft textarea'); if (t) t.focus(); }, 30);
+}
+function openThread(id) {
+  commentsOpen = true; commentFocus = id;
+  renderComments();
+  if (ed) NotesEditor.comments.focus(ed, id);
+  const card = cpanel && cpanel.querySelector(`[data-thread="${CSS.escape(id)}"]`);
+  if (card) card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+if (window.NotesEditor) Object.assign(NotesEditor.comments.hooks, { start: startComment, open: openThread });
+
+function submitDraft(text) {
+  const n = db.nodes[current], d = commentDraft;
+  if (!n || !d || !ed) return;
+  if (!d.assignee && !text) return;
+  const c = { id: 'c' + uid().slice(0, 10), quote: d.quote.slice(0, 500), by: 'you', text, at: Date.now(), replies: [] };
+  if (d.assignee) { c.assignee = d.assignee; c.status = 'todo'; }
+  n.comments = [...(n.comments || []), c];
+  commentDraft = null; commentFocus = c.id;
+  NotesEditor.comments.add(ed, c.id, d.from, d.to, d.assignee);   // saves the body with the new mark
+  save(); renderBar(); renderComments();
+  if (d.assignee) toast(`Assigned to ${whoName(d.assignee)}. It's on their dashboard.`);
+}
+function threadOf(id) { const n = db.nodes[current]; return n && (n.comments || []).find(c => c.id === id); }
+function changeThread(id, fn) {
+  const c = threadOf(id);
+  if (!c) return;
+  fn(c);
+  save(); renderBar(); renderComments();
+}
+// Resolving takes the highlight off the text; reopening puts it back where the quote still appears.
+function syncMark(c, open) {
+  if (!ed) return;
+  if (!open) NotesEditor.comments.remove(ed, c.id);
+  else if (!NotesEditor.comments.ranges(ed, c.id).length) NotesEditor.comments.anchorByQuote(ed, c.id, c.quote, c.assignee);
+}
+function setTaskStatus(id, status) {
+  changeThread(id, c => {
+    if ((c.status || 'todo') === status) return;
+    c.status = status;
+    c.replies = [...(c.replies || []), { id: uid(), by: 'you', text: '', at: Date.now(), status }];
+    syncMark(c, status !== 'done');
+  });
+}
+function setResolved(id, done) {
+  const c = threadOf(id);
+  if (!c) return;
+  if (isTask(c)) { setTaskStatus(id, done ? 'done' : 'todo'); return; }
+  changeThread(id, x => {
+    x.resolved = done; x.resolvedBy = done ? 'you' : undefined; x.resolvedAt = done ? Date.now() : undefined;
+    syncMark(x, !done);
+  });
+}
+function deleteThread(id) {
+  const c = threadOf(id);
+  if (!c || !confirm(isTask(c) ? 'Delete this task and its updates?' : 'Delete this comment thread?')) return;
+  const n = db.nodes[current];
+  n.comments = n.comments.filter(x => x.id !== id);
+  if (ed) NotesEditor.comments.remove(ed, id);
+  save(); renderBar(); renderComments();
+}
+function addReply(id, text) {
+  if (!text.trim()) return;
+  changeThread(id, c => { c.replies = [...(c.replies || []), { id: uid(), by: 'you', text: text.trim(), at: Date.now() }]; });
+}
+function shortTime(t) {
+  const d = new Date(t), now = new Date();
+  return d.toDateString() === now.toDateString() ? timeLabel(d) : d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) + ', ' + timeLabel(d);
+}
+
+function renderComments() {
+  const n = db.nodes[current];
+  document.body.classList.toggle('comments-open', !!(commentsOpen && n));
+  if (!commentsOpen || !n || !window.NotesEditor) { if (cpanel) { cpanel.remove(); cpanel = null; } return; }
+  if (!cpanel) { cpanel = el('aside', 'cpanel'); document.body.append(cpanel); }
+  cpanel.style.top = bar.getBoundingClientRect().bottom + 'px';
+  const keepScroll = cpanel.scrollTop;
+  cpanel.replaceChildren();
+  const threads = n.comments || [];
+  const open = threads.filter(isOpenThread), closed = threads.filter(c => !isOpenThread(c));
+  const head = el('div', 'cp-head');
+  head.append(el('span', 'cp-title', 'Comments & tasks'));
+  const x = el('button', 'cp-x'); x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.append(ui('close', 16));
+  x.onclick = () => { commentsOpen = false; commentDraft = null; renderComments(); renderBar(); };
+  head.append(x);
+  cpanel.append(head);
+
+  if (commentDraft) {
+    const d = commentDraft, box = el('div', 'cp-draft');
+    box.append(el('div', 'cp-quote', d.quote));
+    if (d.assignee) { const a = el('div', 'cp-assignee'); a.append(whoMark(d.assignee), el('span', null, `Task for ${whoName(d.assignee)}`)); box.append(a); }
+    const ta = el('textarea');
+    ta.rows = 3; ta.placeholder = d.assignee ? `What should ${whoName(d.assignee)} do? (optional)` : 'Add a comment…';
+    const row = el('div', 'cp-actions');
+    const cancel = el('button', 'cp-btn', 'Cancel'); cancel.type = 'button';
+    cancel.onclick = () => { commentDraft = null; renderComments(); };
+    const go = el('button', 'cp-btn primary', d.assignee ? 'Assign' : 'Comment'); go.type = 'button';
+    go.onclick = () => submitDraft(ta.value.trim());
+    ta.onkeydown = e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); go.click(); } if (e.key === 'Escape') cancel.click(); };
+    row.append(cancel, go);
+    box.append(ta, row);
+    cpanel.append(box);
+  }
+
+  // Open threads in the order their text appears in the page; detached ones last.
+  const pos = c => { const r = ed ? NotesEditor.comments.ranges(ed, c.id) : []; return r.length ? r[0].from : 1e9; };
+  const list = [...open].sort((a, b) => pos(a) - pos(b));
+  if (!list.length && !commentDraft) cpanel.append(el('div', 'cp-empty', 'Select text and press Comment, or Assign it to Claude or Instinct.'));
+  list.forEach(c => cpanel.append(threadCard(c)));
+  if (closed.length) {
+    const t = el('button', 'cp-toggle', `${showResolved ? 'Hide' : 'Show'} resolved (${closed.length})`); t.type = 'button';
+    t.onclick = () => { showResolved = !showResolved; renderComments(); };
+    cpanel.append(t);
+    if (showResolved) closed.forEach(c => cpanel.append(threadCard(c)));
+  }
+  cpanel.scrollTop = keepScroll;
+}
+function threadCard(c) {
+  const card = el('div', 'cp-thread' + (c.id === commentFocus ? ' focus' : '') + (isOpenThread(c) ? '' : ' closed'));
+  card.dataset.thread = c.id;
+  const detached = ed && isOpenThread(c) && !NotesEditor.comments.ranges(ed, c.id).length;
+  const q = el('button', 'cp-quote', c.quote || '(whole page)'); q.type = 'button';
+  q.title = detached ? 'The commented text was changed or removed' : 'Show in the page';
+  if (detached) q.classList.add('detached');
+  q.onclick = () => { commentFocus = c.id; if (ed) NotesEditor.comments.focus(ed, c.id); renderComments(); };
+  card.append(q);
+  if (isTask(c)) {
+    const row = el('div', 'cp-taskrow');
+    const a = el('span', 'cp-assignee'); a.append(whoMark(c.assignee), el('span', null, whoName(c.assignee)));
+    const sel = el('select', 'cp-status s-' + (c.status || 'todo'));
+    STATUSES.forEach(([v, label]) => { const o = el('option', null, label); o.value = v; if (v === (c.status || 'todo')) o.selected = true; sel.append(o); });
+    sel.onchange = () => setTaskStatus(c.id, sel.value);
+    row.append(a, sel);
+    card.append(row);
+  }
+  const msg = (m, first) => {
+    const w = el('div', 'cp-msg');
+    const h = el('div', 'cp-by');
+    h.append(whoMark(m.by, 15), el('span', 'n', whoName(m.by)), el('span', 't', shortTime(m.at)));
+    w.append(h);
+    if (first) { if (m.text) w.append(el('div', 'cp-text', m.text)); else if (isTask(c)) w.append(el('div', 'cp-text muted', 'Assigned this text')); return w; }
+    if (m.status && !m.text) w.append(el('div', 'cp-status-change', `Moved to ${statusName(m.status)}`));
+    else if (m.text) { w.append(el('div', 'cp-text', m.text)); if (m.status) w.append(el('div', 'cp-status-change', `Moved to ${statusName(m.status)}`)); }
+    else if (first && isTask(c)) w.append(el('div', 'cp-text muted', 'Assigned this text'));
+    return w;
+  };
+  card.append(msg(c, true));
+  if (isTask(c) && c.notes) {
+    const nb = el('div', 'cp-notes');
+    const nh = el('div', 'cp-notes-h'); nh.append(whoMark(c.assignee, 13), document.createTextNode(`${whoName(c.assignee)}'s notes · ${shortTime(c.notesAt || c.at)}`));
+    nb.append(nh, el('div', 'cp-text', c.notes));
+    card.append(nb);
+  }
+  (c.replies || []).forEach(r => card.append(msg(r)));
+  if (!isTask(c) && c.resolved) card.append(el('div', 'cp-status-change', `Resolved by ${whoName(c.resolvedBy || 'you')}`));
+  const foot = el('div', 'cp-foot');
+  const inp = el('input', 'cp-reply');
+  inp.placeholder = isTask(c) ? 'Add an update…' : 'Reply…';
+  inp.onkeydown = e => { if (e.key === 'Enter' && inp.value.trim()) { e.preventDefault(); addReply(c.id, inp.value); } };
+  const res = el('button', 'cp-icon'); res.type = 'button';
+  const open = isOpenThread(c);
+  res.title = open ? (isTask(c) ? 'Mark done' : 'Resolve') : 'Reopen';
+  res.append(ui(open ? 'check' : 'restore', 16));
+  res.onclick = () => setResolved(c.id, open);
+  const del = el('button', 'cp-icon'); del.type = 'button'; del.title = 'Delete'; del.append(ui('trash', 15));
+  del.onclick = () => deleteThread(c.id);
+  const lnk = el('button', 'cp-icon'); lnk.type = 'button'; lnk.title = 'Copy link (paste it to Claude)'; lnk.append(ui('link', 15));
+  lnk.onclick = () => copyLink('thread', c.id);
+  foot.append(inp, lnk, res, del);
+  card.append(foot);
+  card.onclick = e => { if (e.target === card) { commentFocus = c.id; if (ed) NotesEditor.comments.focus(ed, c.id); renderComments(); } };
+  return card;
+}
+function toggleComments() {
+  commentsOpen = !commentsOpen;
+  if (!commentsOpen) commentDraft = null;
+  renderComments(); renderBar();
+}
+
+// ---------- agent dashboards ----------
+let board = null;  // 'claude' | 'instinct' when a dashboard is showing
+function openBoard(who) {
+  closePalette();
+  if (current !== null || board !== who) history.pushState({ note: null, board: who }, '');
+  current = null; calView = false; board = who; rememberOpen();
+  renderEditor();
+}
+function openTask(noteId, id) {
+  open(noteId);
+  openThread(id);
+}
+function renderBoard(who) {
+  const name = whoName(who), a = agentNode(who) || {};
+  const wrap = el('div', 'board');
+  const head = el('div', 'board-head');
+  const logo = el('span', 'board-logo'); logo.innerHTML = NotesEditor.agentLogo(who);
+  const titles = el('div', 'board-titles');
+  titles.append(el('div', 'board-title', name), el('div', 'board-sub', `Tasks you've assigned to ${name}. Select text in any page and choose Assign to add one.`));
+  const sw = el('div', 'board-switch');
+  AGENTS.forEach(([w, label]) => { const b = el('button', w === who ? 'on' : '', label); b.type = 'button'; b.onclick = () => openBoard(w); sw.append(b); });
+  head.append(logo, titles, sw);
+  wrap.append(head);
+
+  const info = el('div', 'board-info');
+  const st = el('div', 'board-card');
+  st.append(el('div', 'board-card-h', 'Status'),
+    el('div', 'board-status' + (a.status ? '' : ' muted'), a.status || `${name} hasn't posted a status yet.`));
+  if (a.statusAt) st.append(el('div', 'board-when', 'Updated ' + ago(a.statusAt)));
+  const nt = el('div', 'board-card');
+  nt.append(el('div', 'board-card-h', `${name}'s notes`));
+  if (a.notes && window.NotesEditor) {
+    const prose = el('div', 'prose board-notes');
+    nt.append(prose);
+    NotesEditor.create(prose, a.notes, () => {}, { readOnly: true });
+    if (a.notesAt) nt.append(el('div', 'board-when', 'Updated ' + ago(a.notesAt)));
+  } else nt.append(el('div', 'board-status muted', `${name} hasn't written notes yet.`));
+  info.append(st, nt);
+  wrap.append(info);
+
+  const tasks = allTasks(who);
+  const cols = el('div', 'board-cols');
+  STATUSES.forEach(([s, label]) => {
+    const items = tasks.filter(t => (t.c.status || 'todo') === s)
+      .sort((x, y) => lastActivity(y.c) - lastActivity(x.c));
+    const col = el('div', 'board-col s-' + s);
+    const ch = el('div', 'board-col-h'); ch.append(el('span', 'dot'), el('span', null, label), el('span', 'count', String(items.length)));
+    col.append(ch);
+    if (!items.length) col.append(el('div', 'board-empty', s === 'todo' ? 'Nothing waiting.' : '—'));
+    items.slice(0, s === 'done' ? 12 : 100).forEach(({ c, n }) => col.append(taskCard(c, n)));
+    cols.append(col);
+  });
+  wrap.append(cols);
+  editor.append(wrap);
+}
+const lastActivity = c => Math.max(c.at || 0, c.notesAt || 0, ...(c.replies || []).map(r => r.at || 0));
+function taskCard(c, n) {
+  const card = el('button', 'task-card'); card.type = 'button';
+  const page = el('div', 'task-page'); page.append(itemIcon(n, 13), el('span', null, n.name || 'Untitled'));
+  card.append(page, el('div', 'task-quote', c.quote || '(whole page)'));
+  if (c.text) card.append(el('div', 'task-text', c.text));
+  const last = [...(c.replies || [])].reverse().find(r => r.text);
+  if (last) { const u = el('div', 'task-update'); u.append(whoMark(last.by, 13), el('span', null, last.text)); card.append(u); }
+  if (c.notes) card.append(el('div', 'task-notes', 'Notes: ' + c.notes));
+  card.append(el('div', 'task-when', ago(lastActivity(c))));
+  card.onclick = () => openTask(n.id, c.id);
+  return card;
+}
+
+// ---------- priority medals ----------
+// A mode: each click on a line gives it the next medal (1, 2, 3…); double-click a medal to remove it.
+let medalPill = null;
+function setPriorityMode(on) {
+  if (!window.NotesEditor) return;
+  const P = NotesEditor.space.priority;
+  on = !!on && !!ed && !!db.nodes[current];
+  P.active = on;
+  priorityPage = on ? current : null;
+  document.body.classList.toggle('prioritizing', on);
+  if (on && ed) ed.commands.blur();
+  updatePriorityUi();
+  renderBar();
+}
+function updatePriorityUi() {
+  const P = window.NotesEditor && NotesEditor.space.priority;
+  if (!P || !P.active || !ed) { if (medalPill) { medalPill.remove(); medalPill = null; } return; }
+  const next = NotesEditor.space.nextMedal(ed);
+  document.body.style.setProperty('--medal-cursor',
+    `url("data:image/svg+xml,${encodeURIComponent(NotesEditor.space.medalSvg(next, 28))}") 14 16`);
+  if (!medalPill) { medalPill = el('div', 'medal-pill'); document.body.append(medalPill); }
+  const icon = el('span', 'mp-icon'); icon.innerHTML = NotesEditor.space.medalSvg(next, 22);
+  const txt = el('span', 'mp-text');
+  const touchUi = window.matchMedia('(hover: none)').matches;
+  txt.append(el('b', null, `${touchUi ? 'Tap' : 'Click'} lines in priority order · next is #${next}`),
+    el('span', null, touchUi ? 'Tap a medal again to remove it' : 'Double-click a medal to remove it'));
+  const clear = el('button', 'mp-btn', 'Clear all'); clear.type = 'button';
+  clear.onclick = () => { if (confirm('Remove every medal on this page?')) NotesEditor.space.clearMedals(ed); };
+  clear.hidden = next === 1;
+  const done = el('button', 'mp-btn primary', 'Done'); done.type = 'button';
+  done.onclick = () => setPriorityMode(false);
+  medalPill.replaceChildren(icon, txt, clear, done);
+}
+if (window.NotesEditor) NotesEditor.space.priority.onChange = () => updatePriorityUi();
+document.addEventListener('keydown', e => {
+  const P = window.NotesEditor && NotesEditor.space.priority;
+  if (e.key === 'Escape' && P && P.active && !document.querySelector('.backdrop, .pal-bd')) { setPriorityMode(false); return; }
+  if ((e.metaKey || e.ctrlKey) && e.altKey && (e.key.toLowerCase() === 'p' || e.code === 'KeyP')) {
+    if (!db.nodes[current]) return;
+    e.preventDefault(); setPriorityMode(!(P && P.active));
+  }
+});
+
+// ---------- features & bugs ----------
+// A quick way to jot a bug or a feature idea onto a running "Features & bugs" page (a to-do under ## Bugs or ## Features).
+const BACKLOG_TITLE = 'Features & bugs';
+function backlogPage() { return notes().find(n => (n.name || '').trim().toLowerCase() === BACKLOG_TITLE.toLowerCase()); }
+function ensureBacklog() {
+  let p = backlogPage();
+  if (p) return p;
+  // Lives inside the NoteTaker page when there is one, else in Unsorted.
+  const host = notes().find(n => /note\s*taker/i.test(n.name || ''));
+  const t = Date.now();
+  p = { id: uid(), type: 'note', name: BACKLOG_TITLE, parent: host ? host.id : null, created: t, updated: t, opened: t,
+    body: 'Running list of what to fix and build. Add to it with the bug button in the top bar.\n\n## Bugs\n\n## Features' };
+  db.nodes[p.id] = p;
+  if (host) {
+    const block = `<div data-type="subpage" data-id="${p.id}"></div>`;
+    if (current === host.id && ed) ed.commands.insertContentAt(ed.state.doc.content.size, { type: 'subpage', attrs: { id: p.id } });
+    else { host.body = (host.body ? host.body.replace(/\s+$/, '') + '\n\n' : '') + block; host.updated = t; }
+  }
+  return p;
+}
+// Insert a line at the end of the "## <heading>" section (creating the section if it's missing).
+function addUnder(body, heading, line) {
+  const lines = String(body || '').split('\n');
+  const h = lines.findIndex(l => l.trim().toLowerCase() === '## ' + heading.toLowerCase());
+  if (h < 0) return String(body || '').replace(/\s+$/, '') + `\n\n## ${heading}\n${line}`;
+  let end = h + 1;
+  while (end < lines.length && !/^#{1,6}\s/.test(lines[end])) end++;
+  let at = end;
+  while (at > h + 1 && !lines[at - 1].trim()) at--;
+  lines.splice(at, 0, line);
+  if (at + 1 < lines.length && /^#{1,6}\s/.test(lines[at + 1])) lines.splice(at + 1, 0, '');
+  return lines.join('\n');
+}
+function openItems(body, heading) {
+  const lines = String(body || '').split('\n');
+  const h = lines.findIndex(l => l.trim().toLowerCase() === '## ' + heading.toLowerCase());
+  if (h < 0) return 0;
+  let n = 0;
+  for (let i = h + 1; i < lines.length && !/^#{1,6}\s/.test(lines[i]); i++) if (/^\s*[-*] \[ \]/.test(lines[i])) n++;
+  return n;
+}
+function logItem(kind, text) {
+  text = text.trim().replace(/\s+/g, ' ');
+  if (!text) return;
+  const p = ensureBacklog();
+  const day = new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  const line = `- [ ] ${text} · ${day}`;
+  p.body = addUnder(p.body, kind === 'bug' ? 'Bugs' : 'Features', line);
+  p.updated = Date.now();
+  save(); render();
+  if (current === p.id) renderEditor();
+  toast(`Added to ${BACKLOG_TITLE}.`, 'Open', () => open(p.id));
+}
+let backlogPop = null;
+function openBacklog(kind = 'bug', anchor) {
+  if (backlogPop) { backlogPop.remove(); backlogPop = null; return; }
+  const pop = el('div', 'bl-pop');
+  backlogPop = pop;
+  const close = () => { pop.remove(); if (backlogPop === pop) backlogPop = null; document.removeEventListener('mousedown', outside, true); };
+  const outside = e => { if (!pop.contains(e.target) && !(anchor && anchor.contains(e.target))) close(); };
+  setTimeout(() => document.addEventListener('mousedown', outside, true), 0);
+  const seg = el('div', 'bl-seg');
+  const input = el('input', 'bl-input');
+  const choose = k => {
+    kind = k;
+    seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.k === k));
+    input.placeholder = k === 'bug' ? "What's broken?" : 'What should it do?';
+    input.focus();
+  };
+  [['bug', 'bug', 'Bug'], ['feature', 'idea', 'Feature']].forEach(([k, icon, label]) => {
+    const b = el('button'); b.type = 'button'; b.dataset.k = k; b.append(ui(icon, 14), document.createTextNode(label));
+    b.onclick = () => choose(k);
+    seg.append(b);
+  });
+  const p = backlogPage();
+  const info = el('div', 'bl-info');
+  const counts = p ? `${plural(openItems(p.body, 'Bugs'), 'open bug')} · ${plural(openItems(p.body, 'Features'), 'feature idea')}` : 'Starts a Features & bugs page';
+  info.append(el('span', null, counts));
+  if (p) { const o = el('button', 'bl-open', 'Open list'); o.type = 'button'; o.onclick = () => { close(); open(p.id); }; info.append(o); }
+  input.onkeydown = e => {
+    if (e.key === 'Escape') { e.preventDefault(); close(); }
+    if (e.key === 'Tab') { e.preventDefault(); choose(kind === 'bug' ? 'feature' : 'bug'); }
+    if (e.key === 'Enter' && input.value.trim()) {
+      e.preventDefault();
+      logItem(kind, input.value);
+      input.value = '';
+      const q = backlogPage();
+      info.firstChild.textContent = `${plural(openItems(q.body, 'Bugs'), 'open bug')} · ${plural(openItems(q.body, 'Features'), 'feature idea')}`;
+    }
+  };
+  pop.append(seg, input, el('div', 'bl-hint', 'Enter to add · Tab switches bug / feature · keeps open for the next one'), info);
+  document.body.append(pop);
+  if (anchor && !matchMedia('(max-width: 700px)').matches) {
+    const r = anchor.getBoundingClientRect();
+    pop.style.top = r.bottom + 8 + 'px';
+    pop.style.right = Math.max(10, window.innerWidth - r.right) + 'px';
+  }
+  choose(kind);
+}
+
+// ---------- editor ----------
+let ed = null;  // the markdown editor for the open note
+let fixBtn = null;  // its Fix writing button
+let priorityPage = null;  // page the medal mode was turned on for
+function renderEditor() {
+  if (window.NotesEditor && NotesEditor.space.priority.active && current !== priorityPage) setPriorityMode(false);
+  if (ed) { ed.destroy(); ed = null; }
+  editor.innerHTML = '';
+  const n = db.nodes[current];
+  if (!n || n.type !== 'note') {
+    current = null;
+    renderBar();
+    if (board) renderBoard(board); else if (calView) renderCalendar(); else renderHome();
+    renderComments();
+    return;
+  }
+  renderBar();
+
+  const pageIcon = el('div', 'page-icon');
+  pageIcon.append(itemIcon(n, 34, 1.5));
+  pageIcon.title = 'Change icon';
+  pageIcon.onclick = () => iconPicker(n.id);
+  const title = el('input', 'title');
+  title.id = 'title'; title.value = n.name; title.placeholder = 'Untitled';
+  const meta = el('div', 'meta');
+  const page = el('div', 'page');
+  // Look the note up by id on every edit: a sync can swap in fresh node objects.
+  const id = n.id, node = () => db.nodes[id];
+  markOpened(n);
+  if (n.agent && window.NotesEditor) {
+    const by = el('span', 'byline');
+    by.innerHTML = NotesEditor.agentLogo(n.agent.name);
+    by.append(document.createTextNode(NotesEditor.agentLabel(n.agent.name, n.agent.at, n.agent.action)));
+    meta.append(by, el('span', null, '·'));
+  }
+  const metaText = el('span');
+  meta.append(metaText);
+  const stamp = () => { const m = node(); if (m) metaText.textContent = `Edited ${ago(m.updated)} · ${words(m.body)} words`; };
+  stamp();
+  if (window.NotesEditor) {
+    const fix = el('button', 'fixbtn');
+    fix.type = 'button'; fix.title = 'Fix spelling, grammar and punctuation with AI';
+    fix.append(ui('wand', 14), document.createTextNode('Fix writing'));
+    fix.onclick = () => fixWriting(fix);
+    meta.append(fix);
+    fixBtn = fix;
+  }
+  dateChip = el('button', 'fixbtn datechip');
+  dateChip.type = 'button'; dateChip.title = 'Set the days this page is for';
+  dateChip.onclick = () => datePicker(id);
+  meta.append(dateChip);
+  refreshDateChip();
+  const hist = el('button', 'fixbtn');
+  hist.type = 'button'; hist.title = 'See and restore earlier versions';
+  hist.append(ui('history', 14), document.createTextNode('History'));
+  hist.onclick = openHistory;
+  meta.append(hist);
+
+  title.oninput = () => {
+    const m = node(); if (!m) return;
+    m.name = title.value.trim() || 'Untitled'; m.updated = Date.now(); stamp(); saveSoon();
+    const here = bar.querySelector('.crumb.here');
+    if (here) here.textContent = m.name;
+    // The icon follows the title as you type.
+    pageIcon.replaceChildren(itemIcon(m, 34, 1.5));
+  };
+  const setBody = md => { const m = node(); if (!m) return; m.body = md; m.updated = Date.now(); stamp(); saveSoon(); };
+  let focusBody;
+  if (window.NotesEditor) {
+    const prose = el('div', 'prose');
+    page.append(pageIcon, title, meta, prose);
+    editor.append(page);
+    ed = NotesEditor.create(prose, n.body || '', setBody);
+    focusBody = () => ed.commands.focus('start');
+    // Clicking the empty space below the text puts the cursor at the end.
+    prose.onmousedown = e => { if (e.target === prose) { e.preventDefault(); ed.commands.focus('end'); } };
+  } else {
+    // Fallback if the editor script didn't load: plain text box.
+    const body = el('textarea', 'body');
+    body.value = n.body || ''; body.placeholder = 'Start writing…';
+    body.oninput = () => setBody(body.value);
+    page.append(pageIcon, title, meta, body);
+    editor.append(page);
+    focusBody = () => body.focus();
+  }
+  title.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); focusBody(); } };
+  renderComments();
+  updatePriorityUi();
+}
+setInterval(() => {
+  const n = db.nodes[current], m = editor.querySelector('.meta > span:not(.byline):not(:empty):last-of-type');
+  if (n && m) m.textContent = `Edited ${ago(n.updated)} · ${words(n.body)} words`;
+}, 30000);
+
+// ---------- import ----------
+$('#file').onchange = async e => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (!d || typeof d.nodes !== 'object') throw new Error();
+    if (!confirm('Replace all current notes with this backup?')) return;
+    db = d; current = null; rememberOpen(); save(); renderEditor();
+  } catch (_) { alert("That file isn't a notes backup."); }
+};
+
+// ---------- subpages ----------
+function newChildPage(parentId) {
+  const parent = db.nodes[parentId];
+  if (!parent) return null;
+  const t = Date.now();
+  const n = { id: uid(), type: 'note', name: 'Untitled', parent: parentId, body: '', created: t, updated: t };
+  db.nodes[n.id] = n;
+  parent.collapsed = false;
+  save(); render();
+  return n.id;
+}
+// Sidebar "New subpage": create it, embed a link block at the end of the parent page, open it.
+function addSubpage(parentId) {
+  const parent = db.nodes[parentId];
+  const child = newChildPage(parentId);
+  if (!child) return;
+  const block = `<div data-type="subpage" data-id="${child}"></div>`;
+  if (current === parentId && ed) ed.commands.insertContentAt(ed.state.doc.content.size, { type: 'subpage', attrs: { id: child } });
+  else { parent.body = (parent.body ? parent.body.replace(/\s+$/, '') + '\n\n' : '') + block; parent.updated = Date.now(); save(); }
+  open(child, true);
+}
+if (window.NotesEditor) Object.assign(NotesEditor.pageHooks, {
+  info: id => { const n = db.nodes[id]; return n && n.type === 'note' ? { title: n.name, icon: itemIcon(n, 18, 1.75) } : null; },
+  open: (id, fresh) => open(id, fresh),
+  create: () => (current ? newChildPage(current) : null),
+});
+
+async function boot() {
+  setStatus('Loading…');
+  try {
+    const r = await fetch('/api/data', { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const cur = await r.json();
+    try { const id = localStorage.getItem(LAST_OPEN_KEY); if (id) current = id; } catch (e) {}
+    if (cur.data && cur.data.nodes) { adopt(cur, false); setStatus('Saved'); }
+    else { db = seed(); version = cur.version; synced = {}; save(); }  // first run: start with a welcome note
+    if (!db.nodes[current]) current = null;
+    if (!db.openedSince) { db.openedSince = Date.now(); save(); }  // start counting "unopened" from today
+    history.replaceState({ note: current, cal: false }, '');
+    renderEditor();
+    let link = location.hash;
+    try { if (!/(thread|page)=/.test(link)) link = sessionStorage.getItem('notes-after-login') || ''; sessionStorage.removeItem('notes-after-login'); } catch (e) {}
+    if (/(thread|page)=/.test(link)) { history.replaceState(history.state, '', location.pathname); followLink(link); }
+    const act = new URLSearchParams(location.search).get('action');
+    if (act) {
+      history.replaceState(history.state, '', location.pathname);
+      if (act === 'new') newPage();
+      else if (act === 'calendar') openCalendar();
+    }
+    remindCleanup();
+  } catch (e) {
+    setStatus("Can't reach the server", true);
+    renderBar();
+    editor.innerHTML = '';
+    editor.append(el('div', 'placeholder', "Couldn't load your notes. Check your connection and reload the page."));
+  }
+}
+boot();
+</script>
+</body>
+</html>
