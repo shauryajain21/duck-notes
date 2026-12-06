@@ -61,6 +61,14 @@ zsh scripts/setup-mcp.sh --claude-code
 
 This creates a secret connector URL, stores it on Railway, copies it to your clipboard without printing it, and adds it to Claude Code as `notes`. To use it on claude.ai instead, paste the URL under **Settings ▸ Connectors ▸ Add custom connector**. Running the script again replaces the URL and cuts off the old one. If you don't host on Railway, set `MCP_TOKEN` yourself and use `https://<your server>/mcp/<token>`.
 
+**Other agents.** Give each agent its own link so its tasks, updates and dashboard are its own:
+
+```bash
+zsh scripts/agent-link.sh instinct   # or claude, chatgpt, gemini
+```
+
+It copies `https://<your server>/mcp/<token>/<agent>` to your clipboard. Agents connecting without one are recognised by the name their software reports.
+
 ## Develop
 
 The editor (TipTap) and icons are bundled from `src/` into `public/` with esbuild:

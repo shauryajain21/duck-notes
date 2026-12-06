@@ -707,6 +707,9 @@ function tokenOk(given) {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
+// Agents that can have their own connector link: https://<server>/mcp/<secret>/<agent>
+const AGENT_LINKS = ['claude', 'instinct', 'chatgpt', 'gemini'];
+
 // Sessions are kept so each connection's agent (from its initialize request) is known.
 const sessions = new Map();  // session id -> { transport, server, seen }
 setInterval(() => {
@@ -738,7 +741,9 @@ function mount(app, pool, express) {
         onsessioninitialized: id => sessions.set(id, { transport, server, seen: Date.now() }),
       });
       transport.onclose = () => { if (transport.sessionId) sessions.delete(transport.sessionId); };
-      server = buildServer(pool, () => agentKey((server.server.getClientVersion() || {}).name, userAgent));
+      // /mcp/<secret>/<agent> pins who is connecting (e.g. a link made for Instinct); otherwise guess from the client's name.
+      const pinned = AGENT_LINKS.includes(String(req.params.agent || '').toLowerCase()) ? req.params.agent.toLowerCase() : null;
+      server = buildServer(pool, () => pinned || agentKey((server.server.getClientVersion() || {}).name, userAgent));
       await server.connect(transport);
       await transport.handleRequest(req, res, req.body);
     } catch (e) {
@@ -748,6 +753,7 @@ function mount(app, pool, express) {
   };
   app.all('/mcp', json, handle);
   app.all('/mcp/:token', json, handle);
+  app.all('/mcp/:token/:agent', json, handle);
 }
 
 module.exports = { mount, wordCount, agentKey };
