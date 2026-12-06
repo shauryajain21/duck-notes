@@ -8,6 +8,7 @@ const { StreamableHTTPServerTransport } = require('@modelcontextprotocol/sdk/ser
 const { isInitializeRequest } = require('@modelcontextprotocol/sdk/types.js');
 const { z } = require('zod');
 const versions = require('./versions');
+const dashboards = require('./dashboards');
 
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 const byCreated = (a, b) => (a.created || 0) - (b.created || 0);
@@ -37,12 +38,13 @@ function checkLength(md, limit, what) {
 function agentKey(clientName, userAgent) {
   const s = `${clientName || ''} ${userAgent || ''}`.toLowerCase();
   if (s.includes('instinct')) return 'instinct';  // checked first: it may run on Claude
+  if (s.includes('grok') || s.includes('xai')) return 'grok';
   if (s.includes('claude') || s.includes('anthropic')) return 'claude';
   if (s.includes('chatgpt') || s.includes('openai')) return 'chatgpt';
   if (s.includes('gemini')) return 'gemini';
   return 'agent';
 }
-const AGENT_NAMES = { claude: 'Claude', instinct: 'Instinct', chatgpt: 'ChatGPT', gemini: 'Gemini', agent: 'An AI agent', you: 'You' };
+const AGENT_NAMES = { claude: 'Claude', instinct: 'Instinct', grok: 'Grok', chatgpt: 'ChatGPT', gemini: 'Gemini', agent: 'An AI agent', you: 'You' };
 
 // Agent text added to an existing note goes in a callout: ::: agent <who> <time> … :::
 const CALLOUT_LINE = /^:::(?:\s*agent\b.*)?\s*$/gm;
@@ -156,7 +158,7 @@ function findPlace(nodes, ref, { foldersOnly = false } = {}) {
 // note.comments = [{ id, quote, by, text, at, replies: [{ id, by, text, at, status? }], resolved, resolvedBy, resolvedAt,
 //   assignee, status, notes, notesAt }]. Commented text is wrapped in <span data-comment="ID">…</span> in the body.
 const STATUS = { todo: 'To do', doing: 'In progress', blocked: 'Blocked', done: 'Done' };
-const ASSIGNEES = ['claude', 'instinct'];
+const ASSIGNEES = ['claude', 'instinct', 'grok'];
 const isTaskC = c => !!c.assignee;
 const isOpenC = c => (isTaskC(c) ? c.status !== 'done' : !c.resolved);
 const stamp = t => (t ? new Date(t).toISOString().replace('T', ' ').slice(0, 16) + ' UTC' : '');
@@ -281,6 +283,11 @@ function buildServer(pool, whoIsConnected) {
       + 'and set_my_status for the one-line status on your dashboard. Use list_comments, reply_to_comment and resolve_comment for comments, '
       + 'add_comment to leave one, and assign_task to hand work to another agent. Keep comments and updates short.\n'
       + 'When the user pastes a link to their notes (…#thread=… or …#page=…), call open_link with it first.\n'
+      + 'Dashboards are live boards (Shopping, Money, People, and custom ones) made of items with typed fields. Use list_dashboards to see them '
+      + 'and which are due a refresh, read_dashboard for items, add_dashboard_items to add or sync many at once (give each an external_id '
+      + 'from its source, e.g. a transaction id, so re-syncing updates instead of duplicating), update_dashboard_item / delete_dashboard_item '
+      + 'for single items, and finish_dashboard_refresh when you have brought a dashboard up to date. Money amounts are positive numbers; '
+      + 'use type Spent, Income or Balance. Dates are YYYY-MM-DD.\n'
       + 'In note text, <span data-medal="N"></span> at the start of a line is the user\'s priority medal (1 = most important); '
       + '<span data-hl="galaxy|sun|mars|asteroid"> and <span data-color="red"> are highlights the user added. Keep them when editing.' });
   const agent = () => whoIsConnected();
@@ -517,7 +524,7 @@ function buildServer(pool, whoIsConnected) {
   // ----- comments and tasks -----
   const meOrAsk = () => {
     const who = agent();
-    if (!ASSIGNEES.includes(who)) throw new UserError(`I can't tell which agent you are (seen as "${who}"). Pass assignee: "claude" or "instinct".`);
+    if (!ASSIGNEES.includes(who)) throw new UserError(`I can't tell which agent you are (seen as "${who}"). Pass assignee: "claude", "instinct" or "grok".`);
     return who;
   };
 
@@ -611,7 +618,7 @@ function buildServer(pool, whoIsConnected) {
     title: 'List tasks',
     description: 'Tasks the user assigned to agents. By default, open tasks assigned to you.',
     inputSchema: {
-      assignee: z.enum(['me', 'claude', 'instinct', 'all']).optional().describe('Whose tasks (default: me)'),
+      assignee: z.enum(['me', 'claude', 'instinct', 'grok', 'all']).optional().describe('Whose tasks (default: me)'),
       include_done: z.boolean().optional(),
     },
     annotations: readOnly,
@@ -662,10 +669,10 @@ function buildServer(pool, whoIsConnected) {
 
   server.registerTool('assign_task', {
     title: 'Assign a task',
-    description: 'Assign work on a note to an agent (claude or instinct), optionally attached to an exact piece of its text. It shows on their dashboard.',
+    description: 'Assign work on a note to an agent (claude, instinct or grok), optionally attached to an exact piece of its text. It shows on their dashboard.',
     inputSchema: {
       note: z.string().min(1).describe('Note id or title'),
-      assignee: z.enum(['claude', 'instinct']),
+      assignee: z.enum(['claude', 'instinct', 'grok']),
       text: z.string().min(1).describe('What should be done'),
       quote: z.string().max(500).optional(),
     },
@@ -696,6 +703,116 @@ function buildServer(pool, whoIsConnected) {
     return `Updated your dashboard.`;
   })));
 
+  // ----- dashboards -----
+  const D = dashboards.create(pool);
+  const dashTool = fn => wrap(async args => {
+    try { return await fn(args); }
+    catch (e) { if (e instanceof dashboards.DashError) throw new UserError(e.message); throw e; }
+  });
+  const fieldList = d => d.fields.map(f => `${f.key} (${f.type}${f.options && f.options.length ? ': ' + f.options.join(' / ') : ''})`).join(', ');
+  const itemLine = (d, it) => `- [${it.id}${it.externalId ? ` · ext ${it.externalId}` : ''}] `
+    + d.fields.filter(f => it[f.key] !== null && it[f.key] !== undefined && it[f.key] !== '').map(f => `${f.key}: ${String(it[f.key]).replace(/\s+/g, ' ').slice(0, 160)}`).join(' | ')
+    + ` (by ${nameOf(it._by || 'agent')})`;
+
+  server.registerTool('list_dashboards', {
+    title: 'List dashboards',
+    description: 'Show every dashboard with its fields, item count, refresh schedule, and whether it is due a refresh.',
+    annotations: readOnly,
+  }, dashTool(async () => {
+    const list = await D.list();
+    if (!list.length) return 'No dashboards yet.';
+    return list.map(d => {
+      const due = D.isDue(d);
+      const sched = d.schedule && d.schedule.cadence !== 'manual' ? `${d.schedule.cadence} by ${d.schedule.agent === 'any' ? 'anyone' : nameOf(d.schedule.agent)}` : 'on request';
+      return `- ${d.emoji} ${d.name} (id ${d.id}, ${d.template}) · ${d.count} items · refresh: ${sched}${due ? ` · DUE: ${due}` : ''}`
+        + (d.schedule && d.schedule.instructions ? `\n  Refresh instructions: ${d.schedule.instructions}` : '')
+        + `\n  Fields: ${fieldList(d)}`
+        + (d.lastUpdate ? `\n  Last updated ${stamp(Date.parse(d.lastUpdate.at))} by ${nameOf(d.lastUpdate.by)}` : '');
+    }).join('\n');
+  }));
+
+  server.registerTool('read_dashboard', {
+    title: 'Read a dashboard',
+    description: 'Show a dashboard\'s fields and items (newest first). Optionally filter with words that must appear in an item.',
+    inputSchema: { dashboard: z.string().min(1).describe('Dashboard id or name'), query: z.string().optional(), limit: z.number().int().min(1).max(1000).optional() },
+    annotations: readOnly,
+  }, dashTool(async ({ dashboard, query, limit = 100 }) => {
+    const d = await D.find(dashboard);
+    let items = await D.items(d.id);
+    const total = items.length;
+    if (query) { const w = query.toLowerCase().split(/\s+/).filter(Boolean); items = items.filter(it => w.every(x => JSON.stringify(it).toLowerCase().includes(x))); }
+    const shown = items.slice(0, limit);
+    return `${d.emoji} ${d.name} (id ${d.id}) · currency ${d.currency} · ${total} items${query ? `, ${items.length} matching` : ''}\nFields: ${fieldList(d)}\n`
+      + (shown.length ? shown.map(it => itemLine(d, it)).join('\n') : '(no items)')
+      + (items.length > shown.length ? `\n…${items.length - shown.length} more (raise limit or add a query)` : '');
+  }));
+
+  server.registerTool('add_dashboard_items', {
+    title: 'Add dashboard items',
+    description: 'Add one or many items to a dashboard (up to 500 per call). Each item is an object of field keys to values, '
+      + 'plus an optional external_id (an id from the source, e.g. a bank transaction or order id): items whose external_id already exists are updated, '
+      + 'so syncing again never duplicates. New select options (e.g. a new category) are added automatically.',
+    inputSchema: {
+      dashboard: z.string().min(1).describe('Dashboard id or name'),
+      items: z.array(z.record(z.string(), z.any())).min(1).max(500),
+    },
+    annotations: writes,
+  }, dashTool(async ({ dashboard, items }) => {
+    const d = await D.find(dashboard);
+    const r = await D.addItems(d.id, items, agent());
+    return `${d.name}: added ${r.added}${r.updated ? `, updated ${r.updated}` : ''}.`;
+  }));
+
+  server.registerTool('update_dashboard_item', {
+    title: 'Update a dashboard item',
+    description: 'Change some fields of one item (by its id or external_id), e.g. mark a wishlist item as Bought.',
+    inputSchema: { dashboard: z.string().min(1), item: z.string().min(1).describe('Item id or external_id'), fields: z.record(z.string(), z.any()) },
+    annotations: writes,
+  }, dashTool(async ({ dashboard, item, fields }) => {
+    const d = await D.find(dashboard);
+    await D.updateItem(d.id, item, fields, agent());
+    return `Updated the item on ${d.name}.`;
+  }));
+
+  server.registerTool('delete_dashboard_item', {
+    title: 'Delete a dashboard item',
+    description: 'Remove one item from a dashboard (by its id or external_id).',
+    inputSchema: { dashboard: z.string().min(1), item: z.string().min(1) },
+    annotations: { ...writes, destructiveHint: true },
+  }, dashTool(async ({ dashboard, item }) => {
+    const d = await D.find(dashboard);
+    await D.deleteItem(d.id, item, agent());
+    return `Deleted the item from ${d.name}.`;
+  }));
+
+  server.registerTool('create_dashboard', {
+    title: 'Create a dashboard',
+    description: 'Create a new dashboard. Use template "shopping", "money" or "people" for the built-in layouts, or give fields '
+      + `(each { label, type, options? } with type one of ${dashboards.FIELD_TYPES.join(', ')}) for a custom one.`,
+    inputSchema: {
+      name: z.string().min(1).max(60),
+      template: z.enum(['shopping', 'money', 'people', 'custom']).optional(),
+      emoji: z.string().max(8).optional(),
+      description: z.string().max(200).optional(),
+      fields: z.array(z.object({ label: z.string(), type: z.string(), options: z.array(z.string()).optional() })).optional(),
+    },
+    annotations: writes,
+  }, dashTool(async args => {
+    const d = await D.createDashboard(args.template === 'custom' ? { ...args, template: undefined } : args, agent());
+    return `Created ${d.emoji} ${d.name} (id ${d.id}). Fields: ${fieldList(d)}`;
+  }));
+
+  server.registerTool('finish_dashboard_refresh', {
+    title: 'Finish a dashboard refresh',
+    description: 'Call after bringing a dashboard up to date (on its schedule or when the user pressed Refresh). Records the run and a short note shown on the dashboard.',
+    inputSchema: { dashboard: z.string().min(1), note: z.string().max(300).optional().describe('What changed, e.g. "Synced 12 new transactions"') },
+    annotations: writes,
+  }, dashTool(async ({ dashboard, note }) => {
+    const d = await D.find(dashboard);
+    await D.finishRefresh(d.id, agent(), note);
+    return `Marked ${d.name} as refreshed.`;
+  }));
+
   return server;
 }
 
@@ -708,7 +825,7 @@ function tokenOk(given) {
 }
 
 // Agents that can have their own connector link: https://<server>/mcp/<secret>/<agent>
-const AGENT_LINKS = ['claude', 'instinct', 'chatgpt', 'gemini'];
+const AGENT_LINKS = ['claude', 'instinct', 'grok', 'chatgpt', 'gemini'];
 
 // Sessions are kept so each connection's agent (from its initialize request) is known.
 const sessions = new Map();  // session id -> { transport, server, seen }

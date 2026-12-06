@@ -9,6 +9,7 @@ A personal notes app you host yourself: a calm, Notion-style editor, a ⌘K comm
 - **Organise** pages in sections and folders, with subpages inside pages.
 - **Plan on a calendar.** Give a page a day or a range of days by dragging across the month view.
 - **Prioritise with medals.** Turn on medal mode (⌥⌘P) and click lines in order: gold 1, silver 2, bronze 3…
+- **Dashboards.** Live boards for Shopping (wishlist and purchases by category), Money (daily spending, income, balances) and People (who you talk to, who to catch up with), plus custom ones with your own fields. You and your agents (Claude, Instinct, Grok bots) keep them up to date, on a schedule or when you press Refresh; syncs never duplicate.
 - **Comment and assign.** Comment on any text, or assign it as a task to Claude or another agent. Each agent gets a dashboard with status, updates and notes.
 - **Work with Claude over MCP.** Claude can read, write, comment, plan and work on its tasks through a built-in MCP connector, within short, readable writing limits. What it adds is marked with its logo.
 - **Stay safe.** Every edit is kept in version history, deleted pages can be brought back, and pages you haven't opened in a week get a gentle clean-up reminder.
@@ -83,6 +84,7 @@ npm run bundle
 | `auth.js` | Sign-in page and year-long session cookie |
 | `mcp.js` | The MCP connector: notes, calendar, comments and tasks tools |
 | `versions.js` | Version history and deleted pages |
+| `dashboards.js` | Dashboards: storage, API, schedules, starter templates |
 | `public/index.html` | The whole web app (one page) |
 | `src/` | Editor extensions: formatting, callouts, subpages, comments, highlights, medals |
 | `mac/` | The native Mac app (Swift, AppKit + WebKit) |

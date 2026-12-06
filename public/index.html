@@ -660,6 +660,193 @@
     .bl-input { font-size: 16px; height: 44px; }
   }
 
+  /* Dashboards */
+  .dash { --dc: #d38b0b; width: 100%; max-width: 1120px; margin: 0 auto; padding: 22px 32px 80px; }
+  .dash-loading { color: var(--muted); padding: 40px 0; text-align: center; }
+  .dash-head { display: flex; align-items: center; gap: 16px; }
+  .dash-emoji { width: 56px; height: 56px; flex: none; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 28px;
+    background: linear-gradient(145deg, color-mix(in srgb, var(--dc) 22%, var(--card)), color-mix(in srgb, var(--dc) 8%, var(--card)));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dc) 22%, transparent), 0 6px 18px color-mix(in srgb, var(--dc) 16%, transparent); }
+  .dash-titles { flex: 1; min-width: 0; }
+  .dash-title { margin: 0; font-size: 30px; font-weight: 750; letter-spacing: -.025em; line-height: 1.15; }
+  .dash-desc { color: var(--muted); font-size: 14px; margin-top: 2px; }
+  .dash-actions { display: flex; gap: 6px; flex: none; }
+  .dash-btn { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 10px; font-size: 13px; font-weight: 550;
+    background: var(--card); border: 1px solid var(--line); color: var(--ink); }
+  .dash-btn:hover { background: var(--hover); }
+  .dash-btn.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .dash-btn.primary:hover { background: var(--ink); opacity: .9; }
+  .dash-btn.icon { width: 34px; padding: 0; justify-content: center; }
+  .dash-btn.danger { color: #c2410c; }
+  .dash-meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 22px; }
+  .dash-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); padding: 4px 10px; border-radius: 999px;
+    background: var(--rowhover); border: 0; }
+  .dash-chip.link { cursor: pointer; } .dash-chip.link:hover { color: var(--ink); background: var(--hover); }
+  .dash-chip.waiting { color: color-mix(in srgb, var(--dc) 75%, var(--ink)); background: color-mix(in srgb, var(--dc) 12%, transparent); }
+  .dash-chip.note { font-style: italic; }
+  .dash-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .dash-stat { position: relative; overflow: hidden; padding: 16px 18px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); }
+  .dash-stat::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 3px; background: linear-gradient(90deg, var(--dc), color-mix(in srgb, var(--dc) 20%, transparent)); }
+  .dash-stat:first-child { background: linear-gradient(160deg, color-mix(in srgb, var(--dc) 10%, var(--card)), var(--card) 70%); }
+  .dash-stat .k { font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: .02em; }
+  .dash-stat .v { font-size: 28px; font-weight: 750; letter-spacing: -.03em; margin-top: 4px; font-variant-numeric: tabular-nums; line-height: 1.15; }
+  .dash-stat .s { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .dash-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 6px 0 14px; }
+  .dash-seg { display: inline-flex; padding: 3px; border-radius: 11px; background: var(--rowhover); gap: 2px; }
+  .dash-seg button { border: 0; background: none; font-size: 13px; padding: 6px 12px; border-radius: 9px; color: var(--muted); font-weight: 550; }
+  .dash-seg button.on { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(55, 53, 47, .1); }
+  .dash-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .dash-pill { font-size: 12.5px; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--muted); }
+  .dash-pill:hover { color: var(--ink); background: var(--card); }
+  .dash-pill.on { background: color-mix(in srgb, var(--dc) 14%, var(--card)); border-color: color-mix(in srgb, var(--dc) 35%, transparent); color: var(--ink); }
+  .dash-group { display: flex; align-items: baseline; justify-content: space-between; margin: 22px 2px 10px; }
+  .dash-group .n { font-size: 15px; font-weight: 650; }
+  .dash-group .c { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .dash-none { color: var(--muted); font-size: 13.5px; padding: 18px 4px; }
+  .dash-empty { text-align: center; padding: 48px 20px; border: 1px dashed var(--line); border-radius: 18px; margin-top: 8px;
+    background: radial-gradient(circle at 50% 0, color-mix(in srgb, var(--dc) 8%, transparent), transparent 60%); }
+  .dash-empty .em { font-size: 40px; }
+  .dash-empty .t { font-size: 15px; font-weight: 550; margin: 10px auto 14px; max-width: 420px; }
+  .dash-empty .s { font-size: 12.5px; color: var(--muted); margin: 14px auto 0; max-width: 420px; }
+  .dash-card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; margin-bottom: 14px; min-width: 0; }
+  .dash-card-h { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+  .dash-card-h > span:first-child { font-weight: 650; font-size: 14.5px; }
+  .dash-card-h .sub { font-size: 12px; color: var(--muted); }
+  .dash-two { display: grid; grid-template-columns: 1.6fr 1fr; gap: 14px; }
+  .dash-two .dash-card { margin-bottom: 14px; }
+  /* shopping */
+  .shop-shelves { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; align-items: start; }
+  .shop-shelf { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 6px 6px 8px; }
+  .shelf-h { display: flex; align-items: baseline; justify-content: space-between; padding: 8px 10px 6px; }
+  .shelf-h .n { font-weight: 650; font-size: 14.5px; }
+  .shelf-h .c { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .shop-row { display: flex; align-items: center; gap: 11px; padding: 7px 8px; border-radius: 11px; cursor: pointer; }
+  .shop-row:hover { background: var(--rowhover); }
+  .shop-thumb { width: 46px; height: 46px; flex: none; border-radius: 10px; overflow: hidden; display: flex; align-items: center; justify-content: center;
+    background: #fff; box-shadow: inset 0 0 0 1px var(--line); font-weight: 700; font-size: 17px; color: color-mix(in srgb, var(--dc) 65%, var(--muted)); }
+  .shop-thumb:not(:has(img)) { background: linear-gradient(145deg, color-mix(in srgb, var(--dc) 16%, var(--card)), var(--card)); box-shadow: none; }
+  .shop-thumb img { width: 100%; height: 100%; object-fit: contain; padding: 4px; }
+  .shop-row.bought .shop-thumb { filter: saturate(.7); opacity: .85; }
+  .shop-main { flex: 1; min-width: 0; }
+  .shop-title { font-size: 13.5px; font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .shop-sub { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); margin-top: 1px; overflow: hidden; white-space: nowrap; }
+  .shop-right { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex: none; }
+  .shop-price { font-weight: 700; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+  .shop-status { padding: 0 7px; border-radius: 999px; background: color-mix(in srgb, var(--dc) 14%, transparent); color: var(--ink); font-size: 11px; line-height: 17px; }
+  .shop-status.b { background: rgba(22, 163, 74, .13); }
+  .shop-buy { display: none; align-items: center; gap: 3px; height: 22px; padding: 0 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+    background: rgba(22, 163, 74, .1); border: 0; color: #15803d; }
+  .shop-row:hover .shop-buy { display: inline-flex; }
+  /* money */
+  .money-chart { width: 100%; height: 150px; display: block; }
+  .money-chart .mc-bar { fill: color-mix(in srgb, var(--dc) 55%, transparent); }
+  .money-chart .mc-bar:hover, .money-chart .mc-today { fill: var(--dc); }
+  .money-chart .mc-zero { fill: var(--line); }
+  .money-axis { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+  .cat-row { display: grid; grid-template-columns: 96px 1fr auto; align-items: center; gap: 10px; padding: 5px 0; font-size: 13px; }
+  .cat-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cat-bar { height: 8px; border-radius: 99px; background: var(--rowhover); overflow: hidden; }
+  .cat-bar span { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--dc), color-mix(in srgb, var(--dc) 60%, #fff)); }
+  .cat-v { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .tx-day { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted);
+    padding: 14px 4px 6px; border-bottom: 1px solid var(--line); }
+  .tx-day:first-of-type { padding-top: 2px; }
+  .tx-row { display: flex; align-items: center; gap: 12px; padding: 10px 4px; border-radius: 10px; cursor: pointer; }
+  .tx-row:hover { background: var(--rowhover); }
+  .tx-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  .tx-main { flex: 1; min-width: 0; }
+  .tx-t { font-size: 14px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tx-s { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tx-a { font-variant-numeric: tabular-nums; font-weight: 650; font-size: 14px; }
+  .tx-a.in { color: #15803d; }
+  /* people */
+  .people-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+  .person-card { display: flex; gap: 12px; padding: 14px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; cursor: pointer;
+    transition: transform .15s, box-shadow .15s; }
+  .person-card:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(55, 53, 47, .09); }
+  .person-av { width: 44px; height: 44px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px;
+    box-shadow: 0 0 0 3px var(--card), 0 0 0 5px var(--line); }
+  .person-av.warm { box-shadow: 0 0 0 3px var(--card), 0 0 0 5px #4ade80; }
+  .person-av.mild { box-shadow: 0 0 0 3px var(--card), 0 0 0 5px #fbbf24; }
+  .person-body { min-width: 0; flex: 1; }
+  .person-top { display: flex; align-items: center; gap: 6px; }
+  .person-name { font-weight: 650; font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .person-rel { font-size: 11px; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--dc) 13%, transparent); }
+  .person-when { font-size: 12px; color: var(--muted); margin-top: 1px; }
+  .person-sum { font-size: 13px; margin-top: 6px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .person-follow { font-size: 12.5px; margin-top: 5px; color: color-mix(in srgb, var(--dc) 70%, var(--ink)); font-weight: 550; }
+  /* custom */
+  .dash-table { --cols: 3; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+  .dt-row { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 12px; padding: 11px 16px; border-top: 1px solid var(--line); font-size: 13.5px; cursor: pointer; }
+  .dt-row:hover { background: var(--rowhover); }
+  .dt-row.head { border-top: 0; font-size: 11.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); cursor: default; background: var(--bg); }
+  .dt-cell { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* sheets and forms */
+  .dash-sheet { max-width: 480px; padding: 16px 16px 14px; }
+  .dash-sheet.wide { max-width: 620px; }
+  .dash-sheet-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-weight: 700; font-size: 17px; padding: 2px 2px 12px; }
+  .df-row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+  .df-label { font-size: 12px; font-weight: 600; color: var(--muted); }
+  .dash-form input, .dash-form textarea, .dash-form select { width: 100%; font: inherit; font-size: 14px; padding: 8px 10px; border: 1px solid var(--line);
+    border-radius: 9px; background: var(--bg); color: var(--ink); outline: none; }
+  .dash-form input:focus, .dash-form textarea:focus, .dash-form select:focus { border-color: var(--dc, var(--accent)); }
+  .dash-form input.loading { background-image: linear-gradient(90deg, transparent, rgba(138, 106, 79, .12), transparent); background-size: 200% 100%; animation: shimmer 1s linear infinite; }
+  @keyframes shimmer { to { background-position: -200% 0; } }
+  .df-foot { display: flex; align-items: center; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); margin-top: 6px; }
+  .df-foot .grow, .df-by { flex: 1; }
+  .df-by { font-size: 12px; color: var(--muted); }
+  .df-foot .dash-btn:last-child { margin-left: auto; }
+  .df-section { font-size: 11.5px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 16px 0 8px; }
+  .df-swatches { display: flex; gap: 8px; }
+  .df-sw { width: 26px; height: 26px; border-radius: 50%; padding: 0; border: 2px solid transparent; box-shadow: inset 0 0 0 2px var(--card); }
+  .df-sw.on { border-color: var(--ink); }
+  .df-fields { display: flex; flex-direction: column; gap: 6px; }
+  .df-field { display: grid; grid-template-columns: 1fr 120px auto; gap: 6px; align-items: center; }
+  .df-field:has(input + select + input) { grid-template-columns: 1fr 110px 1.2fr auto; }
+  .df-fields > .dash-btn { align-self: flex-start; margin-top: 4px; }
+  .tpl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .tpl { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; padding: 16px; border-radius: 14px; background: var(--card); }
+  .tpl:hover { background: var(--card); box-shadow: 0 6px 18px rgba(55, 53, 47, .1); }
+  .tpl .em { font-size: 26px; } .tpl .n { font-weight: 650; font-size: 14.5px; } .tpl .s { font-size: 12.5px; color: var(--muted); }
+  .pal-emoji { font-size: 15px; line-height: 1; }
+  /* home cards */
+  .dash-home { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; margin-top: 8px; }
+  .dash-home-card { --dc: #d38b0b; position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; text-align: left;
+    padding: 14px 14px 13px; border-radius: 14px; border: 1px solid var(--line);
+    background: linear-gradient(150deg, color-mix(in srgb, var(--dc) 11%, var(--card)), var(--card) 65%); transition: transform .15s, box-shadow .15s; }
+  .dash-home-card:hover { background: linear-gradient(150deg, color-mix(in srgb, var(--dc) 15%, var(--card)), var(--card) 65%); transform: translateY(-1px);
+    box-shadow: 0 6px 20px color-mix(in srgb, var(--dc) 14%, transparent); }
+  .dhc-top { display: flex; align-items: center; gap: 8px; }
+  .dhc-emoji { font-size: 20px; } .dhc-name { font-weight: 650; font-size: 14.5px; }
+  .dhc-stat { font-size: 13px; font-variant-numeric: tabular-nums; }
+  .dhc-sub { font-size: 11.5px; color: var(--muted); }
+  @media (prefers-color-scheme: dark) {
+    .shop-thumb { background: #f6f4f0; }
+    .shop-buy { color: #4ade80; background: rgba(74, 222, 128, .12); }
+  }
+  @media (hover: none) { .shop-buy { display: inline-flex; } .person-card:hover { transform: none; box-shadow: none; } }
+  @media (max-width: 900px) { .dash-two { grid-template-columns: 1fr; } }
+  @media (max-width: 700px) {
+    .dash { padding: 12px 14px 60px; }
+    .dash-head { flex-wrap: wrap; gap: 12px; }
+    .dash-emoji { width: 46px; height: 46px; font-size: 24px; border-radius: 13px; }
+    .dash-title { font-size: 24px; }
+    .dash-actions { width: 100%; }
+    .dash-actions .dash-btn.primary { flex: 1; justify-content: center; }
+    .dash-stats { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .dash-stat { padding: 12px 13px; border-radius: 13px; }
+    .dash-stat .v { font-size: 21px; }
+    .shop-shelves { grid-template-columns: 1fr; }
+    .people-grid { grid-template-columns: 1fr; }
+    .dt-row.head { display: none; }
+    .dt-row { grid-template-columns: 1fr; gap: 2px; }
+    .dt-cell::before { content: attr(data-label) ': '; color: var(--muted); font-size: 12px; }
+    .tpl-grid { grid-template-columns: 1fr; }
+    .df-field, .df-field:has(input + select + input) { grid-template-columns: 1fr 1fr auto; }
+    .df-field input:nth-of-type(2) { grid-column: 1 / -1; }
+    .dash-form input, .dash-form textarea, .dash-form select { font-size: 16px; }
+  }
+
   /* Touch screens: no hover */
   @media (hover: none) {
     .pcard:hover { box-shadow: none; transform: none; }
@@ -797,6 +984,7 @@ window.addEventListener('popstate', e => {
   current = id && db.nodes[id] ? id : null;
   calView = !!(e.state && e.state.cal);
   board = (e.state && e.state.board) || null;
+  dashId = (e.state && e.state.dash) || null;
   rememberOpen(); renderEditor();
 });
 editor.addEventListener('scroll', () => bar.classList.toggle('scrolled', editor.scrollTop > 4), { passive: true });
@@ -1277,7 +1465,7 @@ function open(id, focus) {
 function goHome() {
   closePalette();
   if (current !== null || calView) history.pushState({ note: null }, '');
-  current = null; calView = false; board = null; rememberOpen(); renderEditor();
+  current = null; calView = false; board = null; dashId = null; rememberOpen(); renderEditor();
 }
 
 // Data changed: refresh what's on screen around the editor.
@@ -1314,7 +1502,8 @@ function renderBar() {
       crumbs.append(c, el('span', 'crumb-sep', '/'));
     });
     crumbs.append(el('span', 'crumb here', n.name || 'Untitled'));
-  } else if (board) crumbs.append(el('span', 'crumb here parent', `${whoName(board)}'s tasks`));
+  } else if (dashId) { const dd = dashById(dashId); crumbs.append(el('span', 'crumb here parent', dd ? `${dd.emoji} ${dd.name}` : 'Dashboard')); }
+  else if (board) crumbs.append(el('span', 'crumb here parent', `${whoName(board)}'s tasks`));
   else if (calView) crumbs.append(el('span', 'crumb here parent', 'Calendar'));
   const st = el('span', 'status', statusText);
   st.classList.toggle('bad', statusBad);
@@ -1340,11 +1529,12 @@ function renderBar() {
   }
   const cal = barButton('desk-only' + (calView && !n ? ' on' : ''), 'calendar', 'Calendar', () => (calView && !n ? goHome() : openCalendar()));
   const bug = barButton('desk-only', 'bug', 'Log a bug or feature', () => openBacklog('bug', bug));
-  bar.append(search, searchPhone, bug, cal, plus, more);
+  const dash = barButton('desk-only' + (dashId && !n ? ' on' : ''), 'dash', 'Dashboards', () => openPalette(dashboardsView()));
+  bar.append(search, searchPhone, dash, bug, cal, plus, more);
 }
 function moreMenu() {
   const n = db.nodes[current], items = [];
-  items.push(['Log a bug or feature', () => openBacklog('bug')]);
+  items.push(['Dashboards', () => openPalette(dashboardsView())], ['Log a bug or feature', () => openBacklog('bug')]);
   if (n) items.push(['Prioritize with medals', () => setPriorityMode(true)], ['Copy link to this page', () => copyLink('page', n.id)], ['Comments & tasks', toggleComments], ['Set dates…', () => datePicker(n.id)], ['Version history', openHistory], ['Move page to…', () => openPalette(movePicker(n.id))],
     ['New subpage', () => addSubpage(n.id)]);
   items.push(['Calendar', () => openCalendar()], ["Claude's tasks", () => openBoard('claude')], ["Instinct's tasks", () => openBoard('instinct')], ['Review unused pages', openCleanup], ['New section', newSection], ['Deleted pages', openDeleted], ['Refresh notes', async () => { await refresh(); toast('Up to date.'); }], ['Export a backup', exportBackup],
@@ -1403,6 +1593,7 @@ function renderHome() {
     d.append(b);
     return d;
   };
+  homeDashboards(h, head);
   const soon = comingUp();
   if (soon.length) {
     h.append(head('Coming up', 'Calendar', 'calendar', () => openCalendar()));
@@ -1790,6 +1981,8 @@ function commands() {
   if (n) cmd('Copy link to this page', 'link', 'share url copy paste claude', { page: true, run: () => copyLink('page', n.id) });
   if (n) cmd('Prioritize with medals', 'medal', 'priority rank order medal gold silver bronze 1 2 3', { page: true, hint: '⌥⌘P', run: () => setPriorityMode(true) });
   if (n) cmd('Comments & tasks', 'comment', 'comment discuss threads replies resolve', { page: true, run: () => { if (!commentsOpen) toggleComments(); } });
+  (dashState.list || []).forEach(dd => cmd(`${dd.name} dashboard`, 'dash', `dashboard ${dd.template} ${dd.description || ''}`, { quick: dd.order < 3, run: () => openDash(dd.id) }));
+  cmd('New dashboard', 'dash', 'create dashboard tracker board custom', { run: newDashboard });
   cmd('Log a bug', 'bug', 'bug broken issue report fix backlog', { run: () => openBacklog('bug', bar.querySelector('[aria-label="Log a bug or feature"]')) });
   cmd('Log a feature idea', 'idea', 'feature idea request wish backlog', { run: () => openBacklog('feature', bar.querySelector('[aria-label="Log a bug or feature"]')) });
   cmd('Open Features & bugs', 'bug', 'backlog list issues roadmap', { run: () => { const p = backlogPage(); if (p) open(p.id); else toast('Nothing logged yet. Use the bug button to add the first one.'); } });
@@ -1966,7 +2159,7 @@ function setDates(id, r) {
 function openCalendar(month) {
   closePalette();
   if (current !== null || !calView) history.pushState({ note: null, cal: true }, '');
-  current = null; calView = true; board = null; rememberOpen();
+  current = null; calView = true; board = null; dashId = null; rememberOpen();
   if (month) calMonth = month;
   renderEditor();
 }
@@ -2352,7 +2545,7 @@ window.addEventListener('hashchange', () => {
 //   resolved, resolvedBy, resolvedAt,                      // plain comments
 //   assignee, status: todo|doing|blocked|done, notes, notesAt }]   // tasks (assigned to an agent)
 // Each agent also has a node { id: 'agent-<who>', type: 'agent', status, statusAt, notes, notesAt } for its dashboard.
-const AGENTS = [['claude', 'Claude'], ['instinct', 'Instinct']];
+const AGENTS = [['claude', 'Claude'], ['instinct', 'Instinct'], ['grok', 'Grok']];
 const STATUSES = [['todo', 'To do'], ['doing', 'In progress'], ['blocked', 'Blocked'], ['done', 'Done']];
 const statusName = s => (STATUSES.find(x => x[0] === s) || STATUSES[0])[1];
 const isTask = c => !!c.assignee;
@@ -2565,7 +2758,7 @@ let board = null;  // 'claude' | 'instinct' when a dashboard is showing
 function openBoard(who) {
   closePalette();
   if (current !== null || board !== who) history.pushState({ note: null, board: who }, '');
-  current = null; calView = false; board = who; rememberOpen();
+  current = null; calView = false; board = who; dashId = null; rememberOpen();
   renderEditor();
 }
 function openTask(noteId, id) {
@@ -2772,6 +2965,657 @@ function openBacklog(kind = 'bug', anchor) {
   choose(kind);
 }
 
+// ---------- dashboards ----------
+// Live boards (Shopping, Money, People, custom) whose items you and your agents keep up to date.
+// Stored server-side in their own tables (/api/dashboards), not in the notes document.
+let dashId = null;  // dashboard on screen
+const dashState = { list: null, items: {}, tab: {}, filter: {}, sig: {} };
+const DASH_COLORS = {
+  rose: '#e0577b', green: '#2f9e6a', violet: '#7b61d8', amber: '#d38b0b', blue: '#3b7dd8', teal: '#22958f', slate: '#5f6b7a',
+};
+const CURRENCIES = ['USD', 'EUR', 'GBP', 'INR', 'CAD', 'AUD', 'CHF', 'JPY', 'SGD', 'AED'];
+const dashWeekStart = () => weekStart(today());
+async function dashApi(path, opts = {}) {
+  const r = await fetch('/api/dashboards' + path, {
+    method: opts.method || 'GET', cache: 'no-store',
+    headers: opts.body ? { 'Content-Type': 'application/json' } : undefined,
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || 'Something went wrong.');
+  return data;
+}
+async function loadDashboards() {
+  const q = `?today=${today()}&week=${dashWeekStart()}&month=${today().slice(0, 8)}01`;
+  dashState.list = await dashApi(q);
+  return dashState.list;
+}
+async function loadItems(id) { dashState.items[id] = await dashApi(`/${id}/items`); return dashState.items[id]; }
+const dashById = id => (dashState.list || []).find(d => d.id === id);
+function money(n, cur) {
+  try { return new Intl.NumberFormat(undefined, { style: 'currency', currency: cur || 'USD', maximumFractionDigits: Math.abs(n || 0) >= 1000 ? 0 : 2 }).format(n || 0); }
+  catch (e) { return (n || 0).toFixed(2); }
+}
+const num = v => (Number.isFinite(Number(v)) ? Number(v) : 0);
+const sum = (list, key) => list.reduce((s, i) => s + num(i[key]), 0);
+const dayLabelShort = s => parseDay(s).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+function initials(name) { return String(name || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase() || '?'; }
+function hue(name) { let h = 0; for (const c of String(name || '')) h = (h * 31 + c.charCodeAt(0)) % 360; return h; }
+function dashSummary(d) {
+  const s = d.summary || {};
+  if (d.template === 'shopping') return s.wish ? `${s.wish} on the wishlist · ${money(s.wishTotal, d.currency)}` : 'Wishlist is empty';
+  if (d.template === 'money') return `${money(s.today, d.currency)} spent today · ${money(s.month, d.currency)} this month`;
+  if (d.template === 'people') return s.week ? `${s.week} ${s.week === 1 ? 'person' : 'people'} this week` : 'No conversations this week';
+  return plural(d.count || 0, 'item');
+}
+
+function openDash(id) {
+  closePalette();
+  if (current !== null || dashId !== id) history.pushState({ note: null, dash: id }, '');
+  current = null; calView = false; board = null; dashId = id; rememberOpen();
+  renderEditor();
+}
+async function renderDash(id) {
+  const wrap = el('div', 'dash');
+  editor.append(wrap);
+  wrap.append(el('div', 'dash-loading', 'Loading…'));
+  try {
+    if (!dashState.list || !dashById(id)) await loadDashboards();
+    const d = dashById(id);
+    if (!d) { wrap.replaceChildren(el('div', 'dash-loading', 'That dashboard no longer exists.')); return; }
+    if (!dashState.items[id]) await loadItems(id);
+    if (dashId !== id || !wrap.isConnected) return;
+    drawDash(wrap, d, dashState.items[id]);
+    renderBar();
+  } catch (e) { wrap.replaceChildren(el('div', 'dash-loading', "Couldn't load this dashboard. " + e.message)); }
+}
+function redrawDash() {
+  const wrap = editor.querySelector('.dash');
+  const d = dashById(dashId);
+  if (wrap && d) { const y = editor.scrollTop; drawDash(wrap, d, dashState.items[dashId] || []); editor.scrollTop = y; }
+}
+async function reloadDash(id = dashId) {
+  if (!id) return;
+  await Promise.all([loadDashboards(), loadItems(id)]);
+  if (dashId === id) redrawDash();
+}
+// Agents update dashboards while you look at them: check every 20 seconds.
+setInterval(async () => {
+  if (!dashId || document.hidden || document.querySelector('.backdrop')) return;
+  try {
+    const before = JSON.stringify([dashState.items[dashId], dashById(dashId)]);
+    await Promise.all([loadDashboards(), loadItems(dashId)]);
+    if (JSON.stringify([dashState.items[dashId], dashById(dashId)]) !== before) redrawDash();
+  } catch (e) {}
+}, 20000);
+
+function drawDash(wrap, d, items) {
+  wrap.replaceChildren();
+  wrap.style.setProperty('--dc', DASH_COLORS[d.color] || DASH_COLORS.amber);
+  const head = el('div', 'dash-head');
+  const emo = el('div', 'dash-emoji', d.emoji);
+  const titles = el('div', 'dash-titles');
+  titles.append(el('h1', 'dash-title', d.name));
+  if (d.description) titles.append(el('div', 'dash-desc', d.description));
+  const acts = el('div', 'dash-actions');
+  const refresh = el('button', 'dash-btn'); refresh.type = 'button';
+  refresh.append(ui('refresh', 15), el('span', null, 'Refresh'));
+  refresh.title = 'Ask the assigned agent to bring this up to date';
+  refresh.onclick = async () => {
+    try {
+      await dashApi(`/${d.id}/refresh`, { method: 'POST' });
+      const who = d.schedule && d.schedule.agent !== 'any' ? whoName(d.schedule.agent) : 'your agents';
+      toast(`Asked ${who} to refresh ${d.name}.`);
+      await reloadDash(d.id);
+    } catch (e) { toast(e.message); }
+  };
+  const add = el('button', 'dash-btn primary'); add.type = 'button';
+  add.append(ui('plus', 15), el('span', null, d.template === 'people' ? 'Log a chat' : 'Add'));
+  add.onclick = () => openItemForm(d, null, d.template === 'shopping' ? { status: dashState.tab[d.id] === 'Bought' ? 'Bought' : 'Wishlist' } : {});
+  const more = el('button', 'dash-btn icon'); more.type = 'button'; more.setAttribute('aria-label', 'Dashboard settings'); more.append(ui('more', 16));
+  more.onclick = () => openDashSettings(d);
+  acts.append(refresh, add, more);
+  head.append(emo, titles, acts);
+  wrap.append(head);
+
+  // Who updated it, and how it refreshes.
+  const meta = el('div', 'dash-meta');
+  if (d.lastUpdate) {
+    const u = el('span', 'dash-chip');
+    u.append(whoMark(d.lastUpdate.by, 14), document.createTextNode(`Updated ${ago(Date.parse(d.lastUpdate.at))} by ${whoName(d.lastUpdate.by)}`));
+    meta.append(u);
+  }
+  const s = d.schedule || {};
+  const who = s.agent && s.agent !== 'any' ? whoName(s.agent) : 'any agent';
+  const sched = el('button', 'dash-chip link');
+  sched.type = 'button';
+  sched.append(ui('refresh', 13), document.createTextNode(s.cadence && s.cadence !== 'manual' ? `Refreshes ${s.cadence} · ${who}` : 'Refreshes on request'));
+  sched.onclick = () => openDashSettings(d);
+  meta.append(sched);
+  const pending = d.refreshRequest && (!d.lastRun || Date.parse(d.refreshRequest.at) > Date.parse(d.lastRun.at));
+  if (pending) meta.append(el('span', 'dash-chip waiting', `Refresh requested ${ago(Date.parse(d.refreshRequest.at))} · waiting for ${who}`));
+  else if (d.lastRun && d.lastRun.note) meta.append(el('span', 'dash-chip note', d.lastRun.note));
+  wrap.append(meta);
+
+  const body = el('div', 'dash-body');
+  wrap.append(body);
+  ({ shopping: drawShopping, money: drawMoney, people: drawPeople }[d.template] || drawCustom)(body, d, items);
+}
+
+function stats(list) {
+  const row = el('div', 'dash-stats');
+  list.forEach(([label, value, sub]) => {
+    const c = el('div', 'dash-stat');
+    c.append(el('div', 'k', label), el('div', 'v', value));
+    if (sub) c.append(el('div', 's', sub));
+    row.append(c);
+  });
+  return row;
+}
+function segmented(options, value, onPick) {
+  const seg = el('div', 'dash-seg');
+  options.forEach(([v, label]) => {
+    const b = el('button', v === value ? 'on' : '', label); b.type = 'button';
+    b.onclick = () => onPick(v);
+    seg.append(b);
+  });
+  return seg;
+}
+function emptyState(d, text, cta) {
+  const e = el('div', 'dash-empty');
+  e.append(el('div', 'em', d.emoji), el('div', 't', text));
+  if (cta) { const b = el('button', 'dash-btn primary', cta); b.type = 'button'; b.onclick = () => openItemForm(d, null, {}); e.append(b); }
+  e.append(el('div', 's', 'Or let Claude, Instinct or a Grok bot fill it through the notes connector once your accounts are connected.'));
+  return e;
+}
+
+// ----- Shopping -----
+function drawShopping(body, d, items) {
+  const bought = items.filter(i => i.status === 'Bought'), wish = items.filter(i => i.status !== 'Bought');
+  const month = today().slice(0, 8);
+  const boughtMonth = bought.filter(i => String(i.date || i._at || '').startsWith(month));
+  body.append(stats([
+    ['Wishlist', String(wish.length), money(sum(wish, 'price'), d.currency) + ' to go'],
+    ['Bought this month', money(sum(boughtMonth, 'price'), d.currency), plural(boughtMonth.length, 'thing')],
+    ['Bought in total', String(bought.length), money(sum(bought, 'price'), d.currency)],
+  ]));
+  const tab = dashState.tab[d.id] || 'Wishlist';
+  const cat = dashState.filter[d.id] || 'All';
+  const pool = tab === 'Wishlist' ? wish : tab === 'Bought' ? bought : items;
+  const bar = el('div', 'dash-toolbar');
+  bar.append(segmented([['Wishlist', `Wishlist · ${wish.length}`], ['Bought', `Bought · ${bought.length}`], ['All', 'All']], tab, v => { dashState.tab[d.id] = v; redrawDash(); }));
+  const cats = [...new Set(pool.map(i => i.category || 'Other'))].sort();
+  if (cats.length > 1) {
+    const chips = el('div', 'dash-chips');
+    ['All', ...cats].forEach(c => {
+      const b = el('button', 'dash-pill' + (c === cat ? ' on' : ''), c === 'All' ? 'All' : `${c} · ${pool.filter(i => (i.category || 'Other') === c).length}`);
+      b.type = 'button'; b.onclick = () => { dashState.filter[d.id] = c; redrawDash(); };
+      chips.append(b);
+    });
+    bar.append(chips);
+  }
+  body.append(bar);
+  const shown = pool.filter(i => cat === 'All' || (i.category || 'Other') === cat);
+  if (!items.length) { body.append(emptyState(d, 'Nothing here yet. Add something you want, or paste a shopping link.', 'Add an item')); return; }
+  if (!shown.length) { body.append(el('div', 'dash-none', tab === 'Bought' ? 'Nothing bought here yet.' : 'Nothing on the wishlist here.')); return; }
+  // One shelf per category, side by side.
+  const groups = {};
+  shown.forEach(i => (groups[i.category || 'Other'] ||= []).push(i));
+  const shelves = el('div', 'shop-shelves');
+  Object.keys(groups).sort((a, b) => groups[b].length - groups[a].length || a.localeCompare(b)).forEach(g => {
+    const list = groups[g].sort((a, b) => num(b.price) - num(a.price));
+    const shelf = el('div', 'shop-shelf');
+    const h = el('div', 'shelf-h');
+    h.append(el('span', 'n', g), el('span', 'c', `${list.length} · ${money(sum(list, 'price'), d.currency)}`));
+    shelf.append(h);
+    list.forEach(i => shelf.append(shopRow(d, i, tab === 'All')));
+    shelves.append(shelf);
+  });
+  body.append(shelves);
+}
+function shopRow(d, i, showStatus) {
+  const r = el('div', 'shop-row' + (i.status === 'Bought' ? ' bought' : ''));
+  const img = el('div', 'shop-thumb');
+  if (i.image) { const im = el('img'); im.src = i.image; im.alt = ''; im.loading = 'lazy'; im.onerror = () => { im.remove(); img.textContent = (i.item || '?')[0].toUpperCase(); }; img.append(im); }
+  else img.textContent = (i.item || '?')[0].toUpperCase();
+  const main = el('div', 'shop-main');
+  main.append(el('div', 'shop-title', i.item || 'Untitled'));
+  const sub = [i.store, i.status === 'Bought' && i.date ? dayLabelShort(i.date) : '', i._by && i._by !== 'you' ? `via ${whoName(i._by)}` : ''].filter(Boolean).join(' · ');
+  if (sub || showStatus) {
+    const m = el('div', 'shop-sub');
+    if (showStatus) m.append(el('span', 'shop-status' + (i.status === 'Bought' ? ' b' : ''), i.status || 'Wishlist'));
+    if (sub) m.append(document.createTextNode(sub));
+    main.append(m);
+  }
+  const right = el('div', 'shop-right');
+  right.append(el('div', 'shop-price', i.price != null ? money(i.price, d.currency) : ''));
+  if (i.status !== 'Bought') {
+    const q = el('button', 'shop-buy'); q.type = 'button'; q.title = 'Mark as bought'; q.append(ui('check', 13), el('span', null, 'Bought'));
+    q.onclick = async e => {
+      e.stopPropagation();
+      try { await dashApi(`/${d.id}/items/${i.id}`, { method: 'PUT', body: { status: 'Bought', date: today() } }); toast(`Marked “${i.item}” as bought.`); await reloadDash(d.id); }
+      catch (err) { toast(err.message); }
+    };
+    right.append(q);
+  }
+  r.append(img, main, right);
+  r.onclick = () => openItemForm(d, i);
+  return r;
+}
+// ----- Money -----
+function drawMoney(body, d, items) {
+  const type = i => i.type || 'Spent';
+  const t = today(), ws = dashWeekStart(), ms = t.slice(0, 8) + '01';
+  const dateOf = i => i.date || String(i._at || '').slice(0, 10);
+  const spent = items.filter(i => type(i) === 'Spent'), income = items.filter(i => type(i) === 'Income');
+  const inRange = (list, from) => list.filter(i => dateOf(i) >= from && dateOf(i) <= t);
+  const spentMonth = inRange(spent, ms), incomeMonth = inRange(income, ms);
+  const balances = {};
+  items.filter(i => type(i) === 'Balance').forEach(i => { const a = i.account || 'Account'; if (!balances[a] || dateOf(i) >= dateOf(balances[a])) balances[a] = i; });
+  const cards = [
+    ['Today', money(sum(inRange(spent, t), 'amount'), d.currency), 'spent'],
+    ['This week', money(sum(inRange(spent, ws), 'amount'), d.currency), 'spent'],
+    ['This month', money(sum(spentMonth, 'amount'), d.currency), `${money(sum(incomeMonth, 'amount'), d.currency)} in`],
+    ['Net this month', money(sum(incomeMonth, 'amount') - sum(spentMonth, 'amount'), d.currency), 'income minus spending'],
+  ];
+  if (Object.keys(balances).length) cards.push(['Balances', money(Object.values(balances).reduce((s, i) => s + num(i.amount), 0), d.currency), plural(Object.keys(balances).length, 'account')]);
+  body.append(stats(cards));
+  if (!items.length) { body.append(emptyState(d, 'No transactions yet. Log what you spend, or connect your accounts and let an agent sync them.', 'Add a transaction')); return; }
+
+  // Last 30 days of spending.
+  const days = Array.from({ length: 30 }, (_, k) => addDays(t, k - 29));
+  const perDay = days.map(day => sum(spent.filter(i => dateOf(i) === day), 'amount'));
+  const max = Math.max(1, ...perDay);
+  const chart = el('div', 'dash-card');
+  const ch = el('div', 'dash-card-h');
+  ch.append(el('span', null, 'Daily spending'), el('span', 'sub', `last 30 days · avg ${money(perDay.reduce((a, b) => a + b, 0) / 30, d.currency)}/day`));
+  chart.append(ch);
+  const NS = 'http://www.w3.org/2000/svg';
+  const svgEl = document.createElementNS(NS, 'svg');
+  svgEl.setAttribute('viewBox', '0 0 600 140'); svgEl.setAttribute('class', 'money-chart'); svgEl.setAttribute('preserveAspectRatio', 'none');
+  perDay.forEach((v, k) => {
+    const h = v ? Math.max(3, (v / max) * 118) : 2;
+    const r = document.createElementNS(NS, 'rect');
+    r.setAttribute('x', k * 20 + 3); r.setAttribute('y', 128 - h); r.setAttribute('width', 14); r.setAttribute('height', h); r.setAttribute('rx', 4);
+    r.setAttribute('class', days[k] === t ? 'mc-today' : v ? 'mc-bar' : 'mc-zero');
+    const tt = document.createElementNS(NS, 'title'); tt.textContent = `${dayLabelShort(days[k])}: ${money(v, d.currency)}`; r.append(tt);
+    svgEl.append(r);
+  });
+  chart.append(svgEl);
+  const axis = el('div', 'money-axis'); axis.append(el('span', null, dayLabelShort(days[0])), el('span', null, 'Today'));
+  chart.append(axis);
+
+  // Where it went this month.
+  const cats = {};
+  spentMonth.forEach(i => { const c = i.category || 'Other'; cats[c] = (cats[c] || 0) + num(i.amount); });
+  const catCard = el('div', 'dash-card');
+  const cch = el('div', 'dash-card-h'); cch.append(el('span', null, 'Where it went'), el('span', 'sub', 'this month'));
+  catCard.append(cch);
+  const entries = Object.entries(cats).sort((a, b) => b[1] - a[1]);
+  const top = entries.length ? entries[0][1] : 1;
+  if (!entries.length) catCard.append(el('div', 'dash-none', 'No spending logged this month.'));
+  entries.forEach(([c, v]) => {
+    const r = el('div', 'cat-row');
+    const barEl = el('div', 'cat-bar'); const fill = el('span'); fill.style.width = Math.max(4, (v / top) * 100) + '%'; barEl.append(fill);
+    r.append(el('span', 'cat-name', c), barEl, el('span', 'cat-v', money(v, d.currency)));
+    catCard.append(r);
+  });
+  const two = el('div', 'dash-two'); two.append(chart, catCard);
+  body.append(two);
+
+  // Recent transactions by day.
+  const recent = [...items].filter(i => type(i) !== 'Balance').sort((a, b) => dateOf(b).localeCompare(dateOf(a)) || String(b._at).localeCompare(String(a._at))).slice(0, 60);
+  const list = el('div', 'dash-card');
+  const lh = el('div', 'dash-card-h'); lh.append(el('span', null, 'Recent'), el('span', 'sub', `${items.length} entries`));
+  list.append(lh);
+  let lastDay = '';
+  recent.forEach(i => {
+    const day = dateOf(i);
+    if (day !== lastDay) {
+      const total = sum(spent.filter(x => dateOf(x) === day), 'amount');
+      const dh = el('div', 'tx-day'); dh.append(el('span', null, day === t ? 'Today' : day === addDays(t, -1) ? 'Yesterday' : dayLabelShort(day)), el('span', null, total ? money(total, d.currency) : ''));
+      list.append(dh); lastDay = day;
+    }
+    const r = el('div', 'tx-row');
+    const dot = el('span', 'tx-dot'); dot.style.background = `hsl(${hue(i.category || 'Other')} 55% 62%)`;
+    const main = el('div', 'tx-main');
+    main.append(el('div', 'tx-t', i.description || i.merchant || i.category || 'Transaction'),
+      el('div', 'tx-s', [i.category, i.account, i._by && i._by !== 'you' ? `via ${whoName(i._by)}` : ''].filter(Boolean).join(' · ')));
+    const amtEl = el('div', 'tx-a' + (type(i) === 'Income' ? ' in' : ''), (type(i) === 'Income' ? '+' : '−') + money(Math.abs(num(i.amount)), d.currency));
+    r.append(dot, main, amtEl);
+    r.onclick = () => openItemForm(d, i);
+    list.append(r);
+  });
+  body.append(list);
+}
+
+// ----- People -----
+function drawPeople(body, d, items) {
+  const t = today(), ws = dashWeekStart(), ms = t.slice(0, 8) + '01';
+  const dateOf = i => i.date || String(i._at || '').slice(0, 10);
+  const people = {};
+  [...items].sort((a, b) => dateOf(a).localeCompare(dateOf(b))).forEach(i => {
+    const name = String(i.person || '').trim();
+    if (!name) return;
+    const k = name.toLowerCase();
+    const p = people[k] ||= { name, count: 0, channels: new Set(), last: '', chats: [] };
+    p.count++; p.chats.push(i);
+    if (i.channel) p.channels.add(i.channel);
+    if (dateOf(i) >= p.last) { p.last = dateOf(i); p.lastChannel = i.channel; p.summary = i.summary || p.summary; p.follow = i.follow_up || p.follow; }
+    if (i.relationship) p.relationship = i.relationship;
+  });
+  const all = Object.values(people);
+  const daysAgo = s => (s ? dayDiff(s, t) : 999);
+  const overdue = all.filter(p => daysAgo(p.last) > 21).sort((a, b) => a.last.localeCompare(b.last));
+  body.append(stats([
+    ['This week', String(all.filter(p => p.last >= ws).length), 'people talked to'],
+    ['This month', String(all.filter(p => p.last >= ms).length), 'people'],
+    ['Catch up soon', String(overdue.length), 'not in 3+ weeks'],
+    ['Everyone', String(all.length), plural(items.length, 'conversation')],
+  ]));
+  if (!items.length) { body.append(emptyState(d, 'No conversations logged yet. Log who you talked to, or let an agent fill it from your messages.', 'Log a chat')); return; }
+  const rel = dashState.filter[d.id] || 'All';
+  const rels = [...new Set(all.map(p => p.relationship).filter(Boolean))];
+  if (rels.length > 1) {
+    const chips = el('div', 'dash-chips');
+    ['All', ...rels].forEach(r => { const b = el('button', 'dash-pill' + (r === rel ? ' on' : ''), r); b.type = 'button'; b.onclick = () => { dashState.filter[d.id] = r; redrawDash(); }; chips.append(b); });
+    const tb = el('div', 'dash-toolbar'); tb.append(chips); body.append(tb);
+  }
+  const keep = p => rel === 'All' || p.relationship === rel;
+  if (overdue.filter(keep).length) {
+    const h = el('div', 'dash-group'); h.append(el('span', 'n', 'Catch up soon'), el('span', 'c', 'longest first'));
+    body.append(h);
+    const grid = el('div', 'people-grid');
+    overdue.filter(keep).slice(0, 8).forEach(p => grid.append(personCard(d, p, daysAgo)));
+    body.append(grid);
+  }
+  const recent = all.filter(keep).filter(p => daysAgo(p.last) <= 21).sort((a, b) => b.last.localeCompare(a.last));
+  if (recent.length) {
+    const h2 = el('div', 'dash-group'); h2.append(el('span', 'n', 'Recently'), el('span', 'c', 'last 3 weeks'));
+    body.append(h2);
+    const grid2 = el('div', 'people-grid');
+    recent.forEach(p => grid2.append(personCard(d, p, daysAgo)));
+    body.append(grid2);
+  }
+}
+function personCard(d, p, daysAgo) {
+  const c = el('div', 'person-card');
+  const n = daysAgo(p.last);
+  const av = el('div', 'person-av' + (n <= 7 ? ' warm' : n <= 21 ? ' mild' : ' cold'), initials(p.name));
+  av.style.background = `hsl(${hue(p.name)} 60% 90%)`; av.style.color = `hsl(${hue(p.name)} 45% 32%)`;
+  const b = el('div', 'person-body');
+  const top = el('div', 'person-top'); top.append(el('span', 'person-name', p.name));
+  if (p.relationship) top.append(el('span', 'person-rel', p.relationship));
+  b.append(top, el('div', 'person-when', `${n === 0 ? 'Today' : n === 1 ? 'Yesterday' : n >= 999 ? '—' : `${n} days ago`}${p.lastChannel ? ' · ' + p.lastChannel : ''} · ${plural(p.count, 'chat')}`));
+  if (p.summary) b.append(el('div', 'person-sum', p.summary));
+  if (p.follow) b.append(el('div', 'person-follow', '→ ' + p.follow));
+  c.append(av, b);
+  c.onclick = () => openPersonSheet(d, p);
+  return c;
+}
+function openPersonSheet(d, p) {
+  const bd = el('div', 'backdrop'), box = el('div', 'sheet dash-sheet');
+  const close = () => bd.remove();
+  bd.onmousedown = e => { if (e.target === bd) close(); };
+  const head = el('div', 'dash-sheet-h');
+  head.append(el('span', null, p.name));
+  const log = el('button', 'dash-btn primary', 'Log a chat'); log.type = 'button';
+  log.onclick = () => { close(); openItemForm(d, null, { person: p.name, relationship: p.relationship || '', date: today() }); };
+  head.append(log);
+  box.append(head);
+  [...p.chats].reverse().forEach(i => {
+    const r = el('div', 'tx-row');
+    const main = el('div', 'tx-main');
+    main.append(el('div', 'tx-t', i.summary || '(no notes)'), el('div', 'tx-s', [i.date && dayLabelShort(i.date), i.channel, i._by && i._by !== 'you' ? `via ${whoName(i._by)}` : ''].filter(Boolean).join(' · ')));
+    r.append(main);
+    r.onclick = () => { close(); openItemForm(d, i); };
+    box.append(r);
+  });
+  bd.append(box); document.body.append(bd);
+}
+
+// ----- Custom -----
+function drawCustom(body, d, items) {
+  const numeric = d.fields.filter(f => f.type === 'money' || f.type === 'number');
+  body.append(stats([['Items', String(items.length), d.lastUpdate ? `updated ${ago(Date.parse(d.lastUpdate.at))}` : ''],
+    ...numeric.slice(0, 3).map(f => [f.label, f.type === 'money' ? money(sum(items, f.key), d.currency) : String(Math.round(sum(items, f.key) * 100) / 100), 'total'])]));
+  if (!items.length) { body.append(emptyState(d, 'Nothing here yet.', 'Add the first item')); return; }
+  const group = d.fields.find(f => f.type === 'select');
+  const pick = dashState.filter[d.id] || 'All';
+  if (group) {
+    const vals = [...new Set(items.map(i => i[group.key]).filter(Boolean))];
+    if (vals.length > 1) {
+      const chips = el('div', 'dash-chips');
+      ['All', ...vals].forEach(v => { const b = el('button', 'dash-pill' + (v === pick ? ' on' : ''), v === 'All' ? 'All' : `${v} · ${items.filter(i => i[group.key] === v).length}`); b.type = 'button'; b.onclick = () => { dashState.filter[d.id] = v; redrawDash(); }; chips.append(b); });
+      const tb = el('div', 'dash-toolbar'); tb.append(chips); body.append(tb);
+    }
+  }
+  const shown = items.filter(i => !group || pick === 'All' || i[group.key] === pick);
+  const cols = d.fields.filter(f => f.type !== 'longtext' && f.type !== 'image').slice(0, 6);
+  const table = el('div', 'dash-table');
+  table.style.setProperty('--cols', cols.length);
+  const hr = el('div', 'dt-row head'); cols.forEach(f => hr.append(el('div', null, f.label))); table.append(hr);
+  shown.forEach(i => {
+    const r = el('div', 'dt-row');
+    cols.forEach(f => {
+      const v = i[f.key];
+      const cell = el('div', 'dt-cell'); cell.dataset.label = f.label;
+      cell.textContent = v == null ? '' : f.type === 'money' ? money(v, d.currency) : f.type === 'date' ? dayLabelShort(v) : f.type === 'url' ? v.replace(/^https?:\/\/(www\.)?/, '').slice(0, 40) : String(v);
+      r.append(cell);
+    });
+    r.onclick = () => openItemForm(d, i);
+    table.append(r);
+  });
+  body.append(table);
+}
+
+// ----- add / edit form -----
+function openItemForm(d, item, defaults = {}) {
+  const bd = el('div', 'backdrop'), box = el('form', 'sheet dash-sheet dash-form');
+  const close = () => bd.remove();
+  bd.onmousedown = e => { if (e.target === bd) close(); };
+  box.append(el('div', 'dash-sheet-h', item ? 'Edit' : d.template === 'people' ? 'Log a conversation' : `Add to ${d.name}`));
+  const inputs = {};
+  const existing = dashState.items[d.id] || [];
+  d.fields.forEach(f => {
+    const row = el('label', 'df-row');
+    row.append(el('span', 'df-label', f.label + (f.type === 'money' ? ` (${d.currency})` : '')));
+    let inp;
+    const val = item ? item[f.key] : defaults[f.key];
+    if (f.type === 'longtext') { inp = el('textarea'); inp.rows = 3; }
+    else {
+      inp = el('input');
+      inp.type = f.type === 'money' || f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : f.type === 'url' || f.type === 'image' ? 'url' : 'text';
+      if (inp.type === 'number') inp.step = 'any';
+      if (f.type === 'select' || f.type === 'person') {
+        const dl = el('datalist'); dl.id = 'dl-' + d.id + '-' + f.key;
+        const opts = f.type === 'select' ? (f.options || []) : [...new Set(existing.map(i => i[f.key]).filter(Boolean))];
+        opts.forEach(o => { const op = el('option'); op.value = o; dl.append(op); });
+        inp.setAttribute('list', dl.id); row.append(dl);
+      }
+    }
+    if (val != null) inp.value = val;
+    else if (!item && f.type === 'date' && (d.template !== 'shopping')) inp.value = today();
+    if (f.type === 'url') inp.placeholder = d.template === 'shopping' ? 'Paste a shopping link to fill this in' : 'https://…';
+    inputs[f.key] = inp;
+    row.append(inp);
+    box.append(row);
+  });
+  // Shopping: a pasted link fills in the name, picture, price and store.
+  if (d.template === 'shopping' && inputs.link) {
+    inputs.link.addEventListener('change', async () => {
+      const url = inputs.link.value.trim();
+      if (!/^https?:\/\//.test(url)) return;
+      inputs.link.classList.add('loading');
+      try {
+        const r = await fetch('/api/preview?url=' + encodeURIComponent(url));
+        const p = r.ok ? await r.json() : {};
+        if (p.title && inputs.item && !inputs.item.value) inputs.item.value = p.title;
+        if (p.image && inputs.image && !inputs.image.value) inputs.image.value = p.image;
+        if (p.site && inputs.store && !inputs.store.value) inputs.store.value = p.site;
+        const price = p.price && Number(String(p.price).replace(/[^0-9.]/g, ''));
+        if (price && inputs.price && !inputs.price.value) inputs.price.value = price;
+      } catch (e) {}
+      inputs.link.classList.remove('loading');
+    });
+  }
+  const foot = el('div', 'df-foot');
+  if (item) {
+    const del = el('button', 'dash-btn danger', 'Delete'); del.type = 'button';
+    del.onclick = async () => {
+      if (!confirm('Delete this item?')) return;
+      try { await dashApi(`/${d.id}/items/${item.id}`, { method: 'DELETE' }); close(); await reloadDash(d.id); } catch (e) { toast(e.message); }
+    };
+    foot.append(del);
+    if (item._by) foot.append(el('span', 'df-by', `Added by ${whoName(item._by)}${item._updatedBy && item._updatedBy !== item._by ? ` · edited by ${whoName(item._updatedBy)}` : ''}`));
+  }
+  const cancel = el('button', 'dash-btn', 'Cancel'); cancel.type = 'button'; cancel.onclick = close;
+  const save = el('button', 'dash-btn primary', item ? 'Save' : 'Add'); save.type = 'submit';
+  foot.append(cancel, save);
+  box.append(foot);
+  box.onsubmit = async e => {
+    e.preventDefault();
+    const data = {};
+    for (const [k, inp] of Object.entries(inputs)) data[k] = inp.value.trim() === '' ? null : inp.value.trim();
+    save.disabled = true;
+    try {
+      if (item) await dashApi(`/${d.id}/items/${item.id}`, { method: 'PUT', body: data });
+      else await dashApi(`/${d.id}/items`, { method: 'POST', body: data });
+      close(); await reloadDash(d.id);
+    } catch (err) { toast(err.message); save.disabled = false; }
+  };
+  bd.append(box); document.body.append(bd);
+  setTimeout(() => { const first = box.querySelector('input, textarea'); if (first && !matchMedia('(max-width: 700px)').matches) first.focus(); }, 30);
+}
+
+// ----- settings -----
+function openDashSettings(d) {
+  const bd = el('div', 'backdrop'), box = el('form', 'sheet dash-sheet dash-form wide');
+  const close = () => bd.remove();
+  bd.onmousedown = e => { if (e.target === bd) close(); };
+  box.append(el('div', 'dash-sheet-h', `${d.emoji} ${d.name} settings`));
+  const field = (label, inp) => { const r = el('label', 'df-row'); r.append(el('span', 'df-label', label), inp); box.append(r); return inp; };
+  const name = field('Name', Object.assign(el('input'), { value: d.name }));
+  const emoji = field('Emoji', Object.assign(el('input'), { value: d.emoji, maxLength: 8 }));
+  const desc = field('Description', Object.assign(el('input'), { value: d.description || '' }));
+  const colorRow = el('div', 'df-row'); colorRow.append(el('span', 'df-label', 'Colour'));
+  const sw = el('div', 'df-swatches'); let color = d.color;
+  Object.entries(DASH_COLORS).forEach(([k, v]) => { const b = el('button', 'df-sw' + (k === color ? ' on' : '')); b.type = 'button'; b.style.background = v; b.title = k; b.onclick = () => { color = k; sw.querySelectorAll('.df-sw').forEach(x => x.classList.toggle('on', x === b)); }; sw.append(b); });
+  colorRow.append(sw); box.append(colorRow);
+  const cur = el('select'); CURRENCIES.forEach(c => { const o = el('option', null, c); o.value = c; if (c === d.currency) o.selected = true; cur.append(o); });
+  field('Currency', cur);
+  box.append(el('div', 'df-section', 'Refresh'));
+  const s = d.schedule || {};
+  const cad = el('select'); [['manual', 'Only when I press Refresh'], ['hourly', 'Every hour'], ['daily', 'Every day'], ['weekly', 'Every week']].forEach(([v, l]) => { const o = el('option', null, l); o.value = v; if (v === (s.cadence || 'manual')) o.selected = true; cad.append(o); });
+  field('How often', cad);
+  const ag = el('select'); [['any', 'Any agent'], ['claude', 'Claude'], ['instinct', 'Instinct'], ['grok', 'Grok']].forEach(([v, l]) => { const o = el('option', null, l); o.value = v; if (v === (s.agent || 'any')) o.selected = true; ag.append(o); });
+  field('Who refreshes it', ag);
+  const ins = el('textarea'); ins.rows = 3; ins.value = s.instructions || '';
+  ins.placeholder = d.template === 'money' ? 'e.g. Sync new transactions from my bank and card, categorise them, and add today\'s balances.' : 'What should the agent do on each refresh?';
+  field('Instructions for the agent', ins);
+  box.append(el('div', 'df-section', 'Fields'));
+  const fl = el('div', 'df-fields');
+  const fields = d.fields.map(f => ({ ...f, options: f.options ? [...f.options] : undefined }));
+  const types = ['text', 'longtext', 'number', 'money', 'date', 'select', 'url', 'image', 'person'];
+  const drawFields = () => {
+    fl.replaceChildren();
+    fields.forEach((f, k) => {
+      const r = el('div', 'df-field');
+      const l = el('input'); l.value = f.label; l.oninput = () => { f.label = l.value; };
+      const t = el('select'); types.forEach(x => { const o = el('option', null, x); o.value = x; if (x === f.type) o.selected = true; t.append(o); });
+      t.onchange = () => { f.type = t.value; drawFields(); };
+      r.append(l, t);
+      if (f.type === 'select') { const o = el('input'); o.placeholder = 'Options, comma separated'; o.value = (f.options || []).join(', '); o.oninput = () => { f.options = o.value.split(',').map(x => x.trim()).filter(Boolean); }; r.append(o); }
+      const x = el('button', 'cp-icon'); x.type = 'button'; x.title = 'Remove field'; x.append(ui('close', 14)); x.onclick = () => { fields.splice(k, 1); drawFields(); };
+      r.append(x);
+      fl.append(r);
+    });
+    const addF = el('button', 'dash-btn', '+ Add field'); addF.type = 'button';
+    addF.onclick = () => { fields.push({ label: 'New field', type: 'text' }); drawFields(); };
+    fl.append(addF);
+  };
+  drawFields();
+  box.append(fl);
+  const foot = el('div', 'df-foot');
+  const del = el('button', 'dash-btn danger', 'Delete dashboard'); del.type = 'button';
+  del.onclick = async () => {
+    if (!confirm(`Delete ${d.name} and all ${plural(d.count || 0, 'item')} in it? This can't be undone.`)) return;
+    try { await dashApi(`/${d.id}`, { method: 'DELETE' }); close(); delete dashState.items[d.id]; await loadDashboards(); goHome(); toast(`Deleted ${d.name}.`); } catch (e) { toast(e.message); }
+  };
+  const cancel = el('button', 'dash-btn', 'Cancel'); cancel.type = 'button'; cancel.onclick = close;
+  const save = el('button', 'dash-btn primary', 'Save'); save.type = 'submit';
+  foot.append(del, el('span', 'grow'), cancel, save);
+  box.append(foot);
+  box.onsubmit = async e => {
+    e.preventDefault();
+    try {
+      await dashApi(`/${d.id}`, { method: 'PUT', body: { name: name.value, emoji: emoji.value, description: desc.value, color, currency: cur.value,
+        schedule: { cadence: cad.value, agent: ag.value, instructions: ins.value }, fields } });
+      close(); await reloadDash(d.id);
+    } catch (err) { toast(err.message); }
+  };
+  bd.append(box); document.body.append(bd);
+}
+
+// ----- new dashboard -----
+function newDashboard() {
+  const bd = el('div', 'backdrop'), box = el('div', 'sheet dash-sheet wide');
+  const close = () => bd.remove();
+  bd.onmousedown = e => { if (e.target === bd) close(); };
+  box.append(el('div', 'dash-sheet-h', 'New dashboard'));
+  const grid = el('div', 'tpl-grid');
+  [['shopping', '🛍️', 'Shopping', 'Wishlist and purchases by category'], ['money', '💸', 'Money', 'Daily spending, income, balances'],
+    ['people', '💬', 'People', 'Who you talk to, who to catch up with'], ['custom', '📊', 'Blank', 'Your own fields: anything you track']].forEach(([t, em, label, sub]) => {
+    const b = el('button', 'tpl'); b.type = 'button';
+    b.append(el('span', 'em', em), el('span', 'n', label), el('span', 's', sub));
+    b.onclick = async () => {
+      const name = prompt('Name it', t === 'custom' ? 'New dashboard' : label);
+      if (!name) return;
+      try {
+        const d = await dashApi('', { method: 'POST', body: t === 'custom' ? { name, fields: [{ label: 'Name', type: 'text' }, { label: 'Status', type: 'select', options: ['To do', 'Doing', 'Done'] }, { label: 'Notes', type: 'longtext' }] } : { template: t, name } });
+        close(); await loadDashboards(); openDash(d.id);
+        if (t === 'custom') setTimeout(() => openDashSettings(dashById(d.id) || d), 300);
+      } catch (e) { toast(e.message); }
+    };
+    grid.append(b);
+  });
+  box.append(grid);
+  bd.append(box); document.body.append(bd);
+}
+function dashboardsView() {
+  return {
+    placeholder: 'Open a dashboard…',
+    build(q, tokens) {
+      const list = (dashState.list || []).filter(d => !tokens.length || hit(d.name, tokens));
+      return [
+        { title: 'Dashboards', items: list.map(d => ({ icon: () => el('span', 'pal-emoji', d.emoji), title: d.name, sub: dashSummary(d), run: () => openDash(d.id) })) },
+        { title: '', items: [{ icon: () => ui('plus', 16), title: 'New dashboard', run: newDashboard }] },
+      ];
+    },
+  };
+}
+function homeDashboards(h, head) {
+  h.append(head('Dashboards', 'New dashboard', 'plus', newDashboard));
+  const grid = el('div', 'dash-home');
+  const fill = () => {
+    grid.replaceChildren();
+    (dashState.list || []).forEach(d => {
+      const c = el('button', 'dash-home-card'); c.type = 'button';
+      c.style.setProperty('--dc', DASH_COLORS[d.color] || DASH_COLORS.amber);
+      const top = el('div', 'dhc-top'); top.append(el('span', 'dhc-emoji', d.emoji), el('span', 'dhc-name', d.name));
+      c.append(top, el('div', 'dhc-stat', dashSummary(d)));
+      const pending = d.refreshRequest && (!d.lastRun || Date.parse(d.refreshRequest.at) > Date.parse(d.lastRun.at));
+      c.append(el('div', 'dhc-sub', pending ? 'Refresh requested' : d.lastUpdate ? `Updated ${ago(Date.parse(d.lastUpdate.at))} by ${whoName(d.lastUpdate.by)}` : 'Not updated yet'));
+      c.onclick = () => openDash(d.id);
+      grid.append(c);
+    });
+    if (!(dashState.list || []).length) grid.append(el('div', 'home-empty', 'Loading dashboards…'));
+  };
+  fill();
+  h.append(grid);
+  loadDashboards().then(() => { if (grid.isConnected) fill(); }).catch(() => { if (grid.isConnected) grid.replaceChildren(el('div', 'home-empty', "Couldn't load dashboards.")); });
+}
+
 // ---------- editor ----------
 let ed = null;  // the markdown editor for the open note
 let fixBtn = null;  // its Fix writing button
@@ -2784,7 +3628,7 @@ function renderEditor() {
   if (!n || n.type !== 'note') {
     current = null;
     renderBar();
-    if (board) renderBoard(board); else if (calView) renderCalendar(); else renderHome();
+    if (dashId) renderDash(dashId); else if (board) renderBoard(board); else if (calView) renderCalendar(); else renderHome();
     renderComments();
     return;
   }
@@ -2929,6 +3773,7 @@ async function boot() {
       else if (act === 'calendar') openCalendar();
     }
     remindCleanup();
+    loadDashboards().catch(() => {});
   } catch (e) {
     setStatus("Can't reach the server", true);
     renderBar();

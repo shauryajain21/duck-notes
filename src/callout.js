@@ -7,7 +7,7 @@
 import { Node } from '@tiptap/core';
 import container from 'markdown-it-container';
 
-const NAMES = { claude: 'Claude', instinct: 'Instinct', chatgpt: 'ChatGPT', gemini: 'Gemini', agent: 'An AI agent' };
+const NAMES = { claude: 'Claude', instinct: 'Instinct', grok: 'Grok', chatgpt: 'ChatGPT', gemini: 'Gemini', agent: 'An AI agent' };
 
 // Claude-style spark: rounded rays of uneven length around a centre.
 function sparkSvg() {
@@ -41,8 +41,11 @@ function label(agent, at) {
 const cactusSvg = () => '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#4f9a5e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
   + '<path d="M12 4.5V19.5"/><path d="M12 14.5H9a1.8 1.8 0 0 1-1.8-1.8V9.5"/><path d="M12 11.5h3a1.8 1.8 0 0 0 1.8-1.8V7"/>'
   + '<path d="M8 20.5h8" stroke-width="1.6" stroke="#b8956a"/></svg>';
+// Grok: a simple dark disc with a slash.
+const grokSvg = () => '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#1f1f1f"/>'
+  + '<path d="M8.2 16.4 15.8 7.6" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>';
 export const agentName = agent => NAMES[agent] || (agent ? agent.charAt(0).toUpperCase() + agent.slice(1) : 'Agent');
-export const agentLogo = agent => (agent === 'claude' ? sparkSvg() : agent === 'instinct' ? cactusSvg() : sparkleSvg());
+export const agentLogo = agent => (agent === 'claude' ? sparkSvg() : agent === 'instinct' ? cactusSvg() : agent === 'grok' ? grokSvg() : sparkleSvg());
 export const agentLabel = (agent, at, action) => label(cleanAgent(agent), cleanTime(at))
   .replace('Added by', action === 'rewrote' ? 'Rewritten by' : action === 'created' ? 'Written by' : 'Added by');
 
