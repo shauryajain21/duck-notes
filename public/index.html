@@ -222,6 +222,10 @@
   .prose .callout[data-agent="claude"] { background: rgba(217, 119, 87, .06); border-color: rgba(217, 119, 87, .14); }
   .prose .callout-logo { flex: none; display: flex; margin-top: .3em; color: var(--muted); user-select: none; }
   .prose .callout-body { flex: 1; min-width: 0; }
+  .prose .user-callout { background: rgba(138, 106, 79, .07); border-color: rgba(138, 106, 79, .16); }
+  .prose .callout-emoji { flex: none; border: 0; background: none; padding: 0 2px; margin-top: .05em; font-size: 1.15em; line-height: 1.45;
+    cursor: pointer; border-radius: 6px; user-select: none; }
+  .prose .callout-emoji:hover { background: var(--hover); }
   .prose .callout-body > :first-child { margin-top: 0; }
   @media (prefers-color-scheme: dark) {
     .prose .callout { background: rgba(196, 162, 131, .07); border-color: rgba(196, 162, 131, .14); }
@@ -418,6 +422,11 @@
     overflow: hidden; white-space: nowrap; touch-action: none; transition: box-shadow .12s; }
   .cal-bar:hover { box-shadow: 0 0 0 1px rgba(138, 106, 79, .35); }
   .cal-bar.dragging { opacity: .5; cursor: grabbing; }
+  .cal-bar { position: relative; }
+  .cal-bar::before, .cal-bar::after { content: ''; position: absolute; top: 5px; bottom: 5px; width: 2px; border-radius: 1px;
+    background: var(--accent); opacity: 0; transition: opacity .12s; }
+  .cal-bar::before { left: 3px; } .cal-bar::after { right: 3px; }
+  .cal-bar:hover:not(.clip-start)::before, .cal-bar:hover:not(.clip-end)::after { opacity: .45; }
   .cal-bar.clip-start { margin-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; }
   .cal-bar.clip-end { margin-right: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; }
   .cal-bar-ic { display: flex; color: var(--accent); flex: none; }
@@ -463,6 +472,7 @@
     .cal-num { font-size: 12px; margin-left: 0; }
     .cal-bar { margin: 0 1px; padding: 0 4px; font-size: 11px; height: 20px; gap: 3px; }
     .cal-bar-ic { display: none; }
+    .cal-grid { touch-action: pan-y; }
     .datepick { max-width: none; }
     .dp-day { height: 42px; line-height: 42px; font-size: 15px; }
   }
@@ -2431,7 +2441,7 @@ function renderCalendar() {
       b.style.gridRow = String(p.lane + 2);
       const ic = el('span', 'cal-bar-ic'); ic.append(itemIcon(p.n, 13, 2));
       b.append(ic, el('span', 'cal-bar-t', p.n.name || 'Untitled'));
-      b.title = `${p.n.name || 'Untitled'} · ${rangeLabel(p.n.dates)}\nDrag to move · click to open`;
+      b.title = `${p.n.name || 'Untitled'} · ${rangeLabel(p.n.dates)}\nDrag to move · drag an end to change the days · click to open`;
       barDrag(b, p.n.id, grid);
       week.append(b);
     });
@@ -2442,9 +2452,10 @@ function renderCalendar() {
   editor.append(wrap);
 }
 
-// Drag a bar to shift its dates; a click without moving opens the page.
+// Drag a bar to shift its dates, or drag either end to change when it starts or finishes;
+// a click without moving opens the page.
 function barDrag(b, id, grid) {
-  let grab = null, over = null, moved = false;
+  let grab = null, over = null, moved = false, mode = 'move';
   // The day under the pointer, looking through the bar itself.
   const dayAt = e => {
     b.style.pointerEvents = 'none';
@@ -2453,9 +2464,25 @@ function barDrag(b, id, grid) {
     const d = c && c.closest('[data-day]');
     return d ? d.dataset.day : null;
   };
+  const edge = e => {
+    const r = b.getBoundingClientRect(), w = e.pointerType === 'touch' ? 14 : 8;
+    if (e.clientX - r.left < w && !b.classList.contains('clip-start')) return 'start';
+    if (r.right - e.clientX < w && !b.classList.contains('clip-end')) return 'end';
+    return 'move';
+  };
+  const next = () => {
+    const n = db.nodes[id], delta = dayDiff(grab, over);
+    let s = n.dates.start, en = n.dates.end;
+    if (mode === 'move') { s = addDays(s, delta); en = addDays(en, delta); }
+    else if (mode === 'start') s = addDays(s, delta) > en ? en : addDays(s, delta);
+    else en = addDays(en, delta) < s ? s : addDays(en, delta);
+    return { start: s, end: en };
+  };
+  b.addEventListener('pointermove', e => { if (!grab) b.style.cursor = edge(e) === 'move' ? '' : 'ew-resize'; });
   b.addEventListener('pointerdown', e => {
     if (e.button !== 0) return;
     e.preventDefault(); e.stopPropagation();
+    mode = edge(e);
     grab = over = dayAt(e); moved = false;
     b.setPointerCapture(e.pointerId);
   });
@@ -2464,20 +2491,23 @@ function barDrag(b, id, grid) {
     const d = dayAt(e);
     if (!d || d === over) return;
     over = d; moved = true;
-    const n = db.nodes[id], delta = dayDiff(grab, over);
-    const s = addDays(n.dates.start, delta), en = addDays(n.dates.end, delta);
-    grid.querySelectorAll('[data-day]').forEach(c => c.classList.toggle('picking', c.dataset.day >= s && c.dataset.day <= en));
+    const r = next();
+    grid.querySelectorAll('[data-day]').forEach(c => c.classList.toggle('picking', c.dataset.day >= r.start && c.dataset.day <= r.end));
     b.classList.add('dragging');
   });
-  b.addEventListener('pointerup', () => {
+  const end = e => {
     if (!grab) return;
-    const delta = moved ? dayDiff(grab, over) : 0;
+    const r = moved ? next() : null;
     grab = null;
-    if (!moved) { open(id); return; }
+    if (e.type === 'pointerup' && !moved) { open(id); return; }
     const n = db.nodes[id];
-    if (n && delta) { setDates(id, { start: addDays(n.dates.start, delta), end: addDays(n.dates.end, delta) }); toast(`Moved “${n.name}” to ${rangeLabel(n.dates)}.`); }
-    else { editor.replaceChildren(); renderCalendar(); }
-  });
+    if (r && n && (r.start !== n.dates.start || r.end !== n.dates.end)) {
+      setDates(id, r);
+      toast(`${mode === 'move' ? 'Moved' : 'Changed'} “${n.name}” to ${rangeLabel(n.dates)}.`);
+    } else { editor.replaceChildren(); renderCalendar(); }
+  };
+  b.addEventListener('pointerup', end);
+  b.addEventListener('pointercancel', end);
 }
 
 // After picking days on the calendar: name a new page, or put an existing one on those days.

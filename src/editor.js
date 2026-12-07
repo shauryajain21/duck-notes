@@ -15,7 +15,7 @@ import { SpaceHighlight, Medal, SPACE, priority, medalSvg, medals, nextMedal, cl
 import { Details, DetailsSummary, DetailsContent } from '@tiptap/extension-details';
 import { Image } from './image.js';
 import { BLOCKS, turnInto, currentBlock, attachSelectionToolbar, attachTouchToolbar, slashMenu } from './formatting.js';
-import { AgentCallout, agentLogo, agentLabel, agentName } from './callout.js';
+import { AgentCallout, UserCallout, agentLogo, agentLabel, agentName } from './callout.js';
 import { CommentMark, commentHooks, commentRanges, addCommentMark, removeCommentMark, anchorByQuote, focusComment } from './comments.js';
 import { Subpage, pageHooks } from './subpage.js';
 
@@ -309,6 +309,7 @@ window.NotesEditor = {
         Arrows,
         SlashKeys,
         AgentCallout,
+        UserCallout,
         Subpage,
         Highlight,
         RedText,

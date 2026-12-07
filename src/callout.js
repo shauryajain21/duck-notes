@@ -116,3 +116,85 @@ export const AgentCallout = Node.create({
     };
   },
 });
+
+// Your own callout: a tinted box with an emoji, for notes that should stand out.
+//   ::: callout 💡
+//   Text
+//   :::
+// Click the emoji to change it.
+export const CALLOUT_EMOJI = ['💡', '📌', '⚠️', '✅', '🔥', '❓', '🦆'];
+const cleanEmoji = e => {
+  const s = String(e || '').trim();
+  return s && s.length <= 8 && !/[\s<>"&:]/.test(s) ? s : '💡';
+};
+export const UserCallout = Node.create({
+  name: 'userCallout',
+  group: 'block',
+  content: 'block+',
+  defining: true,
+  addAttributes() { return { emoji: { default: '💡' } }; },
+  parseHTML() {
+    return [{ tag: 'div[data-type="callout"]', priority: 1000, getAttrs: el => ({ emoji: cleanEmoji(el.getAttribute('data-emoji')) }) }];
+  },
+  renderHTML({ node }) { return ['div', { 'data-type': 'callout', 'data-emoji': node.attrs.emoji }, 0]; },
+  addNodeView() {
+    return ({ node, editor, getPos }) => {
+      const dom = document.createElement('div');
+      dom.className = 'callout user-callout';
+      const icon = document.createElement('button');
+      icon.type = 'button';
+      icon.className = 'callout-emoji';
+      icon.contentEditable = 'false';
+      icon.title = 'Change the emoji';
+      icon.textContent = node.attrs.emoji;
+      icon.addEventListener('mousedown', e => e.preventDefault());
+      icon.addEventListener('click', () => {
+        if (!editor.isEditable) return;
+        const cur = editor.state.doc.nodeAt(getPos());
+        const i = CALLOUT_EMOJI.indexOf(cur.attrs.emoji);
+        editor.view.dispatch(editor.state.tr.setNodeMarkup(getPos(), undefined, { emoji: CALLOUT_EMOJI[(i + 1) % CALLOUT_EMOJI.length] }));
+      });
+      const body = document.createElement('div');
+      body.className = 'callout-body';
+      dom.append(icon, body);
+      return {
+        dom, contentDOM: body,
+        update(next) { if (next.type !== node.type) return false; icon.textContent = next.attrs.emoji; return true; },
+        ignoreMutation: m => icon.contains(m.target),
+      };
+    };
+  },
+  addCommands() {
+    return {
+      // Wrap the current block(s) in a callout, or take them out of one.
+      toggleCallout: () => ({ editor, commands }) => (editor.isActive(this.name) ? commands.lift(this.name) : commands.wrapIn(this.name)),
+    };
+  },
+  addStorage() {
+    return {
+      markdown: {
+        serialize(state, node) {
+          state.write(`::: callout ${cleanEmoji(node.attrs.emoji)}\n`);
+          state.renderContent(node);
+          state.flushClose(1);
+          state.write(':::');
+          state.closeBlock(node);
+        },
+        parse: {
+          setup(md) {
+            if (md.__notesCallout) return;
+            md.__notesCallout = true;
+            md.use(container, 'callout', {
+              validate: params => /^callout(\s|$)/.test(params.trim()),
+              render(tokens, idx) {
+                if (tokens[idx].nesting !== 1) return '</div>\n';
+                const emoji = tokens[idx].info.trim().split(/\s+/)[1];
+                return `<div data-type="callout" data-emoji="${esc(cleanEmoji(emoji))}">\n`;
+              },
+            });
+          },
+        },
+      },
+    };
+  },
+});

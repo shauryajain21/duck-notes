@@ -5,7 +5,7 @@ import { TextSelection } from '@tiptap/pm/state';
 import {
   Bold, Italic, Strikethrough, Code, Highlighter, Link, ChevronDown, Check, Type, Heading1, Heading2,
   Heading3, List, ListOrdered, ListTodo, ListCollapse, TextQuote, SquareCode, Minus, FileText, Baseline,
-  MessageSquarePlus, UserRoundCheck, Orbit, Eraser, Undo2, ArrowRight,
+  MessageSquarePlus, UserRoundCheck, Orbit, Eraser, Undo2, ArrowRight, Lightbulb,
 } from 'lucide';
 import { SPACE, priority } from './space.js';
 import { pageHooks } from './subpage.js';
@@ -38,6 +38,7 @@ export const BLOCKS = [
   { id: 'todo', label: 'To-do list', hint: '[ ]', icon: ListTodo, keys: 'todo task checkbox check' },
   { id: 'toggle', label: 'Toggle list', hint: 'Dropdown', icon: ListCollapse, keys: 'toggle dropdown collapse details accordion' },
   { id: 'quote', label: 'Quote', hint: '>', icon: TextQuote, keys: 'quote blockquote citation' },
+  { id: 'callout', label: 'Callout', hint: 'Box', icon: Lightbulb, keys: 'callout box note tip warning info aside highlight' },
   { id: 'code', label: 'Code', hint: '```', icon: SquareCode, keys: 'code snippet pre' },
   { id: 'hr', label: 'Divider', hint: '---', icon: Minus, keys: 'divider line hr separator rule', insertOnly: true },
   { id: 'page', label: 'Page', hint: 'Subpage', icon: FileText, keys: 'page subpage child nested embed doc', insertOnly: true },
@@ -50,6 +51,7 @@ export function currentBlock(editor) {
   if (editor.isActive('arrowList')) return 'arrow';
   if (editor.isActive('bulletList')) return 'ul';
   if (editor.isActive('details')) return 'toggle';
+  if (editor.isActive('userCallout')) return 'callout';
   if (editor.isActive('blockquote')) return 'quote';
   for (const l of [1, 2, 3]) if (editor.isActive('heading', { level: l })) return 'h' + l;
   return 'p';
@@ -77,6 +79,9 @@ export function turnInto(editor, id) {
   }
   const cur = currentBlock(editor);
   if (cur === id) { editor.commands.focus(); return; }
+  // Bulleted, numbered and arrow lists share list items: switch the list type in place so nesting stays.
+  const SAME_ITEMS = { ul: 'toggleBulletList', ol: 'toggleOrderedList', arrow: 'toggleArrowList' };
+  if (SAME_ITEMS[cur] && SAME_ITEMS[id]) { editor.chain().focus()[SAME_ITEMS[id]]().run(); return; }
   let c = editor.chain().focus();
   if (cur === 'ul') c = c.toggleBulletList();
   else if (cur === 'arrow') c = c.toggleArrowList();
@@ -85,6 +90,7 @@ export function turnInto(editor, id) {
   else if (cur === 'quote') c = c.toggleBlockquote();
   else if (cur === 'code') c = c.toggleCodeBlock();
   else if (cur === 'toggle') c = c.unsetDetails();
+  else if (cur === 'callout') c = c.lift('userCallout');
   c = c.setParagraph();
   if (id === 'toggle') {
     // The line becomes the toggle's title, with an empty line inside it (open, like Notion).
@@ -111,6 +117,7 @@ export function turnInto(editor, id) {
     case 'todo': c = c.toggleTaskList(); break;
     case 'toggle': c = c.setDetails(); break;
     case 'quote': c = c.toggleBlockquote(); break;
+    case 'callout': c = c.wrapIn('userCallout'); break;
     case 'code': c = c.toggleCodeBlock(); break;
   }
   c.run();
