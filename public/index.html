@@ -617,6 +617,35 @@
   .slc-opt:hover, .slc-opt.on { background: var(--sel); color: var(--accent); }
   .slc-mark { font-weight: 700; min-width: 12px; text-align: center; }
   .slc-opt kbd { font-size: 10px; padding: 0 4px; }
+  .intent-card { margin-top: 14px; padding: 12px 14px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line));
+    background: color-mix(in srgb, var(--accent) 7%, var(--card)); }
+  .intent-card.empty { padding: 0; background: none; border-style: dashed; }
+  .intent-set { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 14px; border: 0; background: none; color: var(--muted);
+    font-size: 14px; text-align: left; cursor: pointer; border-radius: 14px; }
+  .intent-set:hover { background: var(--hover); color: var(--ink); }
+  .intent-ic { font-size: 17px; }
+  .intent-top { display: flex; align-items: center; gap: 8px; }
+  .intent-label { font-size: 11.5px; font-weight: 650; text-transform: uppercase; letter-spacing: .05em; color: var(--accent); }
+  .intent-streak { font-size: 12px; font-weight: 600; color: #c2410c; }
+  .intent-edit { margin-left: auto; border: 0; background: none; color: var(--muted); font-size: 12.5px; cursor: pointer; padding: 2px 4px; }
+  .intent-edit:hover { color: var(--ink); }
+  .intent-text { font-size: 17px; font-weight: 600; line-height: 1.35; margin-top: 4px; letter-spacing: -.01em; }
+  .intent-text.done { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--accent) 60%, transparent); }
+  .intent-result { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+  .intent-check, .intent-yest { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; font-size: 13px; color: var(--muted); }
+  .intent-yest { margin: 0 0 12px; padding: 8px 10px; border-radius: 10px; background: var(--panel); justify-content: center; }
+  .intent-chip { height: 26px; padding: 0 10px; border-radius: 13px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 12.5px; cursor: pointer; }
+  .intent-chip:hover { background: var(--sel); color: var(--accent); border-color: transparent; }
+  .intent-sheet { text-align: center; padding: 22px 20px 18px; }
+  .intent-emoji { font-size: 32px; margin-bottom: 4px; }
+  .intent-sub { color: var(--muted); font-size: 13.5px; margin: 2px 0 14px; }
+  .intent-input { width: 100%; box-sizing: border-box; height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg);
+    color: var(--ink); font: inherit; font-size: 16px; outline: none; text-align: center; }
+  .intent-input:focus { border-color: var(--accent); }
+  .intent-btns { display: flex; gap: 8px; margin-top: 12px; }
+  .intent-btns button { flex: 1; height: 40px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .intent-skip { border: 1px solid var(--line); background: var(--bg); color: var(--muted); }
+  .intent-ok { border: 0; background: var(--ink); color: var(--bg); }
   .scratch-box { margin: 10px 0 16px; padding: 10px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); box-shadow: 0 2px 10px rgba(55, 53, 47, .05); }
   .scratch-row { display: flex; align-items: center; gap: 8px; }
   .scratch-input { flex: 1; min-width: 0; height: 38px; border: 0; background: none; font: inherit; font-size: 16px; color: var(--ink); outline: none; padding: 0 4px; }
@@ -1570,6 +1599,7 @@ function mergeNode(base, mine, theirs) {
       replies: (br, mr, tr) => mergeById(br, mr, tr, (x, y, z) => mergeFields(x, y, z, {})),
     })),
     updated: (b, m, t) => Math.max(m || 0, t || 0),
+    days: (b, m, t) => { const out = { ...(t || {}) }; for (const k of Object.keys(m || {})) if (!same((m || {})[k], (b || {})[k])) out[k] = m[k]; return out; },
   });
 }
 function mergeFields(base, mine, theirs, both) {
@@ -1983,6 +2013,8 @@ function renderHome() {
     tip.append(mainBtn, x);
     h.append(tip);
   }
+
+  h.append(intentionCard());
 
   // The newest daily brief (a page tagged #brief, written each morning by the newsletter task).
   const brief = notes().filter(n => tagsOf(n).includes('brief')).sort((a, b) => (b.created || b.updated || 0) - (a.created || a.updated || 0))[0];
@@ -2462,6 +2494,7 @@ function commands() {
     cmd('Delete this page', 'trash', 'trash erase', { page: true, run: () => remove(n.id) });
     cmd('Go home', 'home', 'start recent dashboard', { run: goHome });
   }
+  cmd(intentionFor(today()) ? 'Change today’s intention' : 'Set today’s intention', 'idea', 'intention goal focus today daily morning plan', { quick: !intentionFor(today()), run: () => intentionPrompt(true) });
   cmd('Scratchpad', 'pencil', 'scratchpad jot quick capture inbox thoughts tasks todo brain dump', { quick: true, hint: '⌘J', run: openScratchpad });
   cmd('Calendar', 'calendar', 'schedule dates month agenda plan week upcoming', { quick: true, run: () => openCalendar() });
   AGENTS.forEach(([w, label]) => cmd(`${label}'s tasks`, 'tasks', `${w} agent dashboard board assigned todo status`, { quick: true, run: () => openBoard(w) }));
@@ -2916,6 +2949,7 @@ function focusAllows(go) {
 }
 // Coming back to the app during focus: ask how that went.
 let hiddenAt = 0;
+document.addEventListener('visibilitychange', () => { if (!document.hidden) remindIntention(); });
 document.addEventListener('visibilitychange', () => {
   if (!focusState) return;
   if (document.hidden) { hiddenAt = Date.now(); return; }
@@ -3008,6 +3042,101 @@ function refreshSplit() {
   if (!n) { closeSplit(); return; }
   if (splitEd && !splitEd.isFocused && splitEd.storage.markdown.getMarkdown() !== (n.body || '')) splitEd.commands.setContent(n.body || '');
   const name = splitPane && splitPane.querySelector('.split-name'); if (name) name.textContent = n.name || 'Untitled';
+}
+
+// ---------- daily intention ----------
+// Each morning: one line on what today is for. It sits at the top of Home; in the evening you say how it went.
+// Stored on a hidden node: db.nodes.intentions = { type: 'intentions', days: { 'YYYY-MM-DD': { text, at, done, checkedAt } } }.
+function intentionsNode(create) {
+  let n = db.nodes.intentions;
+  if (!n && create) { n = db.nodes.intentions = { id: 'intentions', type: 'intentions', parent: null, name: 'Daily intentions', days: {}, created: Date.now() }; }
+  return n || null;
+}
+const intentionFor = day => { const n = intentionsNode(false); return (n && n.days && n.days[day]) || null; };
+function setIntention(text, day = today()) {
+  const n = intentionsNode(true);
+  const prev = n.days[day] || {};
+  n.days = { ...n.days, [day]: { ...prev, text: text.trim().slice(0, 280), at: Date.now() } };
+  n.updated = Date.now();
+  save();
+}
+function checkIntention(done, day = today()) {
+  const n = intentionsNode(true), cur = n.days[day];
+  if (!cur) return;
+  n.days = { ...n.days, [day]: { ...cur, done, checkedAt: Date.now() } };
+  n.updated = Date.now();
+  save();
+}
+// Days in a row (ending today or yesterday) where you set an intention and did it.
+function intentionStreak() {
+  let d = intentionFor(today()) && intentionFor(today()).done === 'yes' ? today() : addDays(today(), -1), k = 0;
+  while (intentionFor(d) && intentionFor(d).done === 'yes') { k++; d = addDays(d, -1); }
+  return k;
+}
+function intentionPrompt(edit) {
+  document.querySelectorAll('.intent-sheet').forEach(x => x.closest('.backdrop').remove());
+  const cur = intentionFor(today());
+  const bd = el('div', 'backdrop'), box = el('div', 'sheet intent-sheet');
+  const close = () => bd.remove();
+  bd.onmousedown = e => { if (e.target === bd) close(); };
+  const hr = new Date().getHours();
+  box.append(el('div', 'intent-emoji', hr < 12 ? '🌅' : hr < 18 ? '☀️' : '🌙'),
+    el('div', 'sheet-title', edit && cur ? 'Change today’s intention' : 'What’s your intention for today?'),
+    el('div', 'intent-sub', 'One line. What would make today a good day?'));
+  const yest = intentionFor(addDays(today(), -1));
+  if (!edit && yest && yest.text && !yest.done) {
+    const y = el('div', 'intent-yest');
+    y.append(el('span', null, `Yesterday: “${yest.text}”. Did you do it?`));
+    [['yes', 'Yes'], ['partly', 'Partly'], ['no', 'No']].forEach(([v, l]) => { const b = el('button', 'intent-chip', l); b.type = 'button'; b.onclick = () => { checkIntention(v, addDays(today(), -1)); y.replaceChildren(el('span', null, v === 'yes' ? 'Nice. 🎉' : 'Noted. Today’s a new one.')); }; y.append(b); });
+    box.append(y);
+  }
+  const input = el('input', 'intent-input');
+  input.placeholder = 'e.g. Ship the Arva eval and go for a run';
+  input.value = (cur && cur.text) || '';
+  input.maxLength = 280;
+  const btns = el('div', 'intent-btns');
+  const ok = el('button', 'intent-ok', cur ? 'Save' : 'Set intention'); ok.type = 'button';
+  const skip = el('button', 'intent-skip', edit ? 'Cancel' : 'Skip today'); skip.type = 'button';
+  const go = () => { const v = input.value.trim(); if (!v) { input.focus(); return; } setIntention(v); close(); if (!current && !calView && !board && !dashId) renderEditor(); toast('Intention set. It’s at the top of Home.'); };
+  ok.onclick = go;
+  skip.onclick = () => { if (!edit) { try { localStorage.setItem('notes-intent-skip', today()); } catch (e) {} } close(); };
+  input.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); go(); } if (e.key === 'Escape') close(); };
+  btns.append(skip, ok);
+  box.append(input, btns);
+  bd.append(box); document.body.append(bd);
+  setTimeout(() => input.focus(), 30);
+}
+// First open of the day (from 4 AM): ask, unless you've set one or skipped today.
+function remindIntention() {
+  if (new Date().getHours() < 4 || intentionFor(today())) return;
+  try { if (localStorage.getItem('notes-intent-skip') === today()) return; } catch (e) {}
+  setTimeout(() => { if (!intentionFor(today()) && !document.querySelector('.backdrop')) intentionPrompt(false); }, 900);
+}
+function intentionCard() {
+  const cur = intentionFor(today()), hr = new Date().getHours();
+  const card = el('div', 'intent-card' + (cur ? '' : ' empty'));
+  if (!cur) {
+    const b = el('button', 'intent-set'); b.type = 'button';
+    b.append(el('span', 'intent-ic', '🎯'), el('span', null, 'Set today’s intention'));
+    b.onclick = () => intentionPrompt(true);
+    card.append(b);
+    return card;
+  }
+  const top = el('div', 'intent-top');
+  top.append(el('span', 'intent-label', 'Today’s intention'));
+  const streak = intentionStreak();
+  if (streak > 1) top.append(el('span', 'intent-streak', `🔥 ${streak} days`));
+  const edit = el('button', 'intent-edit', 'Edit'); edit.type = 'button'; edit.onclick = () => intentionPrompt(true);
+  top.append(edit);
+  card.append(top, el('div', 'intent-text' + (cur.done === 'yes' ? ' done' : ''), cur.text));
+  if (cur.done) card.append(el('div', 'intent-result', cur.done === 'yes' ? 'Done ✓' : cur.done === 'partly' ? 'Partly done' : 'Not today'));
+  else if (hr >= 17) {
+    const q = el('div', 'intent-check');
+    q.append(el('span', null, 'How did it go?'));
+    [['yes', 'Did it'], ['partly', 'Partly'], ['no', 'Not today']].forEach(([v, l]) => { const b = el('button', 'intent-chip', l); b.type = 'button'; b.onclick = () => { checkIntention(v); renderEditor(); }; q.append(b); });
+    card.append(q);
+  }
+  return card;
 }
 
 // ---------- scratchpad ----------
@@ -4703,6 +4832,7 @@ async function boot() {
     }
     remindCleanup();
     remindLate();
+    remindIntention();
     loadDashboards().catch(() => {});
   } catch (e) {
     setStatus("Can't reach the server", true);

@@ -15,6 +15,7 @@ A personal notes app you host yourself: a calm, Notion-style editor, a ⌘K comm
 - **AI-drawn page icons.** Click a page's icon and choose Draw with AI: OpenAI draws one small picture that sums up the page (needs `OPENAI_API_KEY`: `zsh scripts/set-ai-key.sh openai`).
 - **Links as chips.** Links show the site's logo and a short name; a pasted link becomes the page's title. Double-click a link to have Claude fetch a summary, key points or notes under it. Shopping links still become product cards.
 - **Split view** (⌘\\ or ⌘K). Open a second page beside the one you're on, edit both, swap sides.
+- **Daily intention.** The first open of the day asks for one line on what today is for; it sits at the top of Home, you check in each evening, and streaks build up. The daily brief and agents can read it.
 - **Focus.** The timer button starts a 25-minute focus on a page; leaving asks if it's needed or a distraction. Or lock a page for 15–60 minutes.
 - **Scratchpad** (⌘J or ⌘K). Jot a task or thought with a deadline or "someday"; Claude files it into the right section.
 - **Ask an agent inline.** Type `@` to mention Claude, Instinct or Grok, finish the line and press Enter: it becomes their task.

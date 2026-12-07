@@ -354,6 +354,19 @@ function buildServer(pool, whoIsConnected) {
     return tags.length ? `"${n.name}" is tagged ${tags.map(t => '#' + t).join(' ')}.` : `"${n.name}" has no tags now.`;
   })));
 
+  server.registerTool('get_intentions', {
+    title: 'Read daily intentions',
+    description: "The user's daily intention (one line set each morning in the app) for today and recent days, and whether they did it (yes / partly / no). Use it in briefs and check-ins.",
+    inputSchema: { days: z.number().int().min(1).max(60).optional().describe('How many recent days (default 7)') },
+    annotations: readOnly,
+  }, wrap(async ({ days = 7 }) => {
+    const nodes = await load(pool);
+    const all = (nodes.intentions && nodes.intentions.days) || {};
+    const keys = Object.keys(all).sort().reverse().slice(0, days);
+    if (!keys.length) return 'No intentions set yet.';
+    return keys.map(k => `- ${k}: "${all[k].text}"${all[k].done ? ` (${all[k].done === 'yes' ? 'did it' : all[k].done === 'partly' ? 'partly' : 'not done'})` : ''}`).join('\n');
+  }));
+
   server.registerTool('read_note', {
     title: 'Read a note',
     description: 'Read one note in full (Markdown). Pass the note id, or its title.',
