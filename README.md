@@ -13,6 +13,7 @@ A personal notes app you host yourself: a calm, Notion-style editor, a ⌘K comm
 - **Comment and assign.** Comment on any text, or assign it as a task to Claude or another agent. Each agent gets a board with status, updates and notes; every card shows when it was assigned and last moved, and tasks stuck for 7 days drop into a Too late column.
 - **Tags.** Tag pages under their title (#work, #linkedin); type `#` in ⌘K to browse a tag.
 - **AI-drawn page icons.** Click a page's icon and choose Draw with AI: OpenAI draws one small picture that sums up the page (needs `OPENAI_API_KEY`: `zsh scripts/set-ai-key.sh openai`).
+- **Links as chips.** Links show the site's logo and a short name; a pasted link becomes the page's title. Double-click a link to have Claude fetch a summary, key points or notes under it. Shopping links still become product cards.
 - **Focus.** The timer button starts a 25-minute focus on a page; leaving asks if it's needed or a distraction. Or lock a page for 15–60 minutes.
 - **Scratchpad** (⌥⌘J or ⌘K). Jot a task or thought with a deadline or "someday"; Claude files it into the right section.
 - **Ask an agent inline.** Type `@` to mention Claude, Instinct or Grok, finish the line and press Enter: it becomes their task.

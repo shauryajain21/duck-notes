@@ -582,6 +582,24 @@
   .cp-empty { color: var(--muted); font-size: 13px; padding: 20px 6px; line-height: 1.5; }
   .cp-draft, .cp-thread { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; }
   .cp-thread.focus { box-shadow: 0 0 0 2px rgba(138, 106, 79, .35); }
+  /* Link chips: site logo + name */
+  .prose a.link-chip { text-decoration: none; color: var(--ink); background: var(--panel); border-radius: 6px; padding: 1px 6px 1px 5px;
+    box-shadow: 0 0 0 1px var(--line); font-weight: 500; transition: background .12s; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .prose a.link-chip:hover { background: var(--hover); }
+  .prose a.link-chip[style]::before { content: ''; display: inline-block; width: 14px; height: 14px; margin-right: 5px; vertical-align: -2px;
+    border-radius: 3px; background: var(--fav) center / contain no-repeat, var(--line); }
+  .fetchbox { position: fixed; z-index: 70; width: 290px; padding: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    box-shadow: 0 14px 40px rgba(40, 36, 30, .18); font-size: 13.5px; }
+  .fb-h { display: flex; align-items: center; gap: 7px; font-size: 14px; }
+  .fb-fav { width: 16px; height: 16px; border-radius: 3px; }
+  .fb-sub { color: var(--muted); font-size: 12.5px; margin: 3px 0 10px; }
+  .fb-btns { display: flex; flex-direction: column; gap: 6px; }
+  .fb-btns button { height: 34px; border-radius: 9px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font-weight: 600; font-size: 13px; cursor: pointer; }
+  .fb-btns button.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .fb-btns button:disabled { opacity: .6; cursor: progress; }
+  .fb-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 12.5px; }
+  .fb-foot a { color: var(--accent); text-decoration: none; }
+  .fb-x { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 12.5px; }
   .scratch-box { margin: 10px 0 16px; padding: 10px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); box-shadow: 0 2px 10px rgba(55, 53, 47, .05); }
   .scratch-row { display: flex; align-items: center; gap: 8px; }
   .scratch-input { flex: 1; min-width: 0; height: 38px; border: 0; background: none; font: inherit; font-size: 16px; color: var(--ink); outline: none; padding: 0 4px; }

@@ -14,6 +14,7 @@ import { RedText, GreyText } from './textcolor.js';
 import { SpaceHighlight, Medal, SPACE, priority, medalSvg, medals, nextMedal, clearMedals } from './space.js';
 import { Details, DetailsSummary, DetailsContent } from '@tiptap/extension-details';
 import { Image } from './image.js';
+import { LinkChip, isShopUrl } from './links.js';
 import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table';
 import { AgentMention, mentionMenu, emojiMenu } from './pickers.js';
 import { BLOCKS, turnInto, currentBlock, attachSelectionToolbar, attachTouchToolbar, slashMenu } from './formatting.js';
@@ -194,6 +195,7 @@ const PasteLinks = Extension.create({
           if (!text) return false;
           const urls = text.split(/\s+/);
           if (!urls.every(u => URL_RE.test(u))) return false;
+          if (!urls.every(isShopUrl) && urls.length === 1) return false;  // ordinary links become link chips
           const { state } = view;
           const sel = state.selection;
           const { productList, productCard, paragraph } = state.schema.nodes;
@@ -324,11 +326,12 @@ window.NotesEditor = {
         DetailsContent,
         StarterKit.configure({
           heading: { levels: [1, 2, 3] },
-          link: { autolink: true, linkOnPaste: true, openOnClick: true },
+          link: false,
         }),
         TaskList,
         TaskItem.configure({ nested: true }),
         Image,
+        LinkChip.configure({ autolink: true, linkOnPaste: true, openOnClick: true }),
         Table.configure({ resizable: false, HTMLAttributes: { class: 'note-table' } }),
         TableRow,
         TableHeader,
