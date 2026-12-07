@@ -16,7 +16,7 @@ A personal notes app you host yourself: a calm, Notion-style editor, a ⌘K comm
 - **Links as chips.** Links show the site's logo and a short name; a pasted link becomes the page's title. Double-click a link to have Claude fetch a summary, key points or notes under it. Shopping links still become product cards.
 - **Split view** (⌘\\ or ⌘K). Open a second page beside the one you're on, edit both, swap sides.
 - **Focus.** The timer button starts a 25-minute focus on a page; leaving asks if it's needed or a distraction. Or lock a page for 15–60 minutes.
-- **Scratchpad** (⌥⌘J or ⌘K). Jot a task or thought with a deadline or "someday"; Claude files it into the right section.
+- **Scratchpad** (⌘J or ⌘K). Jot a task or thought with a deadline or "someday"; Claude files it into the right section.
 - **Ask an agent inline.** Type `@` to mention Claude, Instinct or Grok, finish the line and press Enter: it becomes their task.
 - **Shortcuts.** ⌘[ / ⌘] back and forward, ⌃Tab recent pages, ⌃⌘C copy page link, ⌘R red text, `:` for emoji.
 - **Daily brief.** Each morning a Claude Code task writes a page tagged #brief with what matters today (Slack, email, calendar, dashboards, agents, what shipped); it shows at the top of Home.

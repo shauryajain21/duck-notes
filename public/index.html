@@ -1201,6 +1201,8 @@ document.addEventListener('keydown', e => {
   if (!mod || e.altKey) return;
   if (k === 'k' && !e.shiftKey) { e.preventDefault(); pal ? closePalette() : openPalette(); }
   else if (k === 'n' && !e.shiftKey) { e.preventDefault(); newPage(); }
+  // ⌘J : scratchpad
+  else if (k === 'j' && !e.shiftKey) { e.preventDefault(); openScratchpad(); }
   // ⌘[ / ⌘] : back and forward between pages
   else if ((e.key === '[' || e.key === ']') && !e.shiftKey) { e.preventDefault(); e.key === '[' ? history.back() : history.forward(); }
   // ⌃⌘C : copy the link to this page
@@ -2458,7 +2460,7 @@ function commands() {
     cmd('Delete this page', 'trash', 'trash erase', { page: true, run: () => remove(n.id) });
     cmd('Go home', 'home', 'start recent dashboard', { run: goHome });
   }
-  cmd('Scratchpad', 'pencil', 'scratchpad jot quick capture inbox thoughts tasks todo brain dump', { quick: true, hint: '⌥⌘J', run: openScratchpad });
+  cmd('Scratchpad', 'pencil', 'scratchpad jot quick capture inbox thoughts tasks todo brain dump', { quick: true, hint: '⌘J', run: openScratchpad });
   cmd('Calendar', 'calendar', 'schedule dates month agenda plan week upcoming', { quick: true, run: () => openCalendar() });
   AGENTS.forEach(([w, label]) => cmd(`${label}'s tasks`, 'tasks', `${w} agent dashboard board assigned todo status`, { quick: true, run: () => openBoard(w) }));
   if (n) cmd('Copy link to this page', 'link', 'share url copy paste claude', { page: true, run: () => copyLink('page', n.id) });
@@ -3010,7 +3012,11 @@ function refreshSplit() {
 // A page for whatever comes to mind. Jot a task or thought in the box; Claude files it under the right
 // section (## Work, ## Ideas…), as a to-do with its deadline or "someday", or as a thought. Everything else
 // on the page works as usual: tick to-dos, @Claude a line, Assign, edit freely.
-function scratchPage() { return notes().find(n => n.scratch) || null; }
+function scratchPage() {
+  const n = notes().find(x => x.scratch) || notes().find(x => (x.name || '').trim().toLowerCase() === 'scratchpad');
+  if (n && !n.scratch) { n.scratch = true; save(); }
+  return n || null;
+}
 function openScratchpad() {
   let n = scratchPage();
   if (!n) {
