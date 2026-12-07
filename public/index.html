@@ -2092,7 +2092,8 @@ function renderBar() {
   const cal = barButton('desk-only' + (calView && !n ? ' on' : ''), 'calendar', 'Calendar', () => (calView && !n ? goHome() : openCalendar()));
   const bug = barButton('', 'bug', 'Log a bug or feature', () => openBacklog('bug', bug));
   const dash = barButton('desk-only' + (dashId && !n ? ' on' : ''), 'dash', 'Dashboards', () => openPalette(dashboardsView()));
-  bar.append(search, searchPhone, dash, bug, cal, plus, more);
+  const scratch = barButton('desk-only' + (n && n.scratch ? ' on' : ''), 'pencil', 'Scratchpad (⌘J)', openScratchpad);
+  bar.append(search, searchPhone, scratch, dash, bug, cal, plus, more);
 }
 function moreMenu() {
   const n = db.nodes[current], items = [];
@@ -2100,7 +2101,7 @@ function moreMenu() {
   if (n && canSplit()) items.push([splitId ? 'Close split view' : 'Open a page beside this one', () => (splitId ? closeSplit() : openPalette(splitPicker()))]);
   if (n) items.push(['Prioritize with medals', () => setPriorityMode(true)], ['Copy link to this page', () => copyLink('page', n.id)], ['Comments & tasks', toggleComments], ['Set dates…', () => datePicker(n.id)], ['Version history', openHistory], ['Move page to…', () => openPalette(movePicker(n.id))],
     ['New subpage', () => addSubpage(n.id)]);
-  items.push(['Scratchpad', openScratchpad], ['Calendar', () => openCalendar()], ["Claude's tasks", () => openBoard('claude')], ["Instinct's tasks", () => openBoard('instinct')], ['Review unused pages', openCleanup], ['New section', newSection], ['Deleted pages', openDeleted], ['Refresh notes', async () => { await refresh(); toast('Up to date.'); }], ['Export a backup', exportBackup],
+  items.push(['Scratchpad (⌘J)', openScratchpad], ['Calendar', () => openCalendar()], ["Claude's tasks", () => openBoard('claude')], ["Instinct's tasks", () => openBoard('instinct')], ['Review unused pages', openCleanup], ['New section', newSection], ['Deleted pages', openDeleted], ['Refresh notes', async () => { await refresh(); toast('Up to date.'); }], ['Export a backup', exportBackup],
     ['Import a backup', () => $('#file').click()]);
   if (isIOS && !isStandalone) items.push(['Install on iPhone…', showInstallGuide]);
   items.push(['Sign out', signOutApp]);
