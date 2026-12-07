@@ -1306,12 +1306,83 @@ async function flush() {
   if (again) flush();
 }
 
+// ----- 3-way merge: base = what this device last synced, mine = this device now, theirs = the server now -----
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+// One page: take each field from whichever side changed it; if both did, merge the text and the threads.
+function mergeNode(base, mine, theirs) {
+  if (!base || !theirs) return mine;  // new here, or deleted elsewhere while edited here: keep this device's
+  return mergeFields(base, mine, theirs, {
+    body: (b, m, t) => mergeText(b, m, t),
+    comments: (b, m, t) => mergeById(b, m, t, (bc, mc, tc) => mergeFields(bc, mc, tc, {
+      replies: (br, mr, tr) => mergeById(br, mr, tr, (x, y, z) => mergeFields(x, y, z, {})),
+    })),
+    updated: (b, m, t) => Math.max(m || 0, t || 0),
+  });
+}
+function mergeFields(base, mine, theirs, both) {
+  const out = { ...theirs };
+  for (const key of new Set([...Object.keys(base || {}), ...Object.keys(mine), ...Object.keys(theirs)])) {
+    const b = (base || {})[key], m = mine[key], t = theirs[key];
+    if (same(m, b) || same(m, t)) continue;  // unchanged here, or both made the same change: theirs
+    const v = same(t, b) ? m : both[key] ? both[key](b, m, t) : m;  // only changed here: mine; both: merge or mine
+    if (v === undefined) delete out[key]; else out[key] = v;
+  }
+  return out;
+}
+// Lists of things with ids (comment threads, replies): keep additions from both sides, drop what one side
+// deleted and the other left alone, and merge items both sides changed.
+function mergeById(base, mine, theirs, mergeItem) {
+  const ix = a => new Map((a || []).map(x => [x.id, x]));
+  const B = ix(base), M = ix(mine), T = ix(theirs), out = [];
+  for (const t of theirs || []) {
+    const b = B.get(t.id), m = M.get(t.id);
+    if (m) out.push(b ? (same(m, b) ? t : same(t, b) ? m : mergeItem(b, m, t)) : m);
+    else if (!b || !same(t, b)) out.push(t);  // deleted here: drop it unless it changed on the server
+  }
+  for (const m of mine || []) {
+    if (T.has(m.id)) continue;
+    const b = B.get(m.id);
+    if (!b || !same(m, b)) out.push(m);       // new here, or changed here after the server deleted it
+  }
+  return out;
+}
+// Text, line by line (diff3): changes in different places both land; if both changed the same lines,
+// this device's lines come first, then the server's, so nothing is lost.
+function mergeText(base, mine, theirs) {
+  const B = String(base || '').split('\n'), M = String(mine || '').split('\n'), T = String(theirs || '').split('\n');
+  if (B.length * Math.max(M.length, T.length) > 4e6) return mine;  // huge page: don't stall the app
+  const match = (a, b) => {  // LCS: for each line of a, the index of its matching line in b (or -1)
+    const n = a.length, m = b.length, L = Array.from({ length: n + 1 }, () => new Uint32Array(m + 1));
+    for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = a[i] === b[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+    const at = new Int32Array(n).fill(-1);
+    for (let i = 0, j = 0; i < n && j < m;) { if (a[i] === b[j]) { at[i] = j; i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) i++; else j++; }
+    return at;
+  };
+  const toM = match(B, M), toT = match(B, T), out = [];
+  let bi = 0, mi = 0, ti = 0;
+  const flush = (bEnd, mEnd, tEnd) => {
+    const b = B.slice(bi, bEnd), m = M.slice(mi, mEnd), t = T.slice(ti, tEnd);
+    if (same(m, b)) out.push(...t); else if (same(t, b) || same(m, t)) out.push(...m); else out.push(...m, ...t);
+  };
+  for (let i = 0; i < B.length; i++) {
+    if (toM[i] < mi || toT[i] < ti) continue;           // not a line both sides kept in place
+    flush(i, toM[i], toT[i]);
+    out.push(B[i]);
+    bi = i + 1; mi = toM[i] + 1; ti = toT[i] + 1;
+  }
+  flush(B.length, M.length, T.length);
+  return out.join('\n');
+}
+
 // Take the server's copy. With merge, local edits since the last sync are laid on top of it.
 function adopt(cur, merge) {
   const server = cur && cur.data && cur.data.nodes ? cur.data : { nodes: {} };
   const out = JSON.parse(JSON.stringify(server));
   if (merge) {
-    for (const k in db.nodes) if (synced[k] !== JSON.stringify(db.nodes[k])) out.nodes[k] = db.nodes[k];
+    // Pages changed here are merged with the server's copy (agents may have changed the same page meanwhile).
+    for (const k in db.nodes) if (synced[k] !== JSON.stringify(db.nodes[k])) {
+      out.nodes[k] = mergeNode(synced[k] ? JSON.parse(synced[k]) : null, db.nodes[k], out.nodes[k]);
+    }
     for (const k in synced) if (!db.nodes[k]) delete out.nodes[k];
     out.rootCollapsed = db.rootCollapsed;
     out.openedSince = out.openedSince || db.openedSince;
