@@ -582,6 +582,47 @@
   .cp-empty { color: var(--muted); font-size: 13px; padding: 20px 6px; line-height: 1.5; }
   .cp-draft, .cp-thread { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; }
   .cp-thread.focus { box-shadow: 0 0 0 2px rgba(138, 106, 79, .35); }
+  /* Thread as a chat */
+  .cp-thread.chat { padding: 10px 10px 8px; border-radius: 14px; }
+  .cp-thead { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .cp-avatar { display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; background: var(--panel); flex: none; }
+  .cp-names { flex: 1; min-width: 0; }
+  .cp-name { font-weight: 650; font-size: 13.5px; line-height: 1.2; }
+  .cp-sub { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cp-acts { display: flex; gap: 0; opacity: .55; transition: opacity .12s; }
+  .cp-thread:hover .cp-acts, .cp-thread.focus .cp-acts { opacity: 1; }
+  .cp-acts .cp-icon { padding: 5px; }
+  .cp-thread.chat .cp-quote { margin: 2px 0 8px; font-size: 12.5px; }
+  .cp-conv { display: flex; flex-direction: column; gap: 6px; }
+  .cp-row { display: flex; align-items: flex-end; gap: 6px; max-width: 100%; }
+  .cp-row.mine { justify-content: flex-end; }
+  .cp-mini { display: flex; flex: none; margin-bottom: 3px; }
+  .cp-bubble { max-width: 86%; padding: 6px 10px 5px; border-radius: 14px 14px 14px 4px; background: var(--panel); }
+  .cp-row.mine .cp-bubble { border-radius: 14px 14px 4px 14px; background: color-mix(in srgb, var(--accent) 16%, var(--card)); }
+  .cp-from { font-size: 11px; font-weight: 650; color: var(--muted); margin-bottom: 1px; }
+  .cp-bubble .cp-text { padding: 0; white-space: normal; font-size: 13.5px; }
+  .cp-time { font-size: 10.5px; color: var(--muted); margin-left: 6px; }
+  .cp-bubble .cp-time { display: block; text-align: right; margin: 1px 0 0; }
+  .cp-sys { display: flex; justify-content: center; align-items: baseline; gap: 2px; font-size: 11.5px; color: var(--muted); padding: 1px 0; text-align: center; }
+  .cp-thread.chat .cp-notes { margin: 2px 0; padding: 6px 10px; border-radius: 10px; background: var(--bg); border: 1px dashed var(--line); }
+  .cp-thread.chat .cp-notes summary { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer; list-style: none; }
+  .cp-thread.chat .cp-notes summary::-webkit-details-marker { display: none; }
+  .cp-thread.chat .cp-notes summary::before { content: '▸'; font-size: 10px; transition: transform .12s; }
+  .cp-thread.chat .cp-notes[open] summary::before { transform: rotate(90deg); }
+  .cp-thread.chat .cp-notes .cp-text { padding: 6px 0 2px; white-space: normal; }
+  .cp-working { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); padding: 2px 0; }
+  .cp-dots { display: inline-flex; gap: 3px; }
+  .cp-dots i { width: 4px; height: 4px; border-radius: 50%; background: currentColor; animation: cp-dot 1.2s infinite ease-in-out; }
+  .cp-dots i:nth-child(2) { animation-delay: .15s; } .cp-dots i:nth-child(3) { animation-delay: .3s; }
+  @keyframes cp-dot { 0%, 80%, 100% { opacity: .25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-2px); } }
+  @media (prefers-reduced-motion: reduce) { .cp-dots i { animation: none; } }
+  .cp-compose { display: flex; align-items: flex-end; gap: 6px; margin-top: 8px; padding: 4px 4px 4px 10px; border: 1px solid var(--line); border-radius: 16px; background: var(--bg); }
+  .cp-compose:focus-within { border-color: var(--accent); }
+  .cp-compose .cp-reply { flex: 1; min-width: 0; height: auto; min-height: 26px; max-height: 140px; border: 0; padding: 4px 0; background: none; resize: none;
+    font: inherit; font-size: 13.5px; line-height: 1.4; color: var(--ink); outline: none; }
+  .cp-send { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 0; padding: 0; display: flex; align-items: center; justify-content: center;
+    background: var(--ink); color: var(--bg); cursor: pointer; transition: opacity .12s; }
+  .cp-send:disabled { opacity: .25; cursor: default; }
   .cp-thread.closed { opacity: .7; }
   .cp-quote { display: block; width: 100%; text-align: left; border: 0; border-left: 3px solid rgba(214, 165, 40, .75); background: none;
     border-radius: 0; padding: 1px 0 1px 8px; margin-bottom: 8px; color: var(--muted); font-size: 12.5px; line-height: 1.4;
@@ -952,6 +993,12 @@
     box-shadow: 0 -2px 12px rgba(40, 36, 30, .08); }
   .kbbar[hidden] { display: none; }
   /* Images (pictures and agents' charts) */
+  .prose .tableWrapper { overflow-x: auto; margin: .6em 0; }
+  .prose table { border-collapse: collapse; width: 100%; font-size: .95em; }
+  .prose th, .prose td { border: 1px solid var(--line); padding: 6px 9px; vertical-align: top; min-width: 60px; }
+  .prose th { background: var(--panel); font-weight: 600; text-align: left; }
+  .prose td > p, .prose th > p { margin: 0; }
+  .prose .selectedCell { background: var(--sel); }
   .prose img.note-img { display: block; max-width: 100%; height: auto; margin: 10px 0; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); }
   .prose img.note-img.ProseMirror-selectednode { outline: 2px solid var(--accent); outline-offset: 2px; }
   /* Keyboard open on a phone: the app is exactly the visible area (no sliding under the clock); the bar sits on the keyboard */
@@ -2325,6 +2372,12 @@ function commands() {
       cmd('Grey out selected text', 'type', 'grey gray fade dim unimportant doesn\'t matter color', { page: true, hint: '⌥⌘G', run: () => ed.chain().focus().toggleGrey().run() });
       cmd('Red selected text', 'type', 'red important matters color', { page: true, hint: '⌥⌘R', run: () => ed.chain().focus().toggleRed().run() });
     }
+    if (ed && ed.isActive('table')) {
+      const tb = (t, k, f) => cmd(t, 'plus', 'table ' + k, { page: true, run: () => ed.chain().focus()[f]().run() });
+      tb('Table: add row below', 'row add insert', 'addRowAfter'); tb('Table: add column right', 'column add insert', 'addColumnAfter');
+      tb('Table: delete row', 'row remove', 'deleteRow'); tb('Table: delete column', 'column remove', 'deleteColumn');
+      tb('Table: delete table', 'remove whole', 'deleteTable');
+    }
     cmd('Delete this page', 'trash', 'trash erase', { page: true, run: () => remove(n.id) });
     cmd('Go home', 'home', 'start recent dashboard', { run: goHome });
   }
@@ -3176,59 +3229,94 @@ function renderComments() {
   cpanel.scrollTop = keepScroll;
 }
 function threadCard(c) {
-  const card = el('div', 'cp-thread' + (c.id === commentFocus ? ' focus' : '') + (isOpenThread(c) ? '' : ' closed'));
+  const task = isTask(c), open = isOpenThread(c), who = c.assignee;
+  const card = el('div', 'cp-thread chat' + (c.id === commentFocus ? ' focus' : '') + (open ? '' : ' closed') + (task ? ' task' : ''));
   card.dataset.thread = c.id;
-  const detached = ed && isOpenThread(c) && !NotesEditor.comments.ranges(ed, c.id).length;
-  const q = el('button', 'cp-quote', c.quote || '(whole page)'); q.type = 'button';
-  q.title = detached ? 'The commented text was changed or removed' : 'Show in the page';
-  if (detached) q.classList.add('detached');
-  q.onclick = () => { commentFocus = c.id; if (ed) NotesEditor.comments.focus(ed, c.id); renderComments(); };
-  card.append(q);
-  if (isTask(c)) {
-    const row = el('div', 'cp-taskrow');
-    const a = el('span', 'cp-assignee'); a.append(whoMark(c.assignee), el('span', null, whoName(c.assignee)));
+  const focusIt = () => { commentFocus = c.id; if (ed) NotesEditor.comments.focus(ed, c.id); renderComments(); };
+
+  // Header: who it's with, status, and quick actions.
+  const head = el('div', 'cp-thead');
+  const av = el('span', 'cp-avatar'); av.append(whoMark(task ? who : c.by, 20));
+  const names = el('div', 'cp-names');
+  const last = Math.max(c.at || 0, ...(c.replies || []).map(r => r.at || 0));
+  names.append(el('div', 'cp-name', task ? whoName(who) : (c.by === 'you' ? 'Your comment' : `${whoName(c.by)}'s comment`)),
+    el('div', 'cp-sub', last > (c.at || 0) ? `Updated ${ago(last)}` : `Assigned ${ago(c.at)}`.replace('Assigned', task ? 'Assigned' : 'Added')));
+  head.append(av, names);
+  if (task) {
     const sel = el('select', 'cp-status s-' + (c.status || 'todo'));
     STATUSES.forEach(([v, label]) => { const o = el('option', null, label); o.value = v; if (v === (c.status || 'todo')) o.selected = true; sel.append(o); });
     sel.onchange = () => setTaskStatus(c.id, sel.value);
-    row.append(a, sel);
-    card.append(row);
+    sel.title = 'Status';
+    head.append(sel);
   }
-  const msg = (m, first) => {
-    const w = el('div', 'cp-msg');
-    const h = el('div', 'cp-by');
-    h.append(whoMark(m.by, 15), el('span', 'n', whoName(m.by)), el('span', 't', shortTime(m.at)));
-    w.append(h);
-    if (first) { if (m.text) w.append(miniMd(m.text, 'cp-text')); else if (isTask(c)) w.append(el('div', 'cp-text muted', 'Assigned this text')); return w; }
-    if (m.status && !m.text) w.append(el('div', 'cp-status-change', `Moved to ${statusName(m.status)}`));
-    else if (m.text) { w.append(miniMd(m.text, 'cp-text')); if (m.status) w.append(el('div', 'cp-status-change', `Moved to ${statusName(m.status)}`)); }
-    else if (first && isTask(c)) w.append(el('div', 'cp-text muted', 'Assigned this text'));
-    return w;
+  const acts = el('div', 'cp-acts');
+  const iconBtn = (icon, title, fn, size = 15) => { const b = el('button', 'cp-icon'); b.type = 'button'; b.title = title; b.setAttribute('aria-label', title); b.append(ui(icon, size)); b.onclick = e => { e.stopPropagation(); fn(); }; return b; };
+  acts.append(iconBtn('link', 'Copy link (paste it to Claude)', () => copyLink('thread', c.id)),
+    iconBtn(open ? 'check' : 'restore', open ? (task ? 'Mark done' : 'Resolve') : 'Reopen', () => setResolved(c.id, open), 16),
+    iconBtn('trash', 'Delete', () => deleteThread(c.id)));
+  head.append(acts);
+  card.append(head);
+
+  // The text it's about.
+  const detached = ed && open && !NotesEditor.comments.ranges(ed, c.id).length;
+  const q = el('button', 'cp-quote' + (detached ? ' detached' : ''), c.quote || '(whole page)'); q.type = 'button';
+  q.title = detached ? 'The text was changed or removed' : 'Show in the page';
+  q.onclick = focusIt;
+  card.append(q);
+
+  // The conversation: your messages on the right, the agent's on the left, status moves as quiet lines.
+  const conv = el('div', 'cp-conv');
+  const bubble = m => {
+    const mine = m.by === 'you';
+    const row = el('div', 'cp-row' + (mine ? ' mine' : ''));
+    if (!mine) { const lg = el('span', 'cp-mini'); lg.append(whoMark(m.by, 16)); row.append(lg); }
+    const b = el('div', 'cp-bubble');
+    if (!mine) b.append(el('div', 'cp-from', whoName(m.by)));
+    b.append(miniMd(m.text, 'cp-text'));
+    b.append(el('div', 'cp-time', shortTime(m.at)));
+    row.append(b);
+    return row;
   };
-  card.append(msg(c, true));
-  if (isTask(c) && c.notes) {
-    const nb = el('div', 'cp-notes');
-    const nh = el('div', 'cp-notes-h'); nh.append(whoMark(c.assignee, 13), document.createTextNode(`${whoName(c.assignee)}'s notes · ${shortTime(c.notesAt || c.at)}`));
-    nb.append(nh, miniMd(c.notes, 'cp-text'));
-    card.append(nb);
+  const sys = (text, at) => { const s = el('div', 'cp-sys'); s.append(el('span', null, text), el('span', 'cp-time', shortTime(at))); return s; };
+  if (c.text) conv.append(bubble({ by: c.by, text: c.text, at: c.at }));
+  else conv.append(sys(task ? `${c.by === 'you' ? 'You' : whoName(c.by)} assigned this to ${whoName(who)}` : 'Comment', c.at));
+  if (task && c.notes) {
+    const nb = el('details', 'cp-notes');
+    const sm = el('summary'); sm.append(whoMark(who, 13), document.createTextNode(`${whoName(who)}'s notes`), el('span', 'cp-time', shortTime(c.notesAt || c.at)));
+    nb.append(sm, miniMd(c.notes, 'cp-text'));
+    if (c.id === commentFocus && c.notes.length < 400) nb.open = true;
+    conv.append(nb);
   }
-  (c.replies || []).forEach(r => card.append(msg(r)));
-  if (!isTask(c) && c.resolved) card.append(el('div', 'cp-status-change', `Resolved by ${whoName(c.resolvedBy || 'you')}`));
-  const foot = el('div', 'cp-foot');
-  const inp = el('input', 'cp-reply');
-  inp.placeholder = isTask(c) ? 'Add an update…' : 'Reply…';
-  inp.onkeydown = e => { if (e.key === 'Enter' && inp.value.trim()) { e.preventDefault(); addReply(c.id, inp.value); } };
-  const res = el('button', 'cp-icon'); res.type = 'button';
-  const open = isOpenThread(c);
-  res.title = open ? (isTask(c) ? 'Mark done' : 'Resolve') : 'Reopen';
-  res.append(ui(open ? 'check' : 'restore', 16));
-  res.onclick = () => setResolved(c.id, open);
-  const del = el('button', 'cp-icon'); del.type = 'button'; del.title = 'Delete'; del.append(ui('trash', 15));
-  del.onclick = () => deleteThread(c.id);
-  const lnk = el('button', 'cp-icon'); lnk.type = 'button'; lnk.title = 'Copy link (paste it to Claude)'; lnk.append(ui('link', 15));
-  lnk.onclick = () => copyLink('thread', c.id);
-  foot.append(inp, lnk, res, del);
+  (c.replies || []).forEach(r => {
+    if (r.text) conv.append(bubble(r));
+    if (r.status) conv.append(sys(`${r.by === 'you' ? 'You' : whoName(r.by)} moved this to ${statusName(r.status)}`, r.at));
+  });
+  if (!task && c.resolved) conv.append(sys(`Resolved by ${whoName(c.resolvedBy || 'you')}`, c.resolvedAt || last));
+  // A live hint while the agent has it.
+  const lastMsg = [...(c.replies || [])].reverse().find(r => r.text) || { by: c.by };
+  if (task && open && (c.status === 'doing' || (lastMsg.by === 'you' && c.status !== 'blocked'))) {
+    const w = el('div', 'cp-working');
+    const lg = el('span', 'cp-mini'); lg.append(whoMark(who, 16));
+    const dots = el('span', 'cp-dots'); dots.append(el('i'), el('i'), el('i'));
+    w.append(lg, el('span', null, c.status === 'doing' ? `${whoName(who)} is working on it` : `Waiting for ${whoName(who)}`), dots);
+    conv.append(w);
+  }
+  card.append(conv);
+
+  // Reply box: Enter sends, Shift+Enter for a new line.
+  const foot = el('div', 'cp-compose');
+  const inp = el('textarea', 'cp-reply');
+  inp.rows = 1;
+  inp.placeholder = task ? `Message ${whoName(who)}…` : 'Reply…';
+  const grow = () => { inp.style.height = 'auto'; inp.style.height = Math.min(inp.scrollHeight, 140) + 'px'; send.disabled = !inp.value.trim(); };
+  const send = el('button', 'cp-send'); send.type = 'button'; send.title = 'Send'; send.setAttribute('aria-label', 'Send'); send.append(ui('send', 15)); send.disabled = true;
+  const go = () => { if (inp.value.trim()) addReply(c.id, inp.value.trim()); };
+  inp.oninput = grow;
+  inp.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); go(); } };
+  send.onclick = go;
+  foot.append(inp, send);
   card.append(foot);
-  card.onclick = e => { if (e.target === card) { commentFocus = c.id; if (ed) NotesEditor.comments.focus(ed, c.id); renderComments(); } };
+  card.onclick = e => { if (e.target === card || e.target === conv) focusIt(); };
   return card;
 }
 function toggleComments() {

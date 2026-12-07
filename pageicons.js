@@ -2,6 +2,12 @@
 // Pictures live in their own table (not in the notes document) and are served behind the sign-in.
 // Needs OPENAI_API_KEY on the server (set it with: zsh scripts/set-ai-key.sh openai).
 const SCHEMA = `
+create table if not exists images (
+  id text primary key,
+  mime text not null,
+  data bytea not null,
+  created_at timestamptz not null default now()
+);
 create table if not exists page_icons (
   id text primary key,
   mime text not null,
@@ -61,7 +67,30 @@ async function draw(n) {
   return { mime: 'image/webp', data: Buffer.from(b64, 'base64') };
 }
 
-function routes(app, pool) {
+const crypto = require('crypto');
+const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/avif'];
+
+function routes(app, pool, express) {
+  // Pictures you paste or drop into a page. The page stores ![](/api/images/<id>).
+  if (express) {
+    app.post('/api/images', express.raw({ type: IMAGE_TYPES, limit: '12mb' }), async (req, res, next) => {
+      try {
+        const mime = String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
+        if (!IMAGE_TYPES.includes(mime) || !Buffer.isBuffer(req.body) || !req.body.length) return res.status(415).json({ error: 'Send a PNG, JPEG, GIF, WebP or AVIF picture.' });
+        const id = crypto.randomBytes(12).toString('base64url');
+        await pool.query('insert into images (id, mime, data) values ($1, $2, $3)', [id, mime, req.body]);
+        res.json({ id, url: `/api/images/${id}` });
+      } catch (e) { next(e); }
+    });
+  }
+  app.get('/api/images/:id', async (req, res, next) => {
+    try {
+      const row = (await pool.query('select mime, data from images where id = $1', [req.params.id])).rows[0];
+      if (!row) return res.status(404).end();
+      res.set('Content-Type', row.mime).set('Cache-Control', 'private, max-age=31536000, immutable').set('X-Content-Type-Options', 'nosniff').send(row.data);
+    } catch (e) { next(e); }
+  });
+
   const note = async id => {
     const row = (await pool.query('select data from store where id = 1')).rows[0];
     const n = row && row.data && row.data.nodes && row.data.nodes[id];

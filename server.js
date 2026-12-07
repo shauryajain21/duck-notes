@@ -135,7 +135,7 @@ app.put('/api/data', async (req, res, next) => {
 
 versions.routes(app, pool);
 dashboards.routes(app, pool);
-pageIcons.routes(app, pool);
+pageIcons.routes(app, pool, express);
 
 app.use((err, req, res, next) => {
   console.error(err);

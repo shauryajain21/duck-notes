@@ -5,7 +5,7 @@ import { TextSelection } from '@tiptap/pm/state';
 import {
   Bold, Italic, Strikethrough, Code, Highlighter, Link, ChevronDown, Check, Type, Heading1, Heading2,
   Heading3, List, ListOrdered, ListTodo, ListCollapse, TextQuote, SquareCode, Minus, FileText, Baseline,
-  MessageSquarePlus, UserRoundCheck, Orbit, Eraser, Undo2, ArrowRight, Lightbulb,
+  MessageSquarePlus, UserRoundCheck, Orbit, Eraser, Undo2, ArrowRight, Lightbulb, Table2, ImagePlus,
 } from 'lucide';
 import { SPACE, priority } from './space.js';
 import { pageHooks } from './subpage.js';
@@ -40,6 +40,8 @@ export const BLOCKS = [
   { id: 'quote', label: 'Quote', hint: '>', icon: TextQuote, keys: 'quote blockquote citation' },
   { id: 'callout', label: 'Callout', hint: 'Box', icon: Lightbulb, keys: 'callout box note tip warning info aside highlight' },
   { id: 'code', label: 'Code', hint: '```', icon: SquareCode, keys: 'code snippet pre' },
+  { id: 'image', label: 'Image', hint: 'Upload', icon: ImagePlus, keys: 'image picture photo upload screenshot', insertOnly: true },
+  { id: 'table', label: 'Table', hint: '3 × 3', icon: Table2, keys: 'table grid rows columns spreadsheet', insertOnly: true },
   { id: 'hr', label: 'Divider', hint: '---', icon: Minus, keys: 'divider line hr separator rule', insertOnly: true },
   { id: 'page', label: 'Page', hint: 'Subpage', icon: FileText, keys: 'page subpage child nested embed doc', insertOnly: true },
 ];
@@ -60,6 +62,8 @@ export function currentBlock(editor) {
 // Convert the block under the cursor: unwrap lists/quotes/code first, then apply the new type.
 export function turnInto(editor, id) {
   if (id === 'hr') { editor.chain().focus().setHorizontalRule().run(); return; }
+  if (id === 'image') { editor.chain().focus().pickImage().run(); return; }
+  if (id === 'table') { editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(); return; }
   if (id === 'page') {
     // New child page, embedded here as a block, then opened (like Notion).
     const child = pageHooks.create();

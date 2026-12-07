@@ -14,6 +14,7 @@ import { RedText, GreyText } from './textcolor.js';
 import { SpaceHighlight, Medal, SPACE, priority, medalSvg, medals, nextMedal, clearMedals } from './space.js';
 import { Details, DetailsSummary, DetailsContent } from '@tiptap/extension-details';
 import { Image } from './image.js';
+import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table';
 import { AgentMention, mentionMenu, emojiMenu } from './pickers.js';
 import { BLOCKS, turnInto, currentBlock, attachSelectionToolbar, attachTouchToolbar, slashMenu } from './formatting.js';
 import { AgentCallout, UserCallout, agentLogo, agentLabel, agentName } from './callout.js';
@@ -328,6 +329,10 @@ window.NotesEditor = {
         TaskList,
         TaskItem.configure({ nested: true }),
         Image,
+        Table.configure({ resizable: false, HTMLAttributes: { class: 'note-table' } }),
+        TableRow,
+        TableHeader,
+        TableCell,
         AgentMention,
         ProductList,
         ProductCard,
