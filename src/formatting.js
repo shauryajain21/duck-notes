@@ -426,6 +426,9 @@ export function attachTouchToolbar(editor) {
 
   const undoBtn = btn(Undo2, 'Undo', () => { closeMenu(); editor.chain().focus().undo().run(); });
   scroll.append(undoBtn);
+  // Phones show about seven buttons before the bar scrolls: keep Comment and Assign up front.
+  scroll.insertBefore(commentBtn, buttons.highlight);
+  scroll.insertBefore(assignBtn, buttons.highlight);
 
   const done = btn('Done', 'Dismiss keyboard', () => { closeMenu(); editor.commands.blur(); }, 'kb-done');
   wrap.append(scroll, done);

@@ -89,7 +89,7 @@
   .hrow .p { flex: 1 1 0; min-width: 0; color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .hrow .w { color: var(--muted); font-size: 12px; flex: none; margin-left: auto; padding-left: 8px; font-variant-numeric: tabular-nums; }
   .places { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; margin-top: 8px; }
-  .place { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; padding: 14px 14px 13px;
+  .place { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; padding: 14px 14px 13px;
     border: 1px solid var(--line); border-radius: 12px; background: var(--card); transition: box-shadow .15s, transform .15s; }
   .place:hover { background: var(--card); box-shadow: 0 4px 16px rgba(55, 53, 47, .08); transform: translateY(-1px); }
   .place .ic { color: var(--accent); display: flex; margin-bottom: 6px; }
@@ -165,7 +165,8 @@
     .iconpick input { font-size: 16px; height: 42px; }
   }
   .title { border: 0; background: none; color: var(--ink); font-size: 38px; font-weight: 700;
-    line-height: 1.2; padding: 6px 0 4px; outline: none; width: 100%; }
+    line-height: 1.2; padding: 6px 0 4px; outline: none; width: 100%; display: block; resize: none; overflow: hidden;
+    font-family: inherit; letter-spacing: inherit; overflow-wrap: anywhere; }
   .meta { color: var(--muted); font-size: 12px; padding-bottom: 18px; }
   .body { flex: 1; border: 0; background: none; color: var(--ink); font-size: 16px; line-height: 1.7;
     padding: 0; outline: none; resize: none; }
@@ -612,8 +613,13 @@
     .board { padding: 12px 12px 40px; }
     .board-head { flex-wrap: wrap; }
     .board-sub { display: none; }
-    .board-info { grid-template-columns: 1fr; }
-    .board-cols { grid-template-columns: 1fr; }
+    .board-info { grid-template-columns: minmax(0, 1fr); }
+    .board-cols { grid-template-columns: minmax(0, 1fr); }
+    .board-switch button { padding: 7px 12px; font-size: 13px; }
+    .prose.board-notes { font-size: 14.5px; }
+    .prose.board-notes h1 { font-size: 1.3em; } .prose.board-notes h2 { font-size: 1.15em; } .prose.board-notes h3 { font-size: 1.05em; }
+    .cp-x { padding: 9px; margin: -5px -5px -5px 0; }
+    .cp-icon { padding: 9px; }
   }
 
   /* Space highlights: a confident coloured underline over a clear wash of colour; the words stay in front */
@@ -667,9 +673,10 @@
     border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
   .bl-open { border: 0; background: none; color: var(--accent); font-size: 12px; font-weight: 550; padding: 2px 4px; }
   @media (max-width: 700px) {
-    .bl-pop { left: 10px; right: 10px; width: auto; top: max(60px, env(safe-area-inset-top)); }
+    .bl-pop { left: 10px; right: 10px; width: auto; top: calc(56px + env(safe-area-inset-top)); }
     .bl-input { font-size: 16px; height: 44px; }
   }
+  @media (hover: none) { .bl-hint { display: none; } }
 
   /* Dashboards */
   .dash { --dc: #d38b0b; width: 100%; max-width: 1120px; margin: 0 auto; padding: 22px 32px 80px; }
@@ -727,7 +734,7 @@
   .dash-two .dash-card { margin-bottom: 14px; }
   /* shopping */
   .shop-shelves { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; align-items: start; }
-  .shop-shelf { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 6px 6px 8px; }
+  .shop-shelf { min-width: 0; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 6px 6px 8px; }
   .shelf-h { display: flex; align-items: baseline; justify-content: space-between; padding: 8px 10px 6px; }
   .shelf-h .n { font-weight: 650; font-size: 14.5px; }
   .shelf-h .c { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -836,7 +843,7 @@
     .shop-buy { color: #4ade80; background: rgba(74, 222, 128, .12); }
   }
   @media (hover: none) { .shop-buy { display: inline-flex; } .person-card:hover { transform: none; box-shadow: none; } }
-  @media (max-width: 900px) { .dash-two { grid-template-columns: 1fr; } }
+  @media (max-width: 900px) { .dash-two { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 700px) {
     .dash { padding: 12px max(14px, env(safe-area-inset-right)) max(60px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
     .dash-head { flex-wrap: wrap; gap: 12px; }
@@ -844,18 +851,30 @@
     .dash-title { font-size: 24px; }
     .dash-actions { width: 100%; }
     .dash-actions .dash-btn.primary { flex: 1; justify-content: center; }
-    .dash-stats { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .dash-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .dash-stat:last-child:nth-child(odd) { grid-column: 1 / -1; }
     .dash-stat { padding: 12px 13px; border-radius: 13px; }
     .dash-stat .v { font-size: 21px; }
-    .shop-shelves { grid-template-columns: 1fr; }
-    .people-grid { grid-template-columns: 1fr; }
+    .shop-shelves { grid-template-columns: minmax(0, 1fr); }
+    .people-grid { grid-template-columns: minmax(0, 1fr); }
     .dt-row.head { display: none; }
-    .dt-row { grid-template-columns: 1fr; gap: 2px; }
+    .dt-row { grid-template-columns: minmax(0, 1fr); gap: 2px; }
     .dt-cell::before { content: attr(data-label) ': '; color: var(--muted); font-size: 12px; }
-    .tpl-grid { grid-template-columns: 1fr; }
-    .df-field, .df-field:has(input + select + input) { grid-template-columns: 1fr 1fr auto; }
-    .df-field input:nth-of-type(2) { grid-column: 1 / -1; }
+    .tpl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .tpl { padding: 13px; }
+    .df-field, .df-field:has(input + select + input) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 30px; }
+    .df-field input:nth-of-type(2) { grid-column: 1 / 3; }
     .dash-form input, .dash-form textarea, .dash-form select { font-size: 16px; }
+    /* Bigger tap targets for small pills and chips */
+    .dash-pill { padding: 7px 13px; font-size: 13px; }
+    .dash-seg button { padding: 8px 13px; }
+    .dash-chip.link { padding: 6px 11px; }
+    .shop-buy { height: 28px; padding: 0 10px; }
+    .dash-sheet .tx-t { white-space: normal; }
+    /* Sheets clear the home bar; Save stays in reach while the form scrolls */
+    .dash-sheet { padding-bottom: max(14px, env(safe-area-inset-bottom)); }
+    .dash-sheet:has(> .df-foot) { padding-bottom: 0; }
+    .dash-sheet > .df-foot { position: sticky; bottom: 0; z-index: 1; background: var(--bg); margin: 6px -16px 0; padding: 10px 16px max(12px, env(safe-area-inset-bottom)); }
   }
 
   /* Touch screens: no hover */
@@ -872,8 +891,12 @@
     padding: 5px max(8px, env(safe-area-inset-right)) max(5px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
     box-shadow: 0 -2px 12px rgba(40, 36, 30, .08); }
   .kbbar[hidden] { display: none; }
+  /* Phones edit with the bar above the keyboard; the floating selection bar would double it */
+  @media (max-width: 700px) { .fmtbar { display: none !important; } }
   .kbbar-scroll { flex: 1; min-width: 0; display: flex; align-items: center; gap: 2px; overflow-x: auto;
-    -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+    -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-right: 22px;
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 26px), transparent);
+    mask-image: linear-gradient(90deg, #000 calc(100% - 26px), transparent); }
   .kbbar-scroll::-webkit-scrollbar { display: none; }
   .kbbar button { flex: none; border: 0; background: none; color: var(--ink); height: 36px; min-width: 38px;
     padding: 0 8px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; }
@@ -923,7 +946,7 @@
     .home-search kbd { display: none; }
     .hrow { height: 46px; font-size: 16px; }
     .hrow .p { display: none; }
-    .places { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .places { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
     .pal-bd { padding: 0; background: var(--bg); animation: none; }
     .pal { width: 100%; height: 100%; max-height: none; border: 0; border-radius: 0; box-shadow: none; background: var(--bg);
       padding-top: env(safe-area-inset-top); animation: rise .18s ease-out; }
@@ -937,6 +960,7 @@
     .page { padding: 6px max(18px, env(safe-area-inset-right)) 45vh max(18px, env(safe-area-inset-left)); }
     .page-icon { margin-top: 8px; }
     .title { font-size: 28px; }
+    .fixbtn { min-height: 30px; padding-left: 10px; padding-right: 10px; }
     .prose { font-size: 16.5px; }
     .prose ul[data-type="taskList"] input { width: 18px; height: 18px; }
     .prose div[data-type="product-list"] { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
@@ -987,6 +1011,8 @@ document.addEventListener('keydown', e => {
   else if (k === 'n' && !e.shiftKey) { e.preventDefault(); newPage(); }
 });
 // Hooks for the Mac app's menus.
+// Long page titles wrap: refit the title box when the window turns or resizes.
+addEventListener('resize', () => { const t = document.getElementById('title'); if (t) { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; } });
 window.notesApp = { newPage: () => newPage(), newSection: () => newSection(), search: () => (pal ? closePalette() : openPalette()) };
 
 // Back and forward move between pages you opened (and the phone's back gesture works).
@@ -3691,8 +3717,11 @@ function renderEditor() {
   pageIcon.append(itemIcon(n, 34, 1.5));
   pageIcon.title = 'Change icon';
   pageIcon.onclick = () => iconPicker(n.id);
-  const title = el('input', 'title');
-  title.id = 'title'; title.value = n.name; title.placeholder = 'Untitled';
+  // A one-row textarea so long titles wrap instead of being cut off (phones).
+  const title = el('textarea', 'title');
+  title.id = 'title'; title.rows = 1; title.value = n.name; title.placeholder = 'Untitled';
+  title.spellcheck = false; title.setAttribute('enterkeyhint', 'next');
+  const fitTitle = () => { title.style.height = 'auto'; title.style.height = title.scrollHeight + 'px'; };
   const meta = el('div', 'meta');
   const page = el('div', 'page');
   // Look the note up by id on every edit: a sync can swap in fresh node objects.
@@ -3728,6 +3757,8 @@ function renderEditor() {
   meta.append(hist);
 
   title.oninput = () => {
+    if (/[\r\n]/.test(title.value)) title.value = title.value.replace(/[\r\n]+/g, ' ');
+    fitTitle();
     const m = node(); if (!m) return;
     m.name = title.value.trim() || 'Untitled'; m.updated = Date.now(); stamp(); saveSoon();
     const here = bar.querySelector('.crumb.here');
@@ -3755,6 +3786,7 @@ function renderEditor() {
     focusBody = () => body.focus();
   }
   title.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); focusBody(); } };
+  fitTitle(); requestAnimationFrame(fitTitle);
   renderComments();
   updatePriorityUi();
 }
