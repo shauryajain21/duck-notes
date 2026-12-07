@@ -10,6 +10,7 @@ const { pickIcons } = require('./iconpick');
 const versions = require('./versions');
 const dashboards = require('./dashboards');
 const pageIcons = require('./pageicons');
+const scratch = require('./scratch');
 const mcp = require('./mcp');
 
 const PORT = process.env.PORT || 3000;
@@ -136,6 +137,7 @@ app.put('/api/data', async (req, res, next) => {
 versions.routes(app, pool);
 dashboards.routes(app, pool);
 pageIcons.routes(app, pool, express);
+scratch.routes(app);
 
 app.use((err, req, res, next) => {
   console.error(err);

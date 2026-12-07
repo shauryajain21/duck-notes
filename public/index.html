@@ -582,6 +582,23 @@
   .cp-empty { color: var(--muted); font-size: 13px; padding: 20px 6px; line-height: 1.5; }
   .cp-draft, .cp-thread { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; }
   .cp-thread.focus { box-shadow: 0 0 0 2px rgba(138, 106, 79, .35); }
+  .scratch-box { margin: 10px 0 16px; padding: 10px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); box-shadow: 0 2px 10px rgba(55, 53, 47, .05); }
+  .scratch-row { display: flex; align-items: center; gap: 8px; }
+  .scratch-input { flex: 1; min-width: 0; height: 38px; border: 0; background: none; font: inherit; font-size: 16px; color: var(--ink); outline: none; padding: 0 4px; }
+  .scratch-go { flex: none; width: 32px; height: 32px; border-radius: 50%; border: 0; display: flex; align-items: center; justify-content: center; background: var(--ink); color: var(--bg); cursor: pointer; }
+  .scratch-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .scratch-chip { height: 26px; padding: 0 10px; border-radius: 13px; border: 1px solid var(--line); background: var(--bg); color: var(--muted); font-size: 12.5px; cursor: pointer; }
+  .scratch-chip.on { background: var(--sel); color: var(--accent); border-color: transparent; font-weight: 600; }
+  .scratch-status { display: block; min-height: 16px; margin-top: 6px; font-size: 12px; color: var(--muted); }
+  .focus-pill { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px; margin: 0 2px; border-radius: 14px; border: 0;
+    background: color-mix(in srgb, var(--accent) 14%, var(--card)); color: var(--accent); font-weight: 650; font-size: 12.5px; font-variant-numeric: tabular-nums; cursor: pointer; }
+  .focus-pill.locked { background: rgba(194, 65, 12, .12); color: #c2410c; }
+  .focus-ask { text-align: center; padding: 22px 20px 18px; }
+  .focus-ask-ic { font-size: 30px; margin-bottom: 6px; }
+  .focus-ask-sub { color: var(--muted); font-size: 13.5px; margin: 4px 0 16px; line-height: 1.45; }
+  .focus-ask-btns { display: flex; flex-direction: column; gap: 8px; }
+  .focus-ask-btns button { height: 40px; border-radius: 10px; font-size: 14px; font-weight: 600; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+  .focus-ask-btns button.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
   /* Thread as a chat */
   .cp-thread.chat { padding: 10px 10px 8px; border-radius: 14px; }
   .cp-thead { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
@@ -1144,6 +1161,7 @@ function itemIcon(n, size, stroke) {
 document.addEventListener('keydown', e => {
   const mod = e.metaKey || e.ctrlKey, k = e.key.toLowerCase();
   if (e.ctrlKey && !e.metaKey && e.key === 'Tab') { e.preventDefault(); pageSwitcher(e.shiftKey ? -1 : 1); return; }
+  if ((e.metaKey || e.ctrlKey) && e.altKey && (e.code === 'KeyJ' || e.key.toLowerCase() === 'j')) { e.preventDefault(); openScratchpad(); return; }
   if (!mod || e.altKey) return;
   if (k === 'k' && !e.shiftKey) { e.preventDefault(); pal ? closePalette() : openPalette(); }
   else if (k === 'n' && !e.shiftKey) { e.preventDefault(); newPage(); }
@@ -1193,6 +1211,12 @@ window.notesApp = { newPage: () => newPage(), newSection: () => newSection(), se
 
 // Back and forward move between pages you opened (and the phone's back gesture works).
 window.addEventListener('popstate', e => {
+  if (focusState && current === focusState.page && !(e.state && e.state.note === focusState.page)) {
+    history.pushState({ note: current }, '');
+    const st = e.state;
+    focusAllows(() => { focusState && focusState.lockUntil > Date.now() ? null : history.back(); });
+    return;
+  }
   closePalette();
   const id = e.state && e.state.note;
   current = id && db.nodes[id] ? id : null;
@@ -1782,6 +1806,7 @@ function exportBackup() {
 // ---------- navigation ----------
 function open(id, focus) {
   if (!db.nodes[id]) return;
+  if (id !== current && !focusAllows(() => open(id, focus))) return;
   closePalette();
   if (current !== id) {
     history.pushState({ note: id }, '');
@@ -1795,6 +1820,7 @@ function open(id, focus) {
   else if (focus) { const t = $('#title'); if (t) { t.focus(); t.select(); } }
 }
 function goHome() {
+  if (!focusAllows(goHome)) return;
   closePalette();
   if (current !== null || calView) history.pushState({ note: null }, '');
   current = null; calView = false; board = null; dashId = null; rememberOpen(); renderEditor();
@@ -1859,6 +1885,16 @@ function renderBar() {
     if (openCount) cm.append(el('span', 'barcount', String(openCount)));
     bar.append(aa, cm);
   }
+  if (focusState) {
+    const left = Math.max(focusState.until, focusState.lockUntil || 0) - Date.now();
+    const fp = el('button', 'focus-pill' + (focusState.lockUntil > Date.now() ? ' locked' : '')); fp.type = 'button';
+    fp.title = focusState.page === current ? 'Focus timer' : `Focus timer for “${(db.nodes[focusState.page] || {}).name}” · click to go back`;
+    fp.append(ui(focusState.lockUntil > Date.now() ? 'lock' : 'timer', 14), el('span', 't', mmss(left)));
+    fp.onclick = () => (focusState.page === current ? focusMenu(fp) : open(focusState.page));
+    bar.append(fp);
+  } else if (n) {
+    bar.append(barButton('', 'timer', 'Focus: 25-minute timer, or lock this page', () => focusMenu()));
+  }
   const cal = barButton('desk-only' + (calView && !n ? ' on' : ''), 'calendar', 'Calendar', () => (calView && !n ? goHome() : openCalendar()));
   const bug = barButton('', 'bug', 'Log a bug or feature', () => openBacklog('bug', bug));
   const dash = barButton('desk-only' + (dashId && !n ? ' on' : ''), 'dash', 'Dashboards', () => openPalette(dashboardsView()));
@@ -1869,7 +1905,7 @@ function moreMenu() {
   items.push(['Dashboards', () => openPalette(dashboardsView())], ['Log a bug or feature', () => openBacklog('bug')]);
   if (n) items.push(['Prioritize with medals', () => setPriorityMode(true)], ['Copy link to this page', () => copyLink('page', n.id)], ['Comments & tasks', toggleComments], ['Set dates…', () => datePicker(n.id)], ['Version history', openHistory], ['Move page to…', () => openPalette(movePicker(n.id))],
     ['New subpage', () => addSubpage(n.id)]);
-  items.push(['Calendar', () => openCalendar()], ["Claude's tasks", () => openBoard('claude')], ["Instinct's tasks", () => openBoard('instinct')], ['Review unused pages', openCleanup], ['New section', newSection], ['Deleted pages', openDeleted], ['Refresh notes', async () => { await refresh(); toast('Up to date.'); }], ['Export a backup', exportBackup],
+  items.push(['Scratchpad', openScratchpad], ['Calendar', () => openCalendar()], ["Claude's tasks", () => openBoard('claude')], ["Instinct's tasks", () => openBoard('instinct')], ['Review unused pages', openCleanup], ['New section', newSection], ['Deleted pages', openDeleted], ['Refresh notes', async () => { await refresh(); toast('Up to date.'); }], ['Export a backup', exportBackup],
     ['Import a backup', () => $('#file').click()]);
   if (isIOS && !isStandalone) items.push(['Install on iPhone…', showInstallGuide]);
   items.push(['Sign out', signOutApp]);
@@ -2378,9 +2414,12 @@ function commands() {
       tb('Table: delete row', 'row remove', 'deleteRow'); tb('Table: delete column', 'column remove', 'deleteColumn');
       tb('Table: delete table', 'remove whole', 'deleteTable');
     }
+    cmd(focusState ? 'Focus timer…' : 'Start a 25-minute focus', 'timer', 'pomodoro focus timer concentrate deep work', { page: true, run: () => (focusState ? focusMenu() : startFocus(25)) });
+    if (!focusState) cmd('Lock this page for 25 minutes', 'lock', 'lock focus block stay distraction', { page: true, run: () => startFocus(25, true) });
     cmd('Delete this page', 'trash', 'trash erase', { page: true, run: () => remove(n.id) });
     cmd('Go home', 'home', 'start recent dashboard', { run: goHome });
   }
+  cmd('Scratchpad', 'pencil', 'scratchpad jot quick capture inbox thoughts tasks todo brain dump', { quick: true, hint: '⌥⌘J', run: openScratchpad });
   cmd('Calendar', 'calendar', 'schedule dates month agenda plan week upcoming', { quick: true, run: () => openCalendar() });
   AGENTS.forEach(([w, label]) => cmd(`${label}'s tasks`, 'tasks', `${w} agent dashboard board assigned todo status`, { quick: true, run: () => openBoard(w) }));
   if (n) cmd('Copy link to this page', 'link', 'share url copy paste claude', { page: true, run: () => copyLink('page', n.id) });
@@ -2573,6 +2612,7 @@ function setDates(id, r) {
   if (id === current) refreshDateChip();
 }
 function openCalendar(month) {
+  if (!focusAllows(() => openCalendar(month))) return;
   closePalette();
   if (current !== null || !calView) history.pushState({ note: null, cal: true }, '');
   current = null; calView = true; board = null; dashId = null; rememberOpen();
@@ -2766,6 +2806,177 @@ function scheduleView(r) {
 }
 
 // Date button on a page: shows its days, opens a small picker.
+// ---------- focus timer and page lock ----------
+// Focus: a 25-minute timer on one page. Leaving the page (or the app) asks whether it was needed.
+// Lock: you can't leave the page until the time is up (unless you unlock early on purpose).
+const FOCUS_KEY = 'notes-focus';
+let focusState = null, focusTick = null;
+try { focusState = JSON.parse(localStorage.getItem(FOCUS_KEY) || 'null'); } catch (e) {}
+if (focusState && Math.max(focusState.until || 0, focusState.lockUntil || 0) < Date.now()) focusState = null;
+const saveFocus = () => { try { focusState ? localStorage.setItem(FOCUS_KEY, JSON.stringify(focusState)) : localStorage.removeItem(FOCUS_KEY); } catch (e) {} };
+const mmss = ms => { const t = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+function startFocus(minutes = 25, lock = false) {
+  if (!current) { toast('Open the page you want to focus on first.'); return; }
+  const now = Date.now();
+  focusState = { page: current, until: now + minutes * 60000, minutes, distractions: 0, needed: 0, started: now, lockUntil: lock ? now + minutes * 60000 : 0 };
+  saveFocus(); runFocusTick(); renderBar();
+  toast(lock ? `Page locked for ${minutes} minutes. Stay with it.` : `Focus on for ${minutes} minutes.`);
+}
+function endFocus(done) {
+  if (!focusState) return;
+  const f = focusState; focusState = null; saveFocus(); clearInterval(focusTick); focusTick = null; document.title = 'Duck Notes'; renderBar();
+  if (done) {
+    const mins = Math.round((Date.now() - f.started) / 60000);
+    toast(`Focus done: ${mins} min${f.distractions ? ` · ${plural(f.distractions, 'distraction')} skipped` : ''}${f.needed ? ` · left ${f.needed}× when needed` : ''}.`);
+    try { new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=').play().catch(() => {}); } catch (e) {}
+  }
+}
+function runFocusTick() {
+  clearInterval(focusTick);
+  if (!focusState) return;
+  focusTick = setInterval(() => {
+    if (!focusState) return clearInterval(focusTick);
+    const left = Math.max(focusState.until, focusState.lockUntil || 0) - Date.now();
+    if (left <= 0) return endFocus(true);
+    const pill = document.querySelector('.focus-pill .t');
+    if (pill) pill.textContent = mmss(left);
+    document.title = `${mmss(left)} · ${(db.nodes[focusState.page] || {}).name || 'Focus'}`;
+  }, 1000);
+}
+if (focusState) setTimeout(runFocusTick, 0);
+// Returns true if navigation may go ahead now; otherwise asks first (and calls go() if you choose to leave).
+function focusAllows(go) {
+  if (!focusState || current !== focusState.page) return true;
+  const locked = focusState.lockUntil > Date.now();
+  const bd = el('div', 'backdrop'), box = el('div', 'sheet focus-ask');
+  const close = () => bd.remove();
+  bd.onclick = e => { if (e.target === bd) close(); };
+  const left = Math.max(focusState.until, focusState.lockUntil || 0) - Date.now();
+  box.append(el('div', 'focus-ask-ic', locked ? '🔒' : '⏳'),
+    el('div', 'sheet-title', locked ? `This page is locked for ${mmss(focusState.lockUntil - Date.now())}` : 'Leave your focus page?'),
+    el('div', 'focus-ask-sub', locked ? 'You locked it so you could stay with it. It unlocks by itself when the time is up.' : `${mmss(left)} left. Is this needed, or a distraction?`));
+  const btns = el('div', 'focus-ask-btns');
+  const b = (label, cls, fn) => { const x = el('button', cls, label); x.type = 'button'; x.onclick = () => { close(); fn(); }; btns.append(x); return x; };
+  if (locked) {
+    b('Stay here', 'primary', () => { focusState.distractions++; saveFocus(); });
+    let armed = false;
+    const early = b('Unlock early', 'quiet', () => {});
+    early.onclick = () => { if (!armed) { armed = true; early.textContent = 'Tap again to unlock'; return; } close(); focusState.lockUntil = 0; saveFocus(); renderBar(); toast('Unlocked. The focus timer keeps running.'); };
+  } else {
+    b('Distraction, stay', 'primary', () => { focusState.distractions++; saveFocus(); toast('Good call. Back to it.'); });
+    b('Needed, go', 'quiet', () => { focusState.needed++; const f = focusState; focusState = null; go(); focusState = f; saveFocus(); renderBar(); });
+  }
+  box.append(btns);
+  bd.append(box); document.body.append(bd);
+  btns.querySelector('button').focus();
+  return false;
+}
+// Coming back to the app during focus: ask how that went.
+let hiddenAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (!focusState) return;
+  if (document.hidden) { hiddenAt = Date.now(); return; }
+  const away = Date.now() - hiddenAt;
+  if (hiddenAt && away > 20000 && current === focusState.page) {
+    hiddenAt = 0;
+    toast(`You were away ${mmss(away)}. Needed, or a distraction?`, 'Distraction', () => { focusState && (focusState.distractions++, saveFocus()); });
+  }
+});
+function focusMenu(anchor) {
+  if (focusState) {
+    const left = Math.max(focusState.until, focusState.lockUntil || 0) - Date.now();
+    sheet(`Focus · ${mmss(left)} left`, [
+      ...(focusState.lockUntil > Date.now() ? [] : [['Lock this page until the timer ends', () => { focusState.lockUntil = focusState.until; saveFocus(); renderBar(); toast('Locked until the timer ends.'); }]]),
+      ['Add 5 minutes', () => { focusState.until += 300000; if (focusState.lockUntil) focusState.lockUntil += 300000; saveFocus(); }],
+      ['Stop focus', () => { if (focusState.lockUntil > Date.now()) { toast('The page is locked. Try leaving it to unlock early.'); return; } endFocus(false); toast('Focus stopped.'); }, true],
+    ]);
+    return;
+  }
+  sheet('Focus on this page', [
+    ['Focus for 25 minutes', () => startFocus(25)],
+    ['Focus for 50 minutes', () => startFocus(50)],
+    ['Lock this page for 15 minutes', () => startFocus(15, true)],
+    ['Lock this page for 25 minutes', () => startFocus(25, true)],
+    ['Lock this page for 45 minutes', () => startFocus(45, true)],
+    ['Lock this page for 60 minutes', () => startFocus(60, true)],
+  ]);
+}
+
+// ---------- scratchpad ----------
+// A page for whatever comes to mind. Jot a task or thought in the box; Claude files it under the right
+// section (## Work, ## Ideas…), as a to-do with its deadline or "someday", or as a thought. Everything else
+// on the page works as usual: tick to-dos, @Claude a line, Assign, edit freely.
+function scratchPage() { return notes().find(n => n.scratch) || null; }
+function openScratchpad() {
+  let n = scratchPage();
+  if (!n) {
+    const parent = (Object.values(db.nodes).find(x => x.type === 'section' && /projects/i.test(x.name)) || {}).id || null;
+    const id = add('note', parent, 'Scratchpad', { scratch: true });
+    n = db.nodes[id];
+    if (!n) return;
+    n.body = 'Jot anything in the box above. Claude sorts it into sections; tick to-dos when done, or type @Claude on a line to hand it over.';
+    n.icon = 'NotebookPen'; n.iconManual = true; n.iconFor = n.name;
+    freshPages.delete(id); save(); renderEditor();
+    return;
+  }
+  open(n.id);
+}
+const dueLabel = d => {
+  if (!d || d === 'someday') return 'someday';
+  const t = today(), diff = dayDiff(t, d);
+  if (diff === 0) return 'today'; if (diff === 1) return 'tomorrow'; if (diff < 0) return `overdue (${shortDate(parseDay(d))})`;
+  if (diff < 7) return parseDay(d).toLocaleDateString(undefined, { weekday: 'long' });
+  return shortDate(parseDay(d));
+};
+function scratchCapture(n) {
+  const box = el('div', 'scratch-box');
+  const row = el('div', 'scratch-row');
+  const input = el('input', 'scratch-input');
+  input.placeholder = 'Jot a task or a thought, then press Enter…';
+  input.setAttribute('aria-label', 'Add to scratchpad');
+  let due = '';
+  const chips = el('div', 'scratch-chips');
+  const DUE = [['', 'No date'], [today(), 'Today'], [addDays(today(), 1), 'Tomorrow'], [addDays(today(), 7), 'Next week'], ['someday', 'Someday']];
+  const drawChips = () => {
+    chips.replaceChildren(...DUE.map(([v, label]) => {
+      const b = el('button', 'scratch-chip' + (due === v ? ' on' : ''), label); b.type = 'button';
+      b.onclick = () => { due = v; drawChips(); input.focus(); };
+      return b;
+    }));
+  };
+  drawChips();
+  const status = el('span', 'scratch-status');
+  const submit = async () => {
+    const text = input.value.trim();
+    if (!text) return;
+    input.value = ''; status.textContent = 'Sorting…';
+    const m = db.nodes[n.id]; if (!m) return;
+    const sections = [...String(m.body || '').matchAll(/^##\s+(.+)$/gm)].map(x => x[1].trim());
+    let item = { kind: 'task', section: 'Inbox', due: due || 'someday', text };
+    try {
+      const r = await fetch('/api/scratch/sort', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items: [{ text, due: due || undefined }], sections, today: today() }) });
+      const j = await r.json();
+      if (j.items && j.items[0]) item = j.items[0];
+    } catch (e) {}
+    const cur = db.nodes[n.id]; if (!cur) return;
+    const line = item.kind === 'thought' ? `- 💭 ${item.text}` : `- [ ] ${item.text}${item.due ? ` · ${item.due === 'someday' ? 'someday' : '📅 ' + item.due}` : ''}`;
+    cur.body = addUnder(cur.body, item.section, line);
+    cur.updated = Date.now();
+    save();
+    if (current === n.id && ed) { const keep = document.activeElement === input; ed.commands.setContent(cur.body); if (keep) input.focus(); }
+    status.textContent = `Added to ${item.section}${item.kind === 'task' ? ` · ${dueLabel(item.due)}` : ' · thought'}`;
+    setTimeout(() => { if (status.textContent.startsWith('Added')) status.textContent = ''; }, 4000);
+    due = ''; drawChips();
+  };
+  input.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); submit(); } };
+  const go = el('button', 'scratch-go'); go.type = 'button'; go.title = 'Add'; go.setAttribute('aria-label', 'Add'); go.append(ui('send', 15));
+  go.onclick = submit;
+  row.append(input, go);
+  box.append(row, chips, status);
+  return box;
+}
+
 // ---------- tags ----------
 // node.tags = ['work', 'linkedin']: short lowercase words. Shown under the title; #tag in ⌘K finds them.
 const cleanTag = t => String(t || '').toLowerCase().replace(/^#+/, '').trim().replace(/\s+/g, '-').replace(/[^\p{L}\p{N}_-]/gu, '').slice(0, 24);
@@ -3328,6 +3539,7 @@ function toggleComments() {
 // ---------- agent dashboards ----------
 let board = null;  // 'claude' | 'instinct' when a dashboard is showing
 function openBoard(who) {
+  if (!focusAllows(() => openBoard(who))) return;
   closePalette();
   if (current !== null || board !== who) history.pushState({ note: null, board: who }, '');
   current = null; calView = false; board = who; dashId = null; rememberOpen();
@@ -3598,6 +3810,7 @@ function dashSummary(d) {
 }
 
 function openDash(id) {
+  if (!focusAllows(() => openDash(id))) return;
   closePalette();
   if (current !== null || dashId !== id) history.pushState({ note: null, dash: id }, '');
   current = null; calView = false; board = null; dashId = id; rememberOpen();
@@ -4284,7 +4497,9 @@ function renderEditor() {
   let focusBody;
   if (window.NotesEditor) {
     const prose = el('div', 'prose');
-    page.append(pageIcon, title, meta, prose);
+    page.append(pageIcon, title, meta);
+    if (n.scratch) page.append(scratchCapture(n));
+    page.append(prose);
     editor.append(page);
     ed = NotesEditor.create(prose, n.body || '', setBody);
     focusBody = () => ed.commands.focus('start');
