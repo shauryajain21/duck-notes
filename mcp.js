@@ -82,6 +82,7 @@ function pathOf(nodes, n) {
 // Product-card blocks are HTML in storage; show them to Claude as a plain list.
 function readable(body, nodes = {}) {
   return stripComments(body)
+    .replace(/<span data-mention="([a-z]+)"(?: data-task="[^"]*")?><\/span>/g, (_, a) => '@' + (AGENT_NAMES[a] || a))
     .replace(/<div data-type="subpage" data-id="([^"]*)"><\/div>/g, (_, id) =>
       nodes[id] ? `[Subpage: ${nodes[id].name} (id ${id})]` : '[Subpage: deleted]')
     .replace(/^::: agent (\S+)(?: (\S+))?\s*$/gm, (_, a, at) => `[Added by ${AGENT_NAMES[a] || a}${at ? ' on ' + at.slice(0, 10) : ''}]`)
@@ -292,7 +293,8 @@ function buildServer(pool, whoIsConnected) {
       + 'The user comments on text and assigns tasks to agents (Claude, Instinct). Use list_tasks to see your tasks, '
       + 'update_task to change status, post updates and keep working notes (set the status to In progress when you start and Done when finished), '
       + 'and set_my_status for the one-line status on your dashboard. Use list_comments, reply_to_comment and resolve_comment for comments, '
-      + 'add_comment to leave one, and assign_task to hand work to another agent. Keep comments and updates short.\n'
+      + 'add_comment to leave one, and assign_task to hand work to another agent. Keep comments and updates short. '
+      + 'When working on a task, write the result in the page right under the line it is on (edit_note), not on a new page, unless the result is long; then make a subpage and leave a one-line summary under the line.\n'
       + 'When the user pastes a link to their notes (…#thread=… or …#page=…), call open_link with it first.\n'
       + 'Dashboards are live boards (Shopping, Money, People, and custom ones) made of items with typed fields. Use list_dashboards to see them '
       + 'and which are due a refresh, read_dashboard for items, add_dashboard_items to add or sync many at once (give each an external_id '

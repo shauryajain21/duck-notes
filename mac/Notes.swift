@@ -330,6 +330,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     @objc func newSection(_ sender: Any?) { run("window.notesApp && notesApp.newSection()") }
     @objc func findNotes(_ sender: Any?) { run("window.notesApp && notesApp.search()") }
     @objc func reload(_ sender: Any?) { webView.load(appRequest()) }
+    @objc func goBack(_ sender: Any?) { run("history.back()") }
+    @objc func goForward(_ sender: Any?) { run("history.forward()") }
+    @objc func switchPage(_ sender: Any?) { run("window.notesApp && notesApp.switchPage && notesApp.switchPage(1)") }
+    @objc func copyPageLink(_ sender: Any?) { run("window.notesApp && notesApp.copyLink && notesApp.copyLink()") }
     @objc func zoomIn(_ sender: Any?) { webView.pageZoom = min(webView.pageZoom + 0.1, 2.0) }
     @objc func zoomOut(_ sender: Any?) { webView.pageZoom = max(webView.pageZoom - 0.1, 0.6) }
     @objc func actualSize(_ sender: Any?) { webView.pageZoom = 1.0 }
@@ -381,9 +385,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
             item("Select All", #selector(NSText.selectAll(_:)), "a"),
             .separator(),
             item("Search Notes", #selector(findNotes(_:)), "k", target: self),
+            item("Copy Link to Page", #selector(copyPageLink(_:)), "c", [.command, .control], target: self),
         ]))
         main.addItem(menu("View", [
-            item("Reload", #selector(reload(_:)), "r", target: self),
+            item("Back", #selector(goBack(_:)), "[", target: self),
+            item("Forward", #selector(goForward(_:)), "]", target: self),
+            item("Switch to Recent Page", #selector(switchPage(_:)), "\t", [.control], target: self),
+            .separator(),
+            // ⌘R is red text in the editor, so reloading is ⇧⌘R.
+            item("Reload", #selector(reload(_:)), "r", [.command, .shift], target: self),
             .separator(),
             item("Actual Size", #selector(actualSize(_:)), "0", target: self),
             item("Zoom In", #selector(zoomIn(_:)), "+", target: self),

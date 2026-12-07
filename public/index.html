@@ -319,6 +319,28 @@
   .tag-hint { color: var(--muted); font-size: 12.5px; padding: 2px 2px; }
   .fixbtn.busy svg { animation: spinwand 1s linear infinite; }
   @keyframes spinwand { to { transform: rotate(360deg); } }
+  .cp-text .md-p + .md-p, .cp-text .md-list + .md-p, .cp-text .md-p + .md-list { margin-top: 4px; }
+  .cp-text .md-h { font-weight: 650; margin-top: 4px; }
+  .prose .mention { display: inline-flex; align-items: center; gap: 3px; padding: 0 6px 0 4px; margin: 0 1px; border-radius: 6px; vertical-align: baseline;
+    background: rgba(217, 119, 87, .1); color: #b5593a; font-size: .92em; font-weight: 550; line-height: 1.5; cursor: default; user-select: none; }
+  .prose .mention svg { width: 13px; height: 13px; }
+  .prose .mention[data-agent="instinct"] { background: rgba(79, 154, 94, .12); color: #3d7a49; }
+  .prose .mention[data-agent="grok"] { background: rgba(60, 60, 60, .1); color: var(--ink); }
+  .prose .mention.sent { cursor: pointer; }
+  .prose .mention.ProseMirror-selectednode { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .bm-emoji { font-size: 17px; justify-content: center; }
+  .cp-text .md-list { margin: 3px 0; padding-left: 18px; }
+  .cp-text .md-list li { margin: 1px 0; }
+  .cp-text code { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--panel); padding: 0 4px; border-radius: 4px; }
+  .cp-text a { color: var(--accent); }
+  .switcher { position: fixed; z-index: 80; left: 50%; top: 22%; transform: translateX(-50%); width: min(420px, calc(100vw - 32px));
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 18px 50px rgba(40, 36, 30, .2); padding: 8px; }
+  .switcher-h { font-size: 11.5px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; padding: 4px 8px 6px; }
+  .switcher-row { display: flex; align-items: center; gap: 9px; width: 100%; border: 0; background: none; padding: 7px 8px; border-radius: 8px;
+    font-size: 14px; text-align: left; cursor: pointer; color: var(--ink); }
+  .switcher-row.on { background: var(--sel); }
+  .switcher-row > span:nth-child(2) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .switcher-path { color: var(--muted); font-size: 12px; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .toast { position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translateX(-50%);
     z-index: 60; display: flex; align-items: center; gap: 12px; max-width: calc(100vw - 32px);
     background: #37352f; color: #f4f2ee; padding: 10px 14px; border-radius: 10px; font-size: 14px;
@@ -1074,14 +1096,53 @@ function itemIcon(n, size, stroke) {
 // Keyboard: ⌘K searches and jumps anywhere, ⌘N asks where a new page should go.
 document.addEventListener('keydown', e => {
   const mod = e.metaKey || e.ctrlKey, k = e.key.toLowerCase();
+  if (e.ctrlKey && !e.metaKey && e.key === 'Tab') { e.preventDefault(); pageSwitcher(e.shiftKey ? -1 : 1); return; }
   if (!mod || e.altKey) return;
   if (k === 'k' && !e.shiftKey) { e.preventDefault(); pal ? closePalette() : openPalette(); }
   else if (k === 'n' && !e.shiftKey) { e.preventDefault(); newPage(); }
+  // ⌘[ / ⌘] : back and forward between pages
+  else if ((e.key === '[' || e.key === ']') && !e.shiftKey) { e.preventDefault(); e.key === '[' ? history.back() : history.forward(); }
+  // ⌃⌘C : copy the link to this page
+  else if (k === 'c' && e.ctrlKey && e.metaKey && current) { e.preventDefault(); copyLink('page', current); }
+  // ⌘R : red text while editing a page; otherwise reload as usual
+  else if (k === 'r' && !e.shiftKey && !e.ctrlKey && e.metaKey) {
+    if (ed && ed.isFocused) { e.preventDefault(); ed.chain().focus().toggleRed().run(); }
+  }
 });
+
+// ⌃Tab: switch between recently opened pages (hold ⌃, tap Tab to move, let go to open).
+const recentOpen = [];
+function trackRecent(id) { const i = recentOpen.indexOf(id); if (i >= 0) recentOpen.splice(i, 1); recentOpen.unshift(id); recentOpen.length = Math.min(recentOpen.length, 12); }
+let switcher = null;
+function pageSwitcher(step) {
+  const ids = recentOpen.filter(id => db.nodes[id]);
+  if (ids.length < 2) { toast('Open another page first, then ⌃Tab switches between them.'); return; }
+  if (!switcher) {
+    const box = el('div', 'switcher'), list = el('div', 'switcher-list');
+    box.append(el('div', 'switcher-h', 'Recent pages'), list);
+    document.body.append(box);
+    switcher = { box, list, ids, i: 0 };
+    const done = ev => {
+      if (ev.key !== 'Control') return;
+      document.removeEventListener('keyup', done, true);
+      const sw = switcher; switcher = null; sw.box.remove();
+      const id = sw.ids[sw.i]; if (id && id !== current) open(id);
+    };
+    document.addEventListener('keyup', done, true);
+  }
+  switcher.i = (switcher.i + step + switcher.ids.length) % switcher.ids.length;
+  switcher.list.replaceChildren(...switcher.ids.map((id, i) => {
+    const n = db.nodes[id], row = el('button', 'switcher-row' + (i === switcher.i ? ' on' : ''));
+    row.type = 'button'; row.append(itemIcon(n, 16), el('span', null, n.name || 'Untitled'), el('span', 'switcher-path', pathOf(n)));
+    row.onclick = () => { const sw = switcher; switcher = null; sw.box.remove(); open(id); };
+    return row;
+  }));
+}
 // Hooks for the Mac app's menus.
 // Long page titles wrap: refit the title box when the window turns or resizes.
 addEventListener('resize', () => { const t = document.getElementById('title'); if (t) { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; } });
-window.notesApp = { newPage: () => newPage(), newSection: () => newSection(), search: () => (pal ? closePalette() : openPalette()) };
+window.notesApp = { newPage: () => newPage(), newSection: () => newSection(), search: () => (pal ? closePalette() : openPalette()),
+  switchPage: step => pageSwitcher(step || 1), copyLink: () => { if (current) copyLink('page', current); } };
 
 // Back and forward move between pages you opened (and the phone's back gesture works).
 window.addEventListener('popstate', e => {
@@ -1094,6 +1155,38 @@ window.addEventListener('popstate', e => {
   rememberOpen(); renderEditor();
 });
 editor.addEventListener('scroll', () => bar.classList.toggle('scrolled', editor.scrollTop > 4), { passive: true });
+
+// Small, safe Markdown for comments, updates and task notes: **bold**, *italic*, `code`, [links](url), - bullets, # headings.
+function miniMd(text, cls) {
+  const box = el('div', cls);
+  const inline = (line, into) => {
+    const re = /(\*\*([^*]+)\*\*|\*([^*\s][^*]*)\*|`([^`]+)`|\[([^\]]+)\]\((https?:\/\/[^)\s]+|\/[^)\s]*|#[^)\s]*)\)|https?:\/\/[^\s)]+)/g;
+    let last = 0, m;
+    while ((m = re.exec(line))) {
+      if (m.index > last) into.append(document.createTextNode(line.slice(last, m.index)));
+      if (m[2]) into.append(el('strong', null, m[2]));
+      else if (m[3]) into.append(el('em', null, m[3]));
+      else if (m[4]) into.append(el('code', null, m[4]));
+      else { const a = el('a', null, m[5] || m[0]); a.href = m[6] || m[0]; if (/^https?:/.test(a.href) && !a.href.startsWith(location.origin)) { a.target = '_blank'; a.rel = 'noopener'; } into.append(a); }
+      last = re.lastIndex;
+    }
+    if (last < line.length) into.append(document.createTextNode(line.slice(last)));
+  };
+  let list = null;
+  String(text || '').split('\n').forEach(raw => {
+    const line = raw.replace(/\s+$/, '');
+    const bullet = line.match(/^\s*(?:[-*+]|\d+\.)\s+(?:\[[ x]\]\s+)?(.*)$/);
+    if (bullet) { if (!list) { list = el('ul', 'md-list'); box.append(list); } const li = el('li'); inline(bullet[1], li); list.append(li); return; }
+    list = null;
+    if (!line.trim()) return;
+    const h = line.match(/^#{1,6}\s+(.*)$/);
+    const p = el('div', h ? 'md-h' : 'md-p');
+    inline(h ? h[1] : line, p);
+    box.append(p);
+  });
+  return box;
+}
+const plainMd = t => String(t || '').replace(/\*\*|__|`/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/^\s*(#{1,6}|[-*+]|\d+\.)\s+/gm, '').replace(/\s*\n\s*/g, ' · ');
 
 // Short message at the bottom of the screen, with an optional action (e.g. Undo).
 let toastTimer = null;
@@ -2784,6 +2877,7 @@ const WEEK = 7 * 86400000;
 const KEEP_FOR = 30 * 86400000;      // "Keep" stops asking about a page for 30 days
 const REMIND_KEY = 'notes-cleanup-reminded';
 function markOpened(n) {
+  trackRecent(n.id);
   if (n.opened && Date.now() - n.opened < 3600000) return;  // at most once an hour, to keep saves rare
   n.opened = Date.now();
   save();
@@ -2962,7 +3056,18 @@ function openThread(id) {
   const card = cpanel && cpanel.querySelector(`[data-thread="${CSS.escape(id)}"]`);
   if (card) card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
-if (window.NotesEditor) Object.assign(NotesEditor.comments.hooks, { start: startComment, open: openThread });
+// "@Claude find the latest numbers" + Enter: the line becomes a task for that agent (no dialog).
+function mentionTask(editor, { from, to, quote, agent }) {
+  const n = db.nodes[current];
+  if (!n || !ed) return null;
+  const c = { id: 'c' + uid().slice(0, 10), quote: quote.slice(0, 500), by: 'you', text: quote.slice(0, 2000), at: Date.now(), replies: [], assignee: agent, status: 'todo' };
+  n.comments = [...(n.comments || []), c];
+  NotesEditor.comments.add(ed, c.id, from, to, agent);
+  save(); renderBar(); if (commentsOpen) renderComments();
+  toast(`Sent to ${whoName(agent)}.`, 'Open', () => openThread(c.id));
+  return c.id;
+}
+if (window.NotesEditor) Object.assign(NotesEditor.comments.hooks, { start: startComment, open: openThread, mention: mentionTask });
 
 function submitDraft(text) {
   const n = db.nodes[current], d = commentDraft;
@@ -3093,9 +3198,9 @@ function threadCard(c) {
     const h = el('div', 'cp-by');
     h.append(whoMark(m.by, 15), el('span', 'n', whoName(m.by)), el('span', 't', shortTime(m.at)));
     w.append(h);
-    if (first) { if (m.text) w.append(el('div', 'cp-text', m.text)); else if (isTask(c)) w.append(el('div', 'cp-text muted', 'Assigned this text')); return w; }
+    if (first) { if (m.text) w.append(miniMd(m.text, 'cp-text')); else if (isTask(c)) w.append(el('div', 'cp-text muted', 'Assigned this text')); return w; }
     if (m.status && !m.text) w.append(el('div', 'cp-status-change', `Moved to ${statusName(m.status)}`));
-    else if (m.text) { w.append(el('div', 'cp-text', m.text)); if (m.status) w.append(el('div', 'cp-status-change', `Moved to ${statusName(m.status)}`)); }
+    else if (m.text) { w.append(miniMd(m.text, 'cp-text')); if (m.status) w.append(el('div', 'cp-status-change', `Moved to ${statusName(m.status)}`)); }
     else if (first && isTask(c)) w.append(el('div', 'cp-text muted', 'Assigned this text'));
     return w;
   };
@@ -3103,7 +3208,7 @@ function threadCard(c) {
   if (isTask(c) && c.notes) {
     const nb = el('div', 'cp-notes');
     const nh = el('div', 'cp-notes-h'); nh.append(whoMark(c.assignee, 13), document.createTextNode(`${whoName(c.assignee)}'s notes · ${shortTime(c.notesAt || c.at)}`));
-    nb.append(nh, el('div', 'cp-text', c.notes));
+    nb.append(nh, miniMd(c.notes, 'cp-text'));
     card.append(nb);
   }
   (c.replies || []).forEach(r => card.append(msg(r)));
@@ -3208,8 +3313,8 @@ function taskCard(c, n) {
   card.append(page, el('div', 'task-quote', c.quote || '(whole page)'));
   if (c.text) card.append(el('div', 'task-text', c.text));
   const last = [...(c.replies || [])].reverse().find(r => r.text);
-  if (last) { const u = el('div', 'task-update'); u.append(whoMark(last.by, 13), el('span', null, last.text)); card.append(u); }
-  if (c.notes) card.append(el('div', 'task-notes', 'Notes: ' + c.notes));
+  if (last) { const u = el('div', 'task-update'); u.append(whoMark(last.by, 13), el('span', null, plainMd(last.text))); card.append(u); }
+  if (c.notes) card.append(el('div', 'task-notes', 'Notes: ' + plainMd(c.notes)));
   const moved = lastActivity(c), days = Math.floor((Date.now() - moved) / 86400000);
   card.append(el('div', 'task-when' + (isLate(c) ? ' late' : ''),
     `Assigned ${shortDate(c.at)} · ` + (isLate(c) ? `stuck ${days} days` : moved > (c.at || 0) ? `moved ${ago(moved)}` : 'not started')));

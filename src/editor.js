@@ -14,6 +14,7 @@ import { RedText, GreyText } from './textcolor.js';
 import { SpaceHighlight, Medal, SPACE, priority, medalSvg, medals, nextMedal, clearMedals } from './space.js';
 import { Details, DetailsSummary, DetailsContent } from '@tiptap/extension-details';
 import { Image } from './image.js';
+import { AgentMention, mentionMenu, emojiMenu } from './pickers.js';
 import { BLOCKS, turnInto, currentBlock, attachSelectionToolbar, attachTouchToolbar, slashMenu } from './formatting.js';
 import { AgentCallout, UserCallout, agentLogo, agentLabel, agentName } from './callout.js';
 import { CommentMark, commentHooks, commentRanges, addCommentMark, removeCommentMark, anchorByQuote, focusComment } from './comments.js';
@@ -327,6 +328,7 @@ window.NotesEditor = {
         TaskList,
         TaskItem.configure({ nested: true }),
         Image,
+        AgentMention,
         ProductList,
         ProductCard,
         PasteLinks,
@@ -350,7 +352,8 @@ window.NotesEditor = {
     if (opts.readOnly) return editor;
     attachSelectionToolbar(editor);
     attachTouchToolbar(editor);
-    editor.slashKey = slashMenu(editor);
+    const menus = [slashMenu(editor), mentionMenu(editor), emojiMenu(editor)];
+    editor.slashKey = e => menus.some(onKey => onKey(e));
     // Cards saved before their details arrived: fetch them again.
     editor.state.doc.descendants(n => {
       if (n.type.name === 'productCard' && n.attrs.url && !n.attrs.title && !n.attrs.image) {
