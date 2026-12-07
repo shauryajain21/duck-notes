@@ -600,6 +600,17 @@
   .fb-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 12.5px; }
   .fb-foot a { color: var(--accent); text-decoration: none; }
   .fb-x { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 12.5px; }
+  body.split-open main { padding-right: 50vw; }
+  .splitpane { position: fixed; top: 46px; right: 0; bottom: 0; width: 50vw; z-index: 25; display: flex; flex-direction: column;
+    background: var(--bg); border-left: 1px solid var(--line); animation: slidein .16s ease-out; }
+  .split-head { display: flex; align-items: center; gap: 2px; padding: 6px 10px; border-bottom: 1px solid var(--line); }
+  .split-title { flex: 1; min-width: 0; display: flex; align-items: center; gap: 7px; border: 0; background: none; padding: 4px 6px; border-radius: 7px;
+    font-size: 13px; font-weight: 600; color: var(--ink); cursor: pointer; text-align: left; }
+  .split-title span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .split-title:hover { background: var(--rowhover); }
+  .split-body { flex: 1; overflow: auto; padding: 18px 28px 80px; }
+  .split-name { font-size: 26px; font-weight: 700; letter-spacing: -.02em; margin: 6px 0 12px; }
+  @media (max-width: 899px) { body.split-open main { padding-right: 0; } .splitpane { display: none; } }
   .scratch-box { margin: 10px 0 16px; padding: 10px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); box-shadow: 0 2px 10px rgba(55, 53, 47, .05); }
   .scratch-row { display: flex; align-items: center; gap: 8px; }
   .scratch-input { flex: 1; min-width: 0; height: 38px; border: 0; background: none; font: inherit; font-size: 16px; color: var(--ink); outline: none; padding: 0 4px; }
@@ -632,7 +643,7 @@
   .cp-row { display: flex; align-items: flex-end; gap: 6px; max-width: 100%; }
   .cp-row.mine { justify-content: flex-end; }
   .cp-mini { display: flex; flex: none; margin-bottom: 3px; }
-  .cp-bubble { max-width: 86%; padding: 6px 10px 5px; border-radius: 14px 14px 14px 4px; background: var(--panel); }
+  .cp-bubble { max-width: 86%; padding: 6px 10px 5px; border-radius: 14px 14px 14px 4px; background: color-mix(in srgb, var(--ink) 7%, var(--card)); }
   .cp-row.mine .cp-bubble { border-radius: 14px 14px 4px 14px; background: color-mix(in srgb, var(--accent) 16%, var(--card)); }
   .cp-from { font-size: 11px; font-weight: 650; color: var(--muted); margin-bottom: 1px; }
   .cp-bubble .cp-text { padding: 0; white-space: normal; font-size: 13.5px; }
@@ -1180,6 +1191,7 @@ document.addEventListener('keydown', e => {
   const mod = e.metaKey || e.ctrlKey, k = e.key.toLowerCase();
   if (e.ctrlKey && !e.metaKey && e.key === 'Tab') { e.preventDefault(); pageSwitcher(e.shiftKey ? -1 : 1); return; }
   if ((e.metaKey || e.ctrlKey) && e.altKey && (e.code === 'KeyJ' || e.key.toLowerCase() === 'j')) { e.preventDefault(); openScratchpad(); return; }
+  if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key === '\\') { e.preventDefault(); if (splitId) closeSplit(); else if (current) openPalette(splitPicker()); return; }
   if (!mod || e.altKey) return;
   if (k === 'k' && !e.shiftKey) { e.preventDefault(); pal ? closePalette() : openPalette(); }
   else if (k === 'n' && !e.shiftKey) { e.preventDefault(); newPage(); }
@@ -1624,6 +1636,7 @@ function adopt(cur, merge) {
   if (!db.nodes[current]) current = null;
   render();
   if (JSON.stringify(db.nodes[current]) !== shown) renderEditor();
+  refreshSplit();
 }
 
 // Pick up changes made on other devices when coming back to this tab or iOS Home Screen app.
@@ -1921,6 +1934,7 @@ function renderBar() {
 function moreMenu() {
   const n = db.nodes[current], items = [];
   items.push(['Dashboards', () => openPalette(dashboardsView())], ['Log a bug or feature', () => openBacklog('bug')]);
+  if (n && canSplit()) items.push([splitId ? 'Close split view' : 'Open a page beside this one', () => (splitId ? closeSplit() : openPalette(splitPicker()))]);
   if (n) items.push(['Prioritize with medals', () => setPriorityMode(true)], ['Copy link to this page', () => copyLink('page', n.id)], ['Comments & tasks', toggleComments], ['Set dates…', () => datePicker(n.id)], ['Version history', openHistory], ['Move page to…', () => openPalette(movePicker(n.id))],
     ['New subpage', () => addSubpage(n.id)]);
   items.push(['Scratchpad', openScratchpad], ['Calendar', () => openCalendar()], ["Claude's tasks", () => openBoard('claude')], ["Instinct's tasks", () => openBoard('instinct')], ['Review unused pages', openCleanup], ['New section', newSection], ['Deleted pages', openDeleted], ['Refresh notes', async () => { await refresh(); toast('Up to date.'); }], ['Export a backup', exportBackup],
@@ -2434,6 +2448,7 @@ function commands() {
     }
     cmd(focusState ? 'Focus timer…' : 'Start a 25-minute focus', 'timer', 'pomodoro focus timer concentrate deep work', { page: true, run: () => (focusState ? focusMenu() : startFocus(25)) });
     if (!focusState) cmd('Lock this page for 25 minutes', 'lock', 'lock focus block stay distraction', { page: true, run: () => startFocus(25, true) });
+    if (canSplit()) cmd(splitId ? 'Close split view' : 'Open a page beside this one…', 'move', 'split view side by side two pages compare', { page: true, hint: '⌘\\', ...(splitId ? { run: closeSplit } : { go: splitPicker }) });
     cmd('Delete this page', 'trash', 'trash erase', { page: true, run: () => remove(n.id) });
     cmd('Go home', 'home', 'start recent dashboard', { run: goHome });
   }
@@ -2920,6 +2935,71 @@ function focusMenu(anchor) {
   ]);
 }
 
+// ---------- split view ----------
+// A second page beside the open one, fully editable. Comments and tasks stay with the main (left) page.
+let splitId = null, splitEd = null, splitPane = null;
+const canSplit = () => matchMedia('(min-width: 900px)').matches;
+function splitPicker() {
+  return {
+    chips: ['Split view'], placeholder: 'Open which page beside this one?',
+    foot: [['↑↓', 'Move'], ['↵', 'Open beside'], ['esc', 'Close']],
+    build(q, tokens) {
+      const pick = n => ({ icon: () => itemIcon(n, 16), title: n.name || 'Untitled', sub: pathOf(n), run: () => { closePalette(); openSplit(n.id); } });
+      const pages = q ? searchPages(q, tokens).map(x => db.nodes[x.id]) : notes().sort(byEdited);
+      return [{ title: q ? 'Pages' : 'Recent', items: pages.filter(n => n && n.id !== current).slice(0, 10).map(pick) }];
+    },
+  };
+}
+function openSplit(id) {
+  if (!canSplit()) { toast('Split view needs a wider window.'); return; }
+  if (!db.nodes[id] || id === current) return;
+  splitId = id;
+  if (commentsOpen) { commentsOpen = false; renderComments(); }
+  drawSplit(); renderBar();
+}
+function closeSplit() {
+  if (splitEd) { splitEd.destroy(); splitEd = null; }
+  if (splitPane) { splitPane.remove(); splitPane = null; }
+  splitId = null; document.body.classList.remove('split-open'); renderBar();
+}
+function swapSplit() {
+  const other = splitId, main = current;
+  if (!other) return;
+  closeSplit(); open(other);
+  if (main && db.nodes[main]) openSplit(main);
+}
+function drawSplit() {
+  const n = db.nodes[splitId];
+  if (!n || n.type !== 'note') { closeSplit(); return; }
+  if (splitEd) { splitEd.destroy(); splitEd = null; }
+  if (!splitPane) { splitPane = el('aside', 'splitpane'); document.body.append(splitPane); }
+  document.body.classList.add('split-open');
+  splitPane.replaceChildren();
+  const head = el('div', 'split-head');
+  const t = el('button', 'split-title'); t.type = 'button'; t.title = 'Open this page on the left';
+  t.append(itemIcon(n, 16), el('span', null, n.name || 'Untitled'));
+  t.onclick = swapSplit;
+  const sw = barButton('', 'move', 'Swap sides', swapSplit);
+  const x = barButton('', 'close', 'Close split view (⌘\\)', closeSplit);
+  head.append(t, sw, x);
+  const body = el('div', 'split-body');
+  const prose = el('div', 'prose');
+  body.append(el('div', 'split-name', n.name || 'Untitled'), prose);
+  splitPane.append(head, body);
+  if (window.NotesEditor) {
+    splitEd = NotesEditor.create(prose, n.body || '', md => { const m = db.nodes[splitId]; if (!m) return; m.body = md; m.updated = Date.now(); saveSoon(); });
+    splitEd.splitPane = true;
+  }
+}
+// Another device or an agent changed the page on the right: show it (unless you're typing there).
+function refreshSplit() {
+  if (!splitId) return;
+  const n = db.nodes[splitId];
+  if (!n) { closeSplit(); return; }
+  if (splitEd && !splitEd.isFocused && splitEd.storage.markdown.getMarkdown() !== (n.body || '')) splitEd.commands.setContent(n.body || '');
+  const name = splitPane && splitPane.querySelector('.split-name'); if (name) name.textContent = n.name || 'Untitled';
+}
+
 // ---------- scratchpad ----------
 // A page for whatever comes to mind. Jot a task or thought in the box; Claude files it under the right
 // section (## Work, ## Ideas…), as a to-do with its deadline or "someday", or as a thought. Everything else
@@ -3322,6 +3402,7 @@ function allTasks(who) {
 let commentsOpen = false, commentFocus = null, commentDraft = null, showResolved = false, cpanel = null;
 
 function startComment(editor, assignee) {
+  if (editor !== ed) { toast('Comments and tasks go on the main page. Swap this page to the left to add one.'); return; }
   const sel = editor.state.selection;
   if (sel.empty) { toast('Select some text first.'); return; }
   const quote = editor.state.doc.textBetween(sel.from, sel.to, ' ').trim();
@@ -3342,6 +3423,7 @@ function openThread(id) {
 function mentionTask(editor, { from, to, quote, agent }) {
   const n = db.nodes[current];
   if (!n || !ed) return null;
+  if (editor !== ed) { toast('Swap this page to the left to send a task from it.'); return null; }
   const c = { id: 'c' + uid().slice(0, 10), quote: quote.slice(0, 500), by: 'you', text: quote.slice(0, 2000), at: Date.now(), replies: [], assignee: agent, status: 'todo' };
   n.comments = [...(n.comments || []), c];
   NotesEditor.comments.add(ed, c.id, from, to, agent);
@@ -4440,6 +4522,7 @@ let ed = null;  // the markdown editor for the open note
 let fixBtn = null;  // its Fix writing button
 let priorityPage = null;  // page the medal mode was turned on for
 function renderEditor() {
+  if (splitId && (splitId === current || !current)) closeSplit();
   if (shownPage && shownPage !== current) dropIfEmpty(shownPage);
   shownPage = db.nodes[current] ? current : null;
   if (window.NotesEditor && NotesEditor.space.priority.active && current !== priorityPage) setPriorityMode(false);
