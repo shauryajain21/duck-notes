@@ -1245,7 +1245,9 @@ function pageSwitcher(step) {
 // Long page titles wrap: refit the title box when the window turns or resizes.
 addEventListener('resize', () => { const t = document.getElementById('title'); if (t) { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; } });
 window.notesApp = { newPage: () => newPage(), newSection: () => newSection(), search: () => (pal ? closePalette() : openPalette()),
-  switchPage: step => pageSwitcher(step || 1), copyLink: () => { if (current) copyLink('page', current); } };
+  switchPage: step => pageSwitcher(step || 1), copyLink: () => { if (current) copyLink('page', current); },
+  scratchpad: () => openScratchpad(), split: () => { if (splitId) closeSplit(); else if (current) openPalette(splitPicker()); else toast('Open a page first.'); },
+  focus: () => (current ? focusMenu() : toast('Open the page you want to focus on first.')), home: () => goHome(), calendar: () => openCalendar() };
 
 // Back and forward move between pages you opened (and the phone's back gesture works).
 window.addEventListener('popstate', e => {

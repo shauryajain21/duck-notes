@@ -334,6 +334,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     @objc func goForward(_ sender: Any?) { run("history.forward()") }
     @objc func switchPage(_ sender: Any?) { run("window.notesApp && notesApp.switchPage && notesApp.switchPage(1)") }
     @objc func copyPageLink(_ sender: Any?) { run("window.notesApp && notesApp.copyLink && notesApp.copyLink()") }
+    @objc func openScratchpad(_ sender: Any?) { run("window.notesApp && notesApp.scratchpad && notesApp.scratchpad()") }
+    @objc func toggleSplit(_ sender: Any?) { run("window.notesApp && notesApp.split && notesApp.split()") }
+    @objc func focusMenu(_ sender: Any?) { run("window.notesApp && notesApp.focus && notesApp.focus()") }
+    @objc func goHome(_ sender: Any?) { run("window.notesApp && notesApp.home && notesApp.home()") }
+    @objc func openCalendar(_ sender: Any?) { run("window.notesApp && notesApp.calendar && notesApp.calendar()") }
     @objc func zoomIn(_ sender: Any?) { webView.pageZoom = min(webView.pageZoom + 0.1, 2.0) }
     @objc func zoomOut(_ sender: Any?) { webView.pageZoom = max(webView.pageZoom - 0.1, 0.6) }
     @objc func actualSize(_ sender: Any?) { webView.pageZoom = 1.0 }
@@ -388,6 +393,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
             item("Copy Link to Page", #selector(copyPageLink(_:)), "c", [.command, .control], target: self),
         ]))
         main.addItem(menu("View", [
+            item("Home", #selector(goHome(_:)), "H", [.command, .shift], target: self),
+            item("Scratchpad", #selector(openScratchpad(_:)), "j", target: self),
+            item("Calendar", #selector(openCalendar(_:)), "C", [.command, .shift, .option], target: self),
+            item("Split View", #selector(toggleSplit(_:)), "\\", target: self),
+            item("Focus…", #selector(focusMenu(_:)), "F", [.command, .shift], target: self),
+            .separator(),
             item("Back", #selector(goBack(_:)), "[", target: self),
             item("Forward", #selector(goForward(_:)), "]", target: self),
             item("Switch to Recent Page", #selector(switchPage(_:)), "\t", [.control], target: self),

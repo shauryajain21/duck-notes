@@ -196,12 +196,23 @@ export const SubListChoice = Extension.create({
   priority: 1050,
   addKeyboardShortcuts() {
     return {
+      // Tab never sends the cursor out of the page: it indents when it can, and otherwise does nothing.
       Tab: () => {
         const editor = this.editor;
-        if (!editor.isActive('listItem') || editor.isActive('taskItem')) return false;
-        if (!editor.can().sinkListItem('listItem')) return false;
-        editor.chain().focus().sinkListItem('listItem').run();
-        showChoice(editor);
+        if (editor.isActive('table')) return false;                       // tables: next cell
+        if (editor.isActive('codeBlock')) { editor.view.dispatch(editor.state.tr.insertText('  ')); return true; }
+        if (editor.isActive('taskItem')) { editor.commands.sinkListItem('taskItem'); return true; }
+        if (editor.isActive('listItem')) {
+          if (editor.can().sinkListItem('listItem')) { editor.chain().focus().sinkListItem('listItem').run(); showChoice(editor); }
+          return true;
+        }
+        return true;
+      },
+      'Shift-Tab': () => {
+        const editor = this.editor;
+        if (editor.isActive('table')) return false;                       // tables: previous cell
+        if (editor.isActive('taskItem')) { editor.commands.liftListItem('taskItem'); return true; }
+        if (editor.isActive('listItem')) { editor.commands.liftListItem('listItem'); return true; }
         return true;
       },
     };
