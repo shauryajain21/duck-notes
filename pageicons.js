@@ -9,7 +9,7 @@ create table if not exists page_icons (
   updated_at timestamptz not null default now()
 );`;
 
-const MODEL = () => process.env.OPENAI_IMAGE_MODEL || 'gpt-image-1';
+const MODEL = () => process.env.OPENAI_IMAGE_MODEL || 'gpt-image-2';
 
 // Plain text of a page: no Markdown marks, HTML, images or agent markers.
 function plain(body) {
@@ -29,7 +29,8 @@ function prompt(n) {
     `Note title: ${String(n.name || 'Untitled').slice(0, 120)}`,
     text ? `Note text (excerpt): ${text}` : '',
     'Style: a single centred object or tiny scene, soft warm colours, gentle shading, rounded friendly shapes,',
-    'like a polished emoji or sticker. No text, letters or numbers. Transparent background. Readable at 32 pixels.',
+    'like a polished emoji or sticker. No text, letters or numbers. Plain flat warm off-white background (#fbfaf8),',
+    'nothing touching the edges. Readable at 32 pixels.',
   ].filter(Boolean).join('\n');
 }
 
@@ -41,7 +42,7 @@ async function draw(n) {
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
       model: MODEL(), prompt: prompt(n), n: 1, size: '1024x1024',
-      quality: 'low', background: 'transparent', output_format: 'webp',
+      quality: 'low', output_format: 'webp', output_compression: 40,  // shown at icon size, so keep the file small
     }),
     signal: AbortSignal.timeout(120000),
   });
