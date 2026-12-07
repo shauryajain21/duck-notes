@@ -340,6 +340,8 @@ window.NotesEditor = {
         Markdown.configure({ html: true, tightLists: true, linkify: true, breaks: true, transformPastedText: true }),
       ],
       content: markdown || '',
+      // Keep the caret clear of the phone keyboard bar (about 50px) when scrolling it into view.
+      editorProps: { scrollMargin: { top: 16, bottom: 72, left: 0, right: 0 }, scrollThreshold: { top: 16, bottom: 72, left: 0, right: 0 } },
       onUpdate: ({ editor }) => onChange(editor.storage.markdown.getMarkdown()),
     });
     if (opts.readOnly) return editor;

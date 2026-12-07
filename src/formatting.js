@@ -435,19 +435,38 @@ export function attachTouchToolbar(editor) {
   document.body.append(wrap);
 
   let blurTimer = null;
+  // iOS gets "bottom: 0" wrong while the keyboard is open (it can land behind the keyboard), so place the
+  // bar from the top: at the bottom edge of the visible area, which is the top of the keyboard.
   const position = () => {
     const vv = window.visualViewport;
-    if (!vv) { wrap.style.bottom = '0px'; return; }
-    const bottom = Math.max(0, Math.round(window.innerHeight - (vv.offsetTop + vv.height)));
-    wrap.style.bottom = bottom + 'px';
+    if (!vv) { wrap.style.top = ''; wrap.style.bottom = '0px'; return; }
+    wrap.style.bottom = 'auto';
+    wrap.style.top = Math.round(vv.offsetTop + vv.height - wrap.offsetHeight) + 'px';
   };
+  // The keyboard slides in over ~0.4s and iOS doesn't always report the end: keep placing the bar until it settles.
+  let settleUntil = 0;
+  const settle = () => {
+    const first = Date.now() > settleUntil;
+    settleUntil = Date.now() + 900;
+    if (!first) return;
+    const step = () => { if (wrap.hidden) return; position(); if (Date.now() < settleUntil) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  };
+  let wasHidden = true;
   const sync = () => {
     const show = isPhone() && editor.isFocused && !priority.active;
-    if (!show) { if (!menu) wrap.hidden = true; return; }
+    if (!show) { if (!menu) { wrap.hidden = true; wasHidden = true; } return; }
     clearTimeout(blurTimer);
     for (const k in buttons) buttons[k].classList.toggle('on', editor.isActive(k));
     wrap.hidden = false;
     position();
+    if (wasHidden) { wasHidden = false; settle(); }
+  };
+  const onViewport = () => {
+    sync();
+    settle();
+    // The page shrank to the visible area: bring the caret back into view above the bar.
+    if (!wrap.hidden) requestAnimationFrame(() => editor.view.dispatch(editor.state.tr.scrollIntoView()));
   };
   const onBlur = () => { blurTimer = setTimeout(() => { if (!editor.isFocused) { wrap.hidden = true; closeMenu(); } }, 180); };
   editor.on('focus', sync);
@@ -456,14 +475,14 @@ export function attachTouchToolbar(editor) {
   editor.on('blur', onBlur);
   window.addEventListener('resize', sync);
   if (window.visualViewport) {
-    window.visualViewport.addEventListener('resize', sync);
+    window.visualViewport.addEventListener('resize', onViewport);
     window.visualViewport.addEventListener('scroll', position);
   }
   editor.on('destroy', () => {
     wrap.remove(); closeMenu();
     window.removeEventListener('resize', sync);
     if (window.visualViewport) {
-      window.visualViewport.removeEventListener('resize', sync);
+      window.visualViewport.removeEventListener('resize', onViewport);
       window.visualViewport.removeEventListener('scroll', position);
     }
   });

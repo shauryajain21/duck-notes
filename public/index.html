@@ -891,6 +891,10 @@
     padding: 5px max(8px, env(safe-area-inset-right)) max(5px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
     box-shadow: 0 -2px 12px rgba(40, 36, 30, .08); }
   .kbbar[hidden] { display: none; }
+  /* Keyboard open on a phone: the app is exactly the visible area (no sliding under the clock); the bar sits on the keyboard */
+  html.kb-open, html.kb-open body { height: var(--vvh, 100%); overflow: hidden; }
+  html.kb-open .app { height: var(--vvh, 100dvh); }
+  html.kb-open .kbbar { padding-bottom: 5px; }
   /* Phones edit with the bar above the keyboard; the floating selection bar would double it */
   @media (max-width: 700px) { .fmtbar { display: none !important; } }
   .kbbar-scroll { flex: 1; min-width: 0; display: flex; align-items: center; gap: 2px; overflow-x: auto;
@@ -981,6 +985,21 @@
 <script src="icons.js"></script>
 <script src="editor.js"></script>
 <script>
+// iPhone keyboard: track the visible area so the app can shrink to it instead of iOS sliding the whole page up.
+(() => {
+  const vv = window.visualViewport;
+  if (!vv || !matchMedia('(hover: none)').matches) return;
+  const root = document.documentElement;
+  const sync = () => {
+    const open = window.innerHeight - vv.height > 120;
+    root.style.setProperty('--vvh', Math.round(vv.height) + 'px');
+    root.classList.toggle('kb-open', open);
+    if (open && (window.scrollY || vv.offsetTop)) window.scrollTo(0, 0);
+  };
+  vv.addEventListener('resize', sync);
+  vv.addEventListener('scroll', sync);
+  sync();
+})();
 // Data model: one flat map of nodes.
 //   section: parent = null
 //   folder:  parent = section id, or null (Unsorted)
