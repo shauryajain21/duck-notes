@@ -9,6 +9,7 @@ const { fixWriting, FixError } = require('./fix');
 const { pickIcons } = require('./iconpick');
 const versions = require('./versions');
 const dashboards = require('./dashboards');
+const pageIcons = require('./pageicons');
 const mcp = require('./mcp');
 
 const PORT = process.env.PORT || 3000;
@@ -134,6 +135,7 @@ app.put('/api/data', async (req, res, next) => {
 
 versions.routes(app, pool);
 dashboards.routes(app, pool);
+pageIcons.routes(app, pool);
 
 app.use((err, req, res, next) => {
   console.error(err);
@@ -147,7 +149,8 @@ pool.query(`create table if not exists store (
   updated_at timestamptz not null default now()
 );
 ${versions.SCHEMA}
-${dashboards.SCHEMA}`).then(() => {
+${dashboards.SCHEMA}
+${pageIcons.SCHEMA}`).then(() => {
   app.listen(PORT, () => console.log(`Notes listening on :${PORT}`));
 }).catch(err => {
   console.error('Could not reach the database:', err.message);

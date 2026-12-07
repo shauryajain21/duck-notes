@@ -18,6 +18,7 @@ class UserError extends Error {}
 // ---------- what agents may write ----------
 // Additions to an existing note must read in under 30 seconds; a new page may run longer but stays brief.
 const ADD_LIMIT = 100, PAGE_LIMIT = 400;
+const BRIEF_LIMIT = 900;  // daily briefs (tag "brief") cover a whole day, so they may run longer
 function wordCount(md) {
   return String(md || '')
     .replace(/<div data-type="[^"]+"[\s\S]*?<\/div>/g, ' ')
@@ -31,7 +32,7 @@ function checkLength(md, limit, what) {
   if (n <= limit) return;
   throw new UserError(limit === ADD_LIMIT
     ? `That's ${n} words. Anything you add to a note must be readable in under 30 seconds (${ADD_LIMIT} words max). Keep only what matters, as short bullets, and try again.`
-    : `That's ${n} words. A new page can be up to ${PAGE_LIMIT} words, written briefly and precisely: a one-line summary first, then short sections or bullets. Tighten it and try again.`);
+    : `That's ${n} words. A new page can be up to ${limit} words, written briefly and precisely: a one-line summary first, then short sections or bullets. Tighten it and try again.`);
 }
 
 // Which agent is connected, from the name its MCP client gives (or its user agent).
@@ -373,17 +374,20 @@ function buildServer(pool, whoIsConnected) {
     description: `Create a new page, in a folder or as a subpage inside another page. Content is Markdown (# headings, - lists, - [ ] to-dos, **bold**), at most ${PAGE_LIMIT} words: `
       + 'brief and precise, a one-line summary first, then short sections or bullets. '
       + 'Folder can be a folder name, a section name, "Section / Folder", or "Unsorted" (the default). '
-      + 'The page is shown as written by you. Give start_date (and end_date) to put it on the calendar.',
+      + 'The page is shown as written by you. Give start_date (and end_date) to put it on the calendar. '
+      + `Give tags to tag it (e.g. ["work"]). A daily brief tagged "brief" may be up to ${BRIEF_LIMIT} words.`,
     inputSchema: {
       title: z.string().min(1).max(200),
       content: z.string().max(100000).default(''),
       folder: z.string().optional().describe('Where to put it; defaults to Unsorted'),
       inside_page: z.string().optional().describe('Make it a subpage of this note (id or title) instead of putting it in a folder'),
+      tags: z.array(z.string()).optional().describe('Tags for the page, e.g. ["work"]'),
       ...dateFields,
     },
     annotations: writes,
-  }, wrap(async ({ title, content, folder, inside_page, start_date, end_date }) => mutate(pool, data => {
-    checkLength(content, PAGE_LIMIT);
+  }, wrap(async ({ title, content, folder, inside_page, tags, start_date, end_date }) => mutate(pool, data => {
+    const tagList = [...new Set((tags || []).map(cleanTag).filter(Boolean))].slice(0, 12);
+    checkLength(content, tagList.includes('brief') ? BRIEF_LIMIT : PAGE_LIMIT);
     if (end_date && !start_date) throw new UserError('Give start_date too.');
     const dates = start_date ? dateRange(start_date, end_date) : null;
     const host = inside_page ? findNote(data.nodes, inside_page) : null;
@@ -395,7 +399,7 @@ function buildServer(pool, whoIsConnected) {
       host.collapsed = false;
     }
     data.nodes[id] = { id, type: 'note', name: title.trim(), parent, body: stripCallouts(content), created: t, updated: t,
-      agent: { name: agent(), at: new Date(t).toISOString(), action: 'created' }, ...(dates ? { dates } : {}) };
+      agent: { name: agent(), at: new Date(t).toISOString(), action: 'created' }, ...(dates ? { dates } : {}), ...(tagList.length ? { tags: tagList } : {}) };
     if (parent && data.nodes[parent]) data.nodes[parent].collapsed = false;
     return `Created "${title.trim()}" in ${pathOf(data.nodes, data.nodes[id])} (id ${id})${dates ? `, on the calendar ${datesLabel(dates)}` : ''}.`;
   })));

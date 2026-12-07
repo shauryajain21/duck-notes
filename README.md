@@ -12,6 +12,8 @@ A personal notes app you host yourself: a calm, Notion-style editor, a ⌘K comm
 - **Dashboards.** Live boards for Shopping (wishlist and purchases by category), Money (daily spending, income, balances) and People (who you talk to, who to catch up with), plus custom ones with your own fields. You and your agents (Claude, Instinct, Grok bots) keep them up to date, on a schedule or when you press Refresh; syncs never duplicate.
 - **Comment and assign.** Comment on any text, or assign it as a task to Claude or another agent. Each agent gets a board with status, updates and notes; every card shows when it was assigned and last moved, and tasks stuck for 7 days drop into a Too late column.
 - **Tags.** Tag pages under their title (#work, #linkedin); type `#` in ⌘K to browse a tag.
+- **AI-drawn page icons.** Click a page's icon and choose Draw with AI: OpenAI draws one small picture that sums up the page (needs `OPENAI_API_KEY`: `zsh scripts/set-ai-key.sh openai`).
+- **Daily brief.** Each morning a Claude Code task writes a page tagged #brief with what matters today (Slack, email, calendar, dashboards, agents, what shipped); it shows at the top of Home.
 - **Claude works on tasks right away.** With the Mac helper installed, assigning text to Claude (or replying to its task) starts a Claude Code run within seconds, on your Claude plan.
 - **Work with Claude over MCP.** Claude can read, write, comment, plan and work on its tasks through a built-in MCP connector, within short, readable writing limits. What it adds is marked with its logo.
 - **Stay safe.** Every edit is kept in version history, deleted pages can be brought back, and pages you haven't opened in a week get a gentle clean-up reminder.

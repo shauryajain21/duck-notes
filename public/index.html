@@ -146,6 +146,14 @@
     display: flex; flex-direction: column; flex: 1; }
   .page-icon { display: flex; width: fit-content; color: var(--accent); margin: 14px 0 2px -5px; padding: 5px; border-radius: 9px; cursor: pointer; }
   .page-icon:hover { background: var(--rowhover); }
+  img.ai-icon { display: block; object-fit: contain; flex: none; }
+  .page-icon img.ai-icon { animation: icon-in .5s cubic-bezier(.2, .9, .3, 1.3) both; transform-origin: 50% 80%; }
+  .page-icon:hover img.ai-icon { animation: icon-bob 1.4s ease-in-out infinite; }
+  .page-icon.drawing { animation: icon-pulse 1.1s ease-in-out infinite; }
+  @keyframes icon-in { from { opacity: 0; transform: scale(.6) rotate(-8deg); } to { opacity: 1; transform: none; } }
+  @keyframes icon-bob { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-3px) rotate(-4deg); } }
+  @keyframes icon-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+  @media (prefers-reduced-motion: reduce) { .page-icon img.ai-icon, .page-icon.drawing { animation: none !important; } }
   .iconpick { width: min(440px, 100%); background: var(--card); border-radius: 14px; padding: 12px;
     box-shadow: 0 20px 60px rgba(0, 0, 0, .22); animation: rise .18s ease-out; }
   .iconpick input { width: 100%; height: 38px; border: 1px solid var(--line); border-radius: 9px; padding: 0 11px;
@@ -501,6 +509,7 @@
   .cleanup-card .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
   .cleanup-card .a { font-weight: 550; font-size: 14px; }
   .cleanup-card .b { color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .brief-card.fresh { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); background: color-mix(in srgb, var(--accent) 6%, var(--card)); }
   .cleanup-card .go { flex: none; color: var(--accent); font-size: 13px; font-weight: 550; }
   .sheet.cleanup { max-width: 520px; padding: 16px 12px 12px; display: flex; flex-direction: column; max-height: 82vh; }
   .cl-title { font-weight: 650; font-size: 16px; padding: 0 8px; }
@@ -1044,6 +1053,14 @@ const app = $('.app'), bar = $('#bar'), editor = $('#editor');
 const FALLBACK = { back: '‹', more: '⋯', plus: '+', folderPlus: '+▢', pencil: '✎', trash: '×', move: '⇄', chevron: '▾', search: '', newPage: '+', brand: '', download: '↓', upload: '↑' };
 const ui = (name, size) => window.NotesIcons ? NotesIcons.ui(name, size) : document.createTextNode(FALLBACK[name] || '');
 function itemIcon(n, size, stroke) {
+  // An AI-drawn picture of the whole page, if one was made.
+  if (n.iconImage && n.type === 'note') {
+    const img = el('img', 'ai-icon');
+    img.src = `/api/page-icon/${encodeURIComponent(n.id)}?v=${n.iconImage}`;
+    img.width = img.height = size; img.alt = ''; img.draggable = false;
+    img.onerror = () => img.replaceWith(window.NotesIcons ? NotesIcons.forItem(n.type, n.name, size, stroke) : document.createTextNode('📄'));
+    return img;
+  }
   // The AI's (or your) pick, while it still belongs to the current title; else a quick keyword match.
   if (n.icon && (n.iconManual || n.iconFor === n.name) && window.NotesIcons && NotesIcons.byName) {
     const i = NotesIcons.byName(n.icon, size, stroke);
@@ -1749,6 +1766,20 @@ function renderHome() {
     h.append(tip);
   }
 
+  // The newest daily brief (a page tagged #brief, written each morning by the newsletter task).
+  const brief = notes().filter(n => tagsOf(n).includes('brief')).sort((a, b) => (b.created || b.updated || 0) - (a.created || a.updated || 0))[0];
+  if (brief) {
+    const fresh = Date.now() - (brief.created || brief.updated || 0) < 20 * 60 * 60 * 1000;
+    const card = el('button', 'cleanup-card brief-card' + (fresh ? ' fresh' : '')), ic = el('span', 'ic'), txt = el('span', 'txt');
+    card.type = 'button';
+    ic.append(ui('newspaper', 17));
+    const first = plainOf(brief).replace(/^Daily brief[^.]*\.?\s*/i, '').slice(0, 140);
+    txt.append(el('span', 'a', fresh ? 'Today’s brief' : `Last brief · ${shortDate(brief.created || brief.updated)}`), el('span', 'b', first || brief.name));
+    card.append(ic, txt, el('span', 'go', 'Read'));
+    card.onclick = () => open(brief.id);
+    h.append(card);
+  }
+
   const stale = stalePages();
   if (stale.length) {
     const card = el('button', 'cleanup-card'), ic = el('span', 'ic'), txt = el('span', 'txt');
@@ -1861,6 +1892,30 @@ function refreshIcons() {
   if (n && pi) pi.replaceChildren(itemIcon(n, 34, 1.5));
 }
 
+// Ask the server to draw a picture for the page (OpenAI image API), then show it as the page's icon.
+const drawing = new Set();
+async function drawPageIcon(id) {
+  const n = db.nodes[id];
+  if (!n || drawing.has(id)) return;
+  if (isDirty()) await flush();  // the server draws from the saved page
+  drawing.add(id);
+  const pi = id === current && editor.querySelector('.page-icon');
+  if (pi) pi.classList.add('drawing');
+  toast(`Drawing an icon for “${n.name || 'Untitled'}”…`);
+  try {
+    const r = await fetch('/api/page-icon/' + encodeURIComponent(id), { method: 'POST' });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'Could not draw an icon right now.');
+    const m = db.nodes[id];
+    if (m) { m.iconImage = j.v; save(); refreshIcons(); toast('New icon drawn.', 'Undo', () => { delete m.iconImage; save(); refreshIcons(); }); }
+  } catch (e) {
+    toast(e.message);
+  } finally {
+    drawing.delete(id);
+    if (pi) pi.classList.remove('drawing');
+  }
+}
+
 // Click the page icon to choose one yourself.
 function iconPicker(id) {
   const n = db.nodes[id];
@@ -1877,6 +1932,7 @@ function iconPicker(id) {
     const m = db.nodes[id]; if (!m) return;
     if (name) { m.icon = name; m.iconManual = true; m.iconFor = m.name; }
     else { delete m.iconManual; m.iconFor = null; scheduleIcons(); }
+    if (m.iconImage) { delete m.iconImage; fetch('/api/page-icon/' + encodeURIComponent(id), { method: 'DELETE' }).catch(() => {}); }
     save(); refreshIcons(); close();
   };
   const draw = () => {
@@ -1895,7 +1951,11 @@ function iconPicker(id) {
   const auto = el('button', 'fixbtn');
   auto.type = 'button'; auto.append(ui('wand', 14), document.createTextNode('Let AI choose'));
   auto.onclick = () => choose(null);
-  foot.append(el('span', 'iconpick-note', n.iconManual ? 'You chose this icon.' : 'Picked by AI from the title.'), auto);
+  const drawBtn = el('button', 'fixbtn');
+  drawBtn.type = 'button'; drawBtn.title = 'Draw one picture that sums up this page (OpenAI)';
+  drawBtn.append(ui('wand', 14), document.createTextNode(n.iconImage ? 'Redraw' : 'Draw with AI'));
+  drawBtn.onclick = () => { close(); drawPageIcon(id); };
+  foot.append(el('span', 'iconpick-note', n.iconImage ? 'Drawn by AI from the page.' : n.iconManual ? 'You chose this icon.' : 'Picked by AI from the title.'), drawBtn, auto);
   box.append(q, grid, foot);
   bd.append(box);
   document.body.append(bd);
@@ -2182,6 +2242,7 @@ function commands() {
   if (n) cmd('Comments & tasks', 'comment', 'comment discuss threads replies resolve', { page: true, run: () => { if (!commentsOpen) toggleComments(); } });
   (dashState.list || []).forEach(dd => cmd(`${dd.name} dashboard`, 'dash', `dashboard ${dd.template} ${dd.description || ''}`, { quick: dd.order < 3, run: () => openDash(dd.id) }));
   cmd('New dashboard', 'dash', 'create dashboard tracker board custom', { run: newDashboard });
+  if (n) cmd('Draw an AI icon for this page', 'wand', 'icon picture image illustration generate draw ai openai', { page: true, run: () => drawPageIcon(n.id) });
   cmd('Log a bug', 'bug', 'bug broken issue report fix backlog', { run: () => openBacklog('bug', bar.querySelector('[aria-label="Log a bug or feature"]')) });
   cmd('Log a feature idea', 'idea', 'feature idea request wish backlog', { run: () => openBacklog('feature', bar.querySelector('[aria-label="Log a bug or feature"]')) });
   cmd('Open Features & bugs', 'bug', 'backlog list issues roadmap', { run: () => { const p = backlogPage(); if (p) open(p.id); else toast('Nothing logged yet. Use the bug button to add the first one.'); } });
