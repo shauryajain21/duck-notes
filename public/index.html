@@ -1600,7 +1600,7 @@ function renderBar() {
     bar.append(aa, cm);
   }
   const cal = barButton('desk-only' + (calView && !n ? ' on' : ''), 'calendar', 'Calendar', () => (calView && !n ? goHome() : openCalendar()));
-  const bug = barButton('desk-only', 'bug', 'Log a bug or feature', () => openBacklog('bug', bug));
+  const bug = barButton('', 'bug', 'Log a bug or feature', () => openBacklog('bug', bug));
   const dash = barButton('desk-only' + (dashId && !n ? ' on' : ''), 'dash', 'Dashboards', () => openPalette(dashboardsView()));
   bar.append(search, searchPhone, dash, bug, cal, plus, more);
 }
