@@ -680,6 +680,19 @@
   .up-input { flex: 1; min-width: 0; border: 0; background: none; font: inherit; font-size: 14.5px; color: var(--ink); outline: none; }
   .marquee { position: fixed; z-index: 50; border: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); border-radius: 3px; pointer-events: none; }
   .block-mark { position: fixed; z-index: 49; background: color-mix(in srgb, var(--accent) 12%, transparent); border-radius: 5px; pointer-events: none; }
+  .intent-reflect { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, #6366f1 7%, var(--panel)); }
+  .ir-h { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: var(--ink); margin-bottom: 6px; }
+  .ir-again { font-weight: 500; }
+  .ir-row { display: flex; gap: 8px; align-items: flex-end; }
+  .ir-input { flex: 1; min-width: 0; resize: none; border: 0; border-radius: 10px; padding: 8px 10px; font: inherit; font-size: 14px; line-height: 1.4;
+    background: var(--card); color: var(--ink); box-shadow: var(--ring, inset 0 0 0 1px var(--line)); outline: none; }
+  .ir-input:focus { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent); }
+  .ir-go { flex: none; height: 34px; padding: 0 14px; border: 0; border-radius: 10px; background: var(--accent); color: #fff; font-weight: 600; font-size: 13px; cursor: pointer; }
+  .ir-go:disabled { opacity: .6; cursor: default; }
+  .ir-sum { font-size: 14px; line-height: 1.45; color: var(--ink); }
+  .ir-carry { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 8px; }
+  .ir-carry-h { font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-right: 2px; }
+  .ir-pill { font-size: 12.5px; padding: 2px 9px; border-radius: 11px; background: var(--card); color: var(--ink); box-shadow: var(--ring, inset 0 0 0 1px var(--line)); }
   .intent-count { font-size: 12px; font-weight: 650; color: var(--muted); font-variant-numeric: tabular-nums; }
   .intent-bar { height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--accent) 15%, transparent); margin: 9px 0 4px; overflow: hidden; }
   .intent-bar i { display: block; height: 100%; border-radius: 2px; background: var(--accent); transition: width .3s ease; }
@@ -2619,6 +2632,7 @@ function commands() {
   if (n) cmd('Comments & tasks', 'comment', 'comment discuss threads replies resolve', { page: true, run: () => { if (!commentsOpen) toggleComments(); } });
   (dashState.list || []).forEach(dd => cmd(`${dd.name} dashboard`, 'dash', `dashboard ${dd.template} ${dd.description || ''}`, { quick: dd.order < 3, run: () => openDash(dd.id) }));
   cmd('New dashboard', 'dash', 'create dashboard tracker board custom', { run: newDashboard });
+  if (n && ed) cmd('Pull context from Slack, email, calendar…', 'sparkle', 'pull context slack email gmail calendar meetings attio crm notion drive background research what do we know', { page: true, run: () => pullContext() });
   if (n) cmd('Draw an AI icon for this page', 'wand', 'icon picture image illustration generate draw ai openai', { page: true, run: () => drawPageIcon(n.id) });
   cmd('Log a bug', 'bug', 'bug broken issue report fix backlog', { run: () => openBacklog('bug', bar.querySelector('[aria-label="Log a bug or feature"]')) });
   cmd('Log a feature idea', 'idea', 'feature idea request wish backlog', { run: () => openBacklog('feature', bar.querySelector('[aria-label="Log a bug or feature"]')) });
@@ -3071,7 +3085,7 @@ function focusAllows(go) {
 }
 // Coming back to the app during focus: ask how that went.
 let hiddenAt = 0;
-document.addEventListener('visibilitychange', () => { if (!document.hidden) remindIntention(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { remindIntention(); remindReflection(); } });
 document.addEventListener('visibilitychange', () => {
   if (!focusState) return;
   if (document.hidden) { hiddenAt = Date.now(); return; }
@@ -3346,18 +3360,82 @@ function intentionCard() {
       grid.append(col);
     });
     card.append(grid);
-    if (k === items.length) card.append(el('div', 'intent-result', 'All done today. 🎉'));
+    if (k === items.length && !cur.reflection) card.append(el('div', 'intent-result', 'All done today. 🎉'));
+    const rp = reflectionPart(cur, hr); if (rp) card.append(rp);
     return card;
   }
   card.append(el('div', 'intent-text' + (cur.done === 'yes' ? ' done' : ''), cur.text));
-  if (cur.done) card.append(el('div', 'intent-result', cur.done === 'yes' ? 'Done ✓' : cur.done === 'partly' ? 'Partly done' : 'Not today'));
-  else if (hr >= 17) {
+  const rp = reflectionPart(cur, hr);
+  if (cur.done && !cur.reflection) card.append(el('div', 'intent-result', cur.done === 'yes' ? 'Done ✓' : cur.done === 'partly' ? 'Partly done' : 'Not today'));
+  if (rp) card.append(rp);
+  else if (!cur.done && hr >= 17) {
     const q = el('div', 'intent-check');
     q.append(el('span', null, 'How did it go?'));
     [['yes', 'Did it'], ['partly', 'Partly'], ['no', 'Not today']].forEach(([v, l]) => { const b = el('button', 'intent-chip', l); b.type = 'button'; b.onclick = () => { checkIntention(v); renderEditor(); }; q.append(b); });
     card.append(q);
   }
   return card;
+}
+
+// Evening check-in: after 6 PM the card asks how today went. Type or dictate; Claude ticks what you finished,
+// writes a short reflection on the day, and what's left carries into tomorrow's suggested goals.
+function reflectionPart(cur, hr) {
+  if (cur.reflection && cur.reflection.summary) {
+    const r = el('div', 'intent-reflect done');
+    r.append(el('div', 'ir-h', '🌙 Evening reflection'), el('div', 'ir-sum', cur.reflection.summary));
+    if ((cur.reflection.carry || []).length) {
+      const c = el('div', 'ir-carry'); c.append(el('span', 'ir-carry-h', 'Carry forward'));
+      cur.reflection.carry.forEach(t => c.append(el('span', 'ir-pill', t)));
+      r.append(c);
+    }
+    const again = el('button', 'intent-edit ir-again', 'Redo'); again.type = 'button';
+    again.onclick = () => { const n = intentionsNode(true); const d = { ...n.days[today()] }; delete d.reflection; n.days = { ...n.days, [today()]: d }; save(); renderEditor(); };
+    r.querySelector('.ir-h').append(again);
+    return r;
+  }
+  if (hr < 18) return null;
+  const box = el('div', 'intent-reflect');
+  box.append(el('div', 'ir-h', '🌙 How did today go?'));
+  const ta = el('textarea', 'ir-input');
+  ta.placeholder = 'What got done, what didn’t, how you felt…' + (/Mac/.test(navigator.platform) ? ' (press fn twice to dictate)' : '');
+  ta.rows = 2;
+  try { ta.value = localStorage.getItem('notes-reflect-draft-' + today()) || ''; } catch (e) {}
+  ta.oninput = () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 220) + 'px'; try { localStorage.setItem('notes-reflect-draft-' + today(), ta.value); } catch (e) {} };
+  const go = el('button', 'ir-go', 'Reflect'); go.type = 'button';
+  const send = async () => {
+    const text = ta.value.trim(); if (!text) { ta.focus(); return; }
+    go.disabled = true; go.textContent = 'Thinking…';
+    try {
+      const r = await fetch('/api/intention/reflect', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ day: today(), text }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || 'Could not reflect right now.');
+      const n = intentionsNode(true), d = n.days[today()];
+      if (!d) return;
+      const done = new Set(j.done || []);
+      const items = d.items ? d.items.map(i => (done.has(i.id) ? { ...i, done: true } : i)) : d.items;
+      const k = items ? items.filter(i => i.done).length : 0;
+      const outcome = items ? (k === items.length ? 'yes' : k ? 'partly' : (j.outcome || 'no')) : (j.outcome || d.done);
+      n.days = { ...n.days, [today()]: { ...d, ...(items ? { items } : {}), done: outcome, checkedAt: Date.now(),
+        reflection: { text: text.slice(0, 4000), summary: j.summary || '', carry: j.carry || [], at: Date.now() } } };
+      n.updated = Date.now();
+      save();
+      try { localStorage.removeItem('notes-reflect-draft-' + today()); } catch (e) {}
+      renderEditor();
+      toast(done.size ? `Ticked ${plural(done.size, 'item')}. Tomorrow’s suggestions will pick up the rest.` : 'Saved. Tomorrow’s suggestions will pick this up.');
+    } catch (e) { toast(e.message); go.disabled = false; go.textContent = 'Reflect'; }
+  };
+  go.onclick = send;
+  ta.onkeydown = e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); send(); } };
+  const row = el('div', 'ir-row'); row.append(ta, go);
+  box.append(row);
+  return box;
+}
+// First open after 6 PM with an intention and no reflection yet: a gentle nudge (once a day).
+function remindReflection() {
+  const cur = intentionFor(today());
+  if (new Date().getHours() < 18 || !cur || cur.reflection) return;
+  try { if (localStorage.getItem('notes-reflect-nudge') === today()) return; localStorage.setItem('notes-reflect-nudge', today()); } catch (e) {}
+  setTimeout(() => toast('How did today go? Reflect on your intention.', 'Reflect', () => { goHome(); setTimeout(() => { const t = document.querySelector('.ir-input'); if (t) { t.scrollIntoView({ block: 'center' }); t.focus(); } }, 120); }), 1500);
 }
 
 // ---------- upcoming: your calendar + dated pages, as a simple list by day ----------
@@ -3379,7 +3457,13 @@ async function loadCalItems() {
   calLoading = true;
   try { const r = await dashApi(`/${d.id}/items`); calItems = Array.isArray(r) ? r : (r.items || []); } catch (e) {} finally { calLoading = false; }
   if (!current && !calView && !board && !dashId) { const box = document.querySelector('.upcoming'); if (box) box.replaceWith(upcomingList()); }
+  // Live: while Home is open, check again soon (every 8 s while an event is being added, else every minute).
+  clearTimeout(calTimer);
+  const pending = (calItems || []).some(it => (it.data || it).status === 'Requested');
+  calTimer = setTimeout(() => { if (!current && !calView && !board && !dashId && !document.hidden) loadCalItems(); else calTimer = null; }, pending ? 8000 : 60000);
 }
+let calTimer = null;
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !current && !calView && !board && !dashId && calDash()) loadCalItems(); });
 const upDayLabel = d => { const diff = dayDiff(today(), d); return diff === 0 ? 'Today' : diff === 1 ? 'Tomorrow' : parseDay(d).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' }); };
 function upcomingList() {
   const box = el('div', 'upcoming');
@@ -3408,6 +3492,7 @@ function upcomingList() {
         li.append(el('span', 'up-title', r.v.title || r.v.request || 'Event'));
         if (r.v.location) li.append(el('span', 'up-where', r.v.location));
         if (r.v.status === 'Requested') li.append(el('span', 'up-pending', 'adding to Google Calendar…'));
+        if (r.v.status === 'Added') li.append(el('span', 'up-pending done', 'added'));
       } else {
         const ic = el('span', 'up-ic'); ic.append(itemIcon(r.n, 14));
         li.append(ic, el('span', 'up-title', r.n.name || 'Untitled'));
@@ -3430,7 +3515,7 @@ function upcomingList() {
       try { const r = await fetch('/api/event/parse', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, today: today() }) }); if (r.ok) ev = await r.json(); } catch (e) {}
       await dashApi(`/${d.id}/items`, { method: 'POST', body: { ...ev, status: 'Requested', request: text } });
       await dashApi(`/${d.id}/refresh`, { method: 'POST', body: {} }).catch(() => {});
-      toast(`“${ev.title}” on ${upDayLabel(ev.date)}${ev.time ? ' at ' + ev.time : ''}. Claude adds it to Google Calendar within the hour.`);
+      toast(`“${ev.title}” on ${upDayLabel(ev.date)}${ev.time ? ' at ' + ev.time : ''}. Claude adds it to Google Calendar in a few seconds.`);
       calItems = null; await loadCalItems();
     } catch (e) { toast(e.message || 'Could not add that.'); }
     finally { input.disabled = false; input.placeholder = 'Add an event… e.g. lunch with Sam Friday 1pm'; }
@@ -3939,6 +4024,21 @@ function mentionTask(editor, { from, to, quote, agent }) {
   return c.id;
 }
 if (window.NotesEditor) Object.assign(NotesEditor.comments.hooks, { start: startComment, open: openThread, mention: mentionTask });
+// ⌘K "Pull context": Claude checks Slack, email, calendar, meetings, the CRM and your notes for what's relevant to the
+// selected text (or the line the cursor is on) and writes it under that line. Runs through the Mac helper.
+function pullContext() {
+  if (!ed) return;
+  const st = ed.state, sel = st.selection;
+  let from = sel.from, to = sel.to;
+  if (sel.empty) { const $p = sel.$from; from = $p.start(); to = $p.end(); }
+  const quote = st.doc.textBetween(from, to, ' ').trim();
+  if (!quote) { toast('Put the cursor on a line (or select text) to pull context for.'); return; }
+  const id = mentionTask(ed, { from, to, quote, agent: 'claude' });
+  const c = id && threadOf(id);
+  if (!c) return;
+  c.text = `Pull context for this: find what's relevant in my Slack, email, calendar, meeting notes, Attio and notes (and the web if useful), and add the useful bits under this line, saying where each came from.\n\n"${quote.slice(0, 1500)}"`;
+  save();
+}
 
 function submitDraft(text) {
   const n = db.nodes[current], d = commentDraft;
@@ -5202,7 +5302,7 @@ async function boot() {
     }
     remindCleanup();
     remindLate();
-    remindIntention();
+    remindIntention(); remindReflection();
     loadDashboards().catch(() => {});
   } catch (e) {
     setStatus("Can't reach the server", true);

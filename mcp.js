@@ -367,9 +367,10 @@ function buildServer(pool, whoIsConnected) {
     const status = d => (d.done ? ` (${d.done === 'yes' ? 'did it' : d.done === 'partly' ? 'partly' : 'not done'})` : '');
     return keys.map(k => {
       const d = all[k];
-      if (!Array.isArray(d.items) || !d.items.length) return `- ${k}: "${d.text}"${status(d)}`;
+      const r = d.reflection && d.reflection.summary ? `\n  Evening reflection: ${d.reflection.summary}` + (d.reflection.carry && d.reflection.carry.length ? `\n  Carry forward: ${d.reflection.carry.join('; ')}` : '') : '';
+      if (!Array.isArray(d.items) || !d.items.length) return `- ${k}: "${d.text}"${status(d)}${r}`;
       const groups = [...new Set(d.items.map(i => i.group || ''))];
-      return `- ${k}${status(d)}:\n` + groups.map(g => (g ? `  ${g}:\n` : '') + d.items.filter(i => (i.group || '') === g).map(i => `${g ? '    ' : '  '}- [${i.done ? 'x' : ' '}] ${i.text}`).join('\n')).join('\n');
+      return `- ${k}${status(d)}:\n` + groups.map(g => (g ? `  ${g}:\n` : '') + d.items.filter(i => (i.group || '') === g).map(i => `${g ? '    ' : '  '}- [${i.done ? 'x' : ' '}] ${i.text}`).join('\n')).join('\n') + r;
     }).join('\n');
   }));
 
@@ -975,7 +976,16 @@ function mount(app, pool, express) {
           tasks.push({ id: c.id, note: n.name, note_id: n.id, status: c.status || 'todo', text: c.text || '', quote: c.quote || '', last_at: last.at || c.at });
         }
       }
-      res.set('Cache-Control', 'no-store').json({ tasks });
+      // The Calendar dashboard (if any): the helper keeps it in sync and adds typed events right away.
+      let calendar = null;
+      if (who === 'claude') {
+        const r = await pool.query(`select d.id, count(i.id) filter (where i.data->>'status' = 'Requested')::int as requested,
+            max(i.updated_at) filter (where i.data->>'status' = 'Requested') as last_request
+          from dashboards d left join dashboard_items i on i.dashboard_id = d.id
+          where d.data->>'template' = 'calendar' group by d.id order by d.id limit 1`).catch(() => ({ rows: [] }));
+        if (r.rows[0]) calendar = { id: r.rows[0].id, requested: r.rows[0].requested, last_request: r.rows[0].last_request ? new Date(r.rows[0].last_request).getTime() : 0 };
+      }
+      res.set('Cache-Control', 'no-store').json({ tasks, calendar });
     } catch (e) {
       console.error('Queue failed:', e);
       res.status(500).json({ error: 'Internal error' });
