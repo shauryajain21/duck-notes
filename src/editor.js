@@ -16,7 +16,7 @@ import { Details, DetailsSummary, DetailsContent } from '@tiptap/extension-detai
 import { Image } from './image.js';
 import { LinkChip, isShopUrl } from './links.js';
 import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table';
-import { AgentMention, mentionMenu, emojiMenu } from './pickers.js';
+import { AgentMention, SubListChoice, mentionMenu, emojiMenu } from './pickers.js';
 import { BLOCKS, turnInto, currentBlock, attachSelectionToolbar, attachTouchToolbar, slashMenu } from './formatting.js';
 import { AgentCallout, UserCallout, agentLogo, agentLabel, agentName } from './callout.js';
 import { CommentMark, commentHooks, commentRanges, addCommentMark, removeCommentMark, anchorByQuote, focusComment } from './comments.js';
@@ -337,6 +337,7 @@ window.NotesEditor = {
         TableHeader,
         TableCell,
         AgentMention,
+        SubListChoice,
         ProductList,
         ProductCard,
         PasteLinks,

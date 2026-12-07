@@ -2,7 +2,7 @@
 //   @  mention an agent (Claude, Instinct, Grok). Finish the line and press Enter: it becomes a task for them.
 //   :  insert an emoji (":fire" → 🔥).
 // A mention is stored in the note's markdown as <span data-mention="claude" data-task="c123"></span>.
-import { Node } from '@tiptap/core';
+import { Node, Extension } from '@tiptap/core';
 import { Plugin } from '@tiptap/pm/state';
 import { agentLogo, agentName } from './callout.js';
 import { commentHooks } from './comments.js';
@@ -186,4 +186,55 @@ export function emojiMenu(editor) {
     },
     choose: (e, r) => editor.chain().focus().deleteRange(r).insertContent(e).run(),
   });
+}
+
+// Tab in a bulleted, numbered or arrow list: indent, then offer what the sub-list should be.
+// 1 / 2 / 3 (or click) picks; anything else keeps the same kind as the list above.
+const SUB_KINDS = [['bulletList', '•', 'Bullets', 'toggleBulletList'], ['arrowList', '→', 'Arrows', 'toggleArrowList'], ['orderedList', '1.', 'Numbers', 'toggleOrderedList']];
+export const SubListChoice = Extension.create({
+  name: 'subListChoice',
+  priority: 1050,
+  addKeyboardShortcuts() {
+    return {
+      Tab: () => {
+        const editor = this.editor;
+        if (!editor.isActive('listItem') || editor.isActive('taskItem')) return false;
+        if (!editor.can().sinkListItem('listItem')) return false;
+        editor.chain().focus().sinkListItem('listItem').run();
+        showChoice(editor);
+        return true;
+      },
+    };
+  },
+});
+let choiceBox = null;
+function showChoice(editor) {
+  if (choiceBox) choiceBox.remove();
+  const kindNow = () => (SUB_KINDS.find(([t]) => editor.isActive(t)) || SUB_KINDS[0])[0];
+  const box = document.createElement('div');
+  box.className = 'sublist-choice';
+  SUB_KINDS.forEach(([type, mark, label, cmd], i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'slc-opt' + (type === kindNow() ? ' on' : '');
+    b.innerHTML = `<span class="slc-mark">${mark}</span><span>${label}</span><kbd>${i + 1}</kbd>`;
+    b.onmousedown = e => e.preventDefault();
+    b.onclick = () => choose(type, cmd);
+    box.append(b);
+  });
+  document.body.append(box);
+  choiceBox = box;
+  const c = editor.view.coordsAtPos(editor.state.selection.from);
+  box.style.left = Math.max(8, Math.min(c.left, innerWidth - box.offsetWidth - 8)) + 'px';
+  box.style.top = (c.bottom + 6 + box.offsetHeight > innerHeight - 8 ? c.top - box.offsetHeight - 6 : c.bottom + 6) + 'px';
+  const close = () => { if (choiceBox === box) { box.remove(); choiceBox = null; } editor.off('selectionUpdate', onMove); document.removeEventListener('keydown', onKey, true); };
+  function choose(type, cmd) { if (kindNow() !== type) editor.chain().focus()[cmd]().run(); close(); }
+  const onKey = e => {
+    const n = { 1: 0, 2: 1, 3: 2 }[e.key];
+    if (n !== undefined && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); e.stopPropagation(); choose(SUB_KINDS[n][0], SUB_KINDS[n][3]); return; }
+    if (e.key !== 'Shift') close();
+  };
+  let moves = 0;
+  const onMove = () => { if (++moves > 1) close(); };
+  setTimeout(() => { document.addEventListener('keydown', onKey, true); editor.on('selectionUpdate', onMove); }, 0);
+  setTimeout(close, 6000);
 }
