@@ -3449,9 +3449,13 @@ function upcomingList() {
   });
   addEventListener('mousemove', e => {
     if (!start) return;
+    // The button is already up but the mouseup never reached us (released outside the window, or WebKit
+    // turned it into a drag): finish now instead of leaving the box hanging until the next click.
+    if (!(e.buttons & 1)) { finish(); return; }
     if (!box) {
       if (Math.abs(e.clientX - start.x) + Math.abs(e.clientY - start.y) < 6) return;
-      box = el('div', 'marquee'); document.body.append(box); ed.commands.blur();
+      box = el('div', 'marquee'); document.body.append(box);
+      ed.view.dom.blur();  // now, not a frame later like commands.blur(), which could undo the selection made on release
     }
     e.preventDefault();
     const r = { left: Math.min(start.x, e.clientX), top: Math.min(start.y, e.clientY), right: Math.max(start.x, e.clientX), bottom: Math.max(start.y, e.clientY) };
@@ -3464,26 +3468,32 @@ function upcomingList() {
       return { from: ed.view.posAtDOM(b, 0), to: ed.view.posAtDOM(b, b.childNodes.length) };
     });
   });
-  addEventListener('mouseup', () => {
+  const select = ranges => {
+    const doc = ed.state.doc;
+    const lo = Math.max(0, Math.min(...ranges.map(r => r.from)) - 1), hi = Math.min(doc.content.size, Math.max(...ranges.map(r => r.to)) + 1);
+    let from = null, to = null;
+    doc.nodesBetween(lo, hi, (n, p) => { if (n.isText) { if (from === null) from = p; to = p + n.nodeSize; } });
+    if (from === null) return false;
+    // Set the selection, then focus the view right away (no extra frame for anything to undo it).
+    ed.commands.setTextSelection({ from, to });
+    ed.view.focus();
+    return true;
+  };
+  function finish() {
     if (!start) return;
     start = null;
     if (!box) return;
     box.remove(); box = null; clearMarks();
     const ranges = picked; picked = [];
     if (!ranges.length || !ed) return;
-    // After the click that follows mouseup, so nothing collapses the selection.
-    setTimeout(() => {
-      try {
-        const doc = ed.state.doc;
-        const lo = Math.max(0, Math.min(...ranges.map(r => r.from)) - 1), hi = Math.min(doc.content.size, Math.max(...ranges.map(r => r.to)) + 1);
-        let from = null, to = null;
-        doc.nodesBetween(lo, hi, (n, p) => { if (n.isText) { if (from === null) from = p; to = p + n.nodeSize; } });
-        if (from === null) return;
-        ed.chain().focus().setTextSelection({ from, to }).run();
-        toast(`${plural(ranges.length, 'block')} selected. Use the toolbar, or ⌫ to delete.`);
-      } catch (err) { console.warn('Block select failed:', err); }
-    }, 0);
-  });
+    try { if (!select(ranges)) return; } catch (err) { console.warn('Block select failed:', err); return; }
+    toast(`${plural(ranges.length, 'block')} selected. Use the toolbar, or ⌫ to delete.`);
+    // Again after the click that follows mouseup, in case anything collapsed it.
+    setTimeout(() => { try { if (ed && ed.state.selection.empty) select(ranges); } catch (e) {} }, 0);
+  }
+  addEventListener('mouseup', finish);
+  addEventListener('dragstart', e => { if (start) e.preventDefault(); });
+  addEventListener('blur', () => { if (start) { start = null; picked = []; if (box) { box.remove(); box = null; } clearMarks(); } });
 })();
 
 // ---------- scratchpad ----------
