@@ -13,6 +13,7 @@ import { Highlight } from '@tiptap/extension-highlight';
 import { RedText, GreyText } from './textcolor.js';
 import { SpaceHighlight, Medal, SPACE, priority, medalSvg, medals, nextMedal, clearMedals } from './space.js';
 import { Details, DetailsSummary, DetailsContent } from '@tiptap/extension-details';
+import { Image } from './image.js';
 import { BLOCKS, turnInto, currentBlock, attachSelectionToolbar, attachTouchToolbar, slashMenu } from './formatting.js';
 import { AgentCallout, agentLogo, agentLabel, agentName } from './callout.js';
 import { CommentMark, commentHooks, commentRanges, addCommentMark, removeCommentMark, anchorByQuote, focusComment } from './comments.js';
@@ -324,6 +325,7 @@ window.NotesEditor = {
         }),
         TaskList,
         TaskItem.configure({ nested: true }),
+        Image,
         ProductList,
         ProductCard,
         PasteLinks,

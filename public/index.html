@@ -891,6 +891,9 @@
     padding: 5px max(8px, env(safe-area-inset-right)) max(5px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
     box-shadow: 0 -2px 12px rgba(40, 36, 30, .08); }
   .kbbar[hidden] { display: none; }
+  /* Images (pictures and agents' charts) */
+  .prose img.note-img { display: block; max-width: 100%; height: auto; margin: 10px 0; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); }
+  .prose img.note-img.ProseMirror-selectednode { outline: 2px solid var(--accent); outline-offset: 2px; }
   /* Keyboard open on a phone: the app is exactly the visible area (no sliding under the clock); the bar sits on the keyboard */
   html.kb-open, html.kb-open body { height: var(--vvh, 100%); overflow: hidden; }
   html.kb-open .app { height: var(--vvh, 100dvh); }
