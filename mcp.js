@@ -869,6 +869,37 @@ function mount(app, pool, express) {
       if (!res.headersSent) res.status(500).json({ jsonrpc: '2.0', error: { code: -32603, message: 'Internal error' }, id: null });
     }
   };
+  // Read-only queue for a local helper that starts an agent the moment it has work (scripts/claude-worker.js):
+  // open tasks for that agent whose latest message is from the user (a new task, or a reply after the agent's last word).
+  app.get('/mcp/:token/:agent/queue', async (req, res) => {
+    if (!tokenOk(req.params.token)) return res.status(401).json({ error: 'Unauthorized' });
+    const who = String(req.params.agent || '').toLowerCase();
+    if (!AGENT_LINKS.includes(who)) return res.status(404).json({ error: 'Unknown agent' });
+    try {
+      const nodes = await load(pool);
+      const tasks = [];
+      for (const n of Object.values(nodes)) {
+        if (n.type !== 'note') continue;
+        for (const c of n.comments || []) {
+          if (!isTaskC(c) || c.assignee !== who) continue;
+          // Messages are the task itself and replies with text (status moves alone don't count).
+          const replies = (c.replies || []).filter(r => String(r.text || '').trim());
+          const last = replies.length ? replies[replies.length - 1] : { by: c.by, at: c.at };
+          if (last.by !== 'you') continue;
+          // A done task only comes back when you reply after it was finished.
+          if (c.status === 'done') {
+            const doneAt = Math.max(0, ...(c.replies || []).filter(r => r.status === 'done').map(r => r.at || 0));
+            if (!replies.length || (last.at || 0) <= doneAt) continue;
+          }
+          tasks.push({ id: c.id, note: n.name, note_id: n.id, status: c.status || 'todo', text: c.text || '', quote: c.quote || '', last_at: last.at || c.at });
+        }
+      }
+      res.set('Cache-Control', 'no-store').json({ tasks });
+    } catch (e) {
+      console.error('Queue failed:', e);
+      res.status(500).json({ error: 'Internal error' });
+    }
+  });
   app.all('/mcp', json, handle);
   app.all('/mcp/:token', json, handle);
   app.all('/mcp/:token/:agent', json, handle);

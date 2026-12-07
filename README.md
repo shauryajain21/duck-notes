@@ -11,6 +11,7 @@ A personal notes app you host yourself: a calm, Notion-style editor, a ⌘K comm
 - **Prioritise with medals.** Turn on medal mode (⌥⌘P) and click lines in order: gold 1, silver 2, bronze 3…
 - **Dashboards.** Live boards for Shopping (wishlist and purchases by category), Money (daily spending, income, balances) and People (who you talk to, who to catch up with), plus custom ones with your own fields. You and your agents (Claude, Instinct, Grok bots) keep them up to date, on a schedule or when you press Refresh; syncs never duplicate.
 - **Comment and assign.** Comment on any text, or assign it as a task to Claude or another agent. Each agent gets a dashboard with status, updates and notes.
+- **Claude works on tasks right away.** With the Mac helper installed, assigning text to Claude (or replying to its task) starts a Claude Code run within seconds, on your Claude plan.
 - **Work with Claude over MCP.** Claude can read, write, comment, plan and work on its tasks through a built-in MCP connector, within short, readable writing limits. What it adds is marked with its logo.
 - **Stay safe.** Every edit is kept in version history, deleted pages can be brought back, and pages you haven't opened in a week get a gentle clean-up reminder.
 - **Extras:** shopping links become product cards, Fix writing corrects typos with AI, and a bug button logs bugs and feature ideas to a running list.
@@ -77,6 +78,14 @@ zsh scripts/agent-link.sh instinct   # or claude, chatgpt, gemini
 ```
 
 It copies `https://<your server>/mcp/<token>/<agent>` to your clipboard. Agents connecting without one are recognised by the name their software reports.
+
+**Instant Claude on your Mac.** To have tasks you assign to Claude start straight away, in Claude Code (your Claude plan, not an API key):
+
+```bash
+zsh scripts/install-claude-worker.sh   # --uninstall to remove
+```
+
+A small login item checks Claude's queue every 5 seconds. When you assign a task or reply to one, it runs `claude -p` on it with the notes connector, web search and web fetch, and Claude posts its answer on the task. Tasks added by other agents don't start it. It needs `claude` signed in (`claude auth login`) and the `notes` connector added to Claude Code, and it runs while your Mac is awake. Log: `~/Library/Logs/duck-notes-claude-worker.log`.
 
 ## Develop
 
