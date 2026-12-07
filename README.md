@@ -4,13 +4,14 @@ A personal notes app you host yourself: a calm, Notion-style editor, a ⌘K comm
 
 ## What it does
 
-- **Write like Notion.** Markdown as you type, a `/` menu for blocks (headings, to-dos, toggles, subpages), a selection toolbar, red text (⌥⌘R) for what matters, grey text (⌥⌘G) for what doesn't, arrow lists (type `->` at the start of a line) and space-themed highlights (galaxy, sun, Mars, asteroid).
+- **Write like Notion.** Markdown as you type, a `/` menu for blocks (headings, to-dos, toggles, callouts, subpages), images, a selection toolbar, red text (⌥⌘R) for what matters, grey text (⌥⌘G) for what doesn't, arrow lists (type `->` at the start of a line) and space-themed highlights (galaxy, sun, Mars, asteroid).
 - **Find anything with ⌘K.** Searches titles, the text inside pages, sections and actions, and forgives typos. Delete a highlighted page with ⌘⌫ (or its trash icon), with Undo. **⌘N** asks for a section, then a folder.
 - **Organise** pages in sections and folders, with subpages inside pages.
 - **Plan on a calendar.** Give a page a day or a range of days by dragging across the month view.
 - **Prioritise with medals.** Turn on medal mode (⌥⌘P) and click lines in order: gold 1, silver 2, bronze 3…
 - **Dashboards.** Live boards for Shopping (wishlist and purchases by category), Money (daily spending, income, balances) and People (who you talk to, who to catch up with), plus custom ones with your own fields. You and your agents (Claude, Instinct, Grok bots) keep them up to date, on a schedule or when you press Refresh; syncs never duplicate.
-- **Comment and assign.** Comment on any text, or assign it as a task to Claude or another agent. Each agent gets a dashboard with status, updates and notes.
+- **Comment and assign.** Comment on any text, or assign it as a task to Claude or another agent. Each agent gets a board with status, updates and notes; every card shows when it was assigned and last moved, and tasks stuck for 7 days drop into a Too late column.
+- **Tags.** Tag pages under their title (#work, #linkedin); type `#` in ⌘K to browse a tag.
 - **Claude works on tasks right away.** With the Mac helper installed, assigning text to Claude (or replying to its task) starts a Claude Code run within seconds, on your Claude plan.
 - **Work with Claude over MCP.** Claude can read, write, comment, plan and work on its tasks through a built-in MCP connector, within short, readable writing limits. What it adds is marked with its logo.
 - **Stay safe.** Every edit is kept in version history, deleted pages can be brought back, and pages you haven't opened in a week get a gentle clean-up reminder.

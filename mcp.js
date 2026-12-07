@@ -211,9 +211,19 @@ function findThread(nodes, id) {
   }
   throw new UserError(`No comment or task with id "${id}". Use list_comments or list_tasks to find it.`);
 }
+// Page tags: node.tags = ['work', 'linkedin'].
+const cleanTag = t => String(t || '').toLowerCase().replace(/^#+/, '').trim().replace(/\s+/g, '-').replace(/[^\p{L}\p{N}_-]/gu, '').slice(0, 24);
+const tagLabel = (n, prefix) => (Array.isArray(n.tags) && n.tags.length ? prefix + n.tags.map(t => '#' + t).join(' ') : '');
+// Open tasks with no status change, update or notes for 7+ days show as "too late" on the boards.
+function staleDays(c) {
+  if (!isTaskC(c) || c.status === 'done') return 0;
+  const last = Math.max(c.at || 0, c.notesAt || 0, ...(c.replies || []).map(r => r.at || 0));
+  const days = Math.floor((Date.now() - last) / 86400000);
+  return days >= 7 ? days : 0;
+}
 function formatThread(c, n) {
   const head = isTaskC(c)
-    ? `- Task for ${nameOf(c.assignee)} [${STATUS[c.status] || 'To do'}] (task id ${c.id})`
+    ? `- Task for ${nameOf(c.assignee)} [${STATUS[c.status] || 'To do'}] (task id ${c.id})${staleDays(c) ? ` [too late: no move in ${staleDays(c)} days]` : ''}`
     : `- Comment${c.resolved ? ' [resolved]' : ''} (comment id ${c.id})`;
   const lines = [`${head} in "${n.name}" (note id ${n.id})`];
   lines.push(`  On: "${c.quote || 'the whole page'}"${c.quote && !String(n.body).includes(`data-comment="${c.id}"`) && isOpenC(c) ? ' (that text has since changed)' : ''}`);
@@ -311,7 +321,8 @@ function buildServer(pool, whoIsConnected) {
     const nodes = await load(pool);
     const words = query.toLowerCase().split(/\s+/).filter(Boolean);
     const hits = Object.values(nodes).filter(n => n.type === 'note').map(n => {
-      const body = readable(n.body, nodes), hay = (n.name + '\n' + body).toLowerCase();
+      const tags = (Array.isArray(n.tags) ? n.tags : []).map(t => '#' + t).join(' ');
+      const body = readable(n.body, nodes), hay = (n.name + '\n' + tags + '\n' + body).toLowerCase();
       if (!words.every(w => hay.includes(w))) return null;
       const score = words.reduce((s, w) => s + (n.name.toLowerCase().includes(w) ? 5 : 0) + hay.split(w).length - 1, 0);
       const i = body.toLowerCase().indexOf(words[0]);
@@ -319,8 +330,26 @@ function buildServer(pool, whoIsConnected) {
       return { n, score, snippet: snippet.replace(/\s+/g, ' ').trim() };
     }).filter(Boolean).sort((a, b) => b.score - a.score || (b.n.updated || 0) - (a.n.updated || 0)).slice(0, limit);
     if (!hits.length) return `No notes match "${query}".`;
-    return hits.map(h => `- ${h.n.name} (id ${h.n.id}, in ${pathOf(nodes, h.n)}${hasDates(h.n) ? `, dates ${datesLabel(h.n.dates)}` : ''})\n  ${h.snippet}`).join('\n');
+    return hits.map(h => `- ${h.n.name} (id ${h.n.id}, in ${pathOf(nodes, h.n)}${hasDates(h.n) ? `, dates ${datesLabel(h.n.dates)}` : ''}${tagLabel(h.n, ', tags ')})\n  ${h.snippet}`).join('\n');
   }));
+
+  server.registerTool('tag_note', {
+    title: 'Tag a note',
+    description: 'Add or remove tags on a page (short words like work or linkedin, shown as #work). search_notes finds pages by "#tag".',
+    inputSchema: {
+      note: z.string().min(1).describe('Note id or title'),
+      add: z.array(z.string()).optional().describe('Tags to add'),
+      remove: z.array(z.string()).optional().describe('Tags to remove'),
+    },
+    annotations: writes,
+  }, wrap(async ({ note, add = [], remove = [] }) => mutate(pool, data => {
+    const n = findNote(data.nodes, note);
+    const gone = new Set(remove.map(cleanTag));
+    const tags = [...new Set([...(Array.isArray(n.tags) ? n.tags : []), ...add.map(cleanTag)])].filter(t => t && !gone.has(t)).slice(0, 12);
+    if (tags.length) n.tags = tags; else delete n.tags;
+    n.updated = Date.now();
+    return tags.length ? `"${n.name}" is tagged ${tags.map(t => '#' + t).join(' ')}.` : `"${n.name}" has no tags now.`;
+  })));
 
   server.registerTool('read_note', {
     title: 'Read a note',
@@ -336,7 +365,7 @@ function buildServer(pool, whoIsConnected) {
     const dates = hasDates(n) ? ` · on the calendar ${datesLabel(n.dates)}` : '';
     const open = (n.comments || []).filter(isOpenC);
     const threads = open.length ? `\n\n---\nOpen comments and tasks on this page:\n${open.map(c => formatThread(c, n)).join('\n')}` : '';
-    return `# ${n.name}\n(id ${n.id} · in ${pathOf(nodes, n)}${dates} · last edited ${when})${subList}\n\n${readable(n.body, nodes) || '(empty)'}${threads}`;
+    return `# ${n.name}\n(id ${n.id} · in ${pathOf(nodes, n)}${dates}${tagLabel(n, ' · tags ')} · last edited ${when})${subList}\n\n${readable(n.body, nodes) || '(empty)'}${threads}`;
   }));
 
   server.registerTool('create_note', {

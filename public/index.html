@@ -293,6 +293,22 @@
   .fixbtn svg { color: var(--accent); }
   .fixbtn:hover { background: var(--hover); }
   .fixbtn:disabled { opacity: .7; cursor: progress; }
+  .tagrow { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .tagpill { display: inline-flex; align-items: center; height: 26px; border-radius: 13px; background: var(--sel); color: var(--accent); font-size: 12.5px; }
+  .tagpill button { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; padding: 0; }
+  .tagname { padding: 0 2px 0 10px !important; height: 26px; }
+  .tagx { width: 22px; height: 26px; opacity: .55; font-size: 14px !important; border-radius: 0 13px 13px 0; }
+  .tagx:hover { opacity: 1; }
+  .fixbtn.tagadd { padding-left: 8px; padding-right: 8px; }
+  .tagpop { position: fixed; z-index: 60; width: 240px; padding: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(40, 36, 30, .14); }
+  .tag-input { width: 100%; height: 34px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink);
+    font: inherit; font-size: 14px; outline: none; box-sizing: border-box; }
+  .tag-input:focus { border-color: var(--accent); }
+  .tag-sugg { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .tag-opt { border: 0; height: 26px; padding: 0 10px; border-radius: 13px; background: var(--panel); color: var(--ink); font-size: 12.5px; cursor: pointer; }
+  .tag-opt.on, .tag-opt:hover { background: var(--sel); color: var(--accent); }
+  .tag-hint { color: var(--muted); font-size: 12.5px; padding: 2px 2px; }
   .fixbtn.busy svg { animation: spinwand 1s linear infinite; }
   @keyframes spinwand { to { transform: rotate(360deg); } }
   .toast { position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translateX(-50%);
@@ -596,7 +612,10 @@
   .board-status.muted { color: var(--muted); }
   .board-when { color: var(--muted); font-size: 12px; margin-top: 6px; }
   .board-notes { font-size: 14px; max-height: 220px; overflow: auto; }
-  .board-cols { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; align-items: start; }
+  .board-cols { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; align-items: start; }
+  .board-col.s-late { background: rgba(194, 65, 12, .06); } .board-col.s-late .dot { background: #c2410c; }
+  .task-when.late { color: #c2410c; font-weight: 600; }
+  @media (max-width: 1100px) and (min-width: 701px) { .board-cols { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   .board-col { background: var(--panel); border-radius: 12px; padding: 10px; min-height: 120px; }
   .board-col-h { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; padding: 2px 4px 10px; }
   .board-col-h .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
@@ -2114,7 +2133,7 @@ function searchPages(q, tokens, scope) {
     const name = n.name || 'Untitled', path = pathOf(n);
     let s = 0, sub = path, ranges = null, t;
     if ((t = hit(name, tokens))) s = 20 + t * 3 + (name.toLowerCase() === whole ? 15 : 0);
-    else if ((t = hit(name + ' ' + path, tokens))) s = 12 + t;
+    else if ((t = hit(name + ' ' + path + ' ' + tagsOf(n).join(' '), tokens))) { s = 12 + t; if (tagsOf(n).length) sub = path + ' · ' + tagsOf(n).map(x => '#' + x).join(' '); }
     else if ((t = hit(plainOf(n), tokens))) { s = 6 + t; sub = snippet(plainOf(n), tokens); }
     else if (tokens.length === 1 && whole.length >= 4 && (ranges = subseq(name, whole))) s = 4;
     if (!s) continue;
@@ -2185,11 +2204,21 @@ function rootView() {
         const t2 = tokenize(q.slice(1));
         return [{ title: 'Commands', items: t2.length ? scoreCommands(commands(), t2) : commands() }];
       }
+      if (q.startsWith('#')) {
+        const want = cleanTag(q);
+        const tags = allTags().filter(([t]) => !want || t.includes(want));
+        const exact = want && tags.find(([t]) => t === want);
+        return [
+          ...(exact ? [{ title: `Tagged #${want}`, items: notes().filter(n => tagsOf(n).includes(want)).sort(byEdited).slice(0, 8).map(pageItem) }] : []),
+          { title: 'Tags', items: tags.slice(0, 12).map(tagItem) },
+        ];
+      }
       if (!q) {
         const cmds = commands();
         return [
           { title: 'Recent', items: notes().filter(n => n.id !== current).sort(byEdited).slice(0, 6).map(pageItem) },
           { title: 'Sections', items: [...kids(null, 'section'), ...(hasUnsorted() ? [ROOT] : [])].map(placeItem) },
+          ...(allTags().length ? [{ title: 'Tags', items: allTags().slice(0, 5).map(tagItem) }] : []),
           { title: 'This page', items: cmds.filter(x => x.page) },
           { title: 'Actions', items: cmds.filter(x => x.quick) },
         ];
@@ -2530,6 +2559,95 @@ function scheduleView(r) {
 }
 
 // Date button on a page: shows its days, opens a small picker.
+// ---------- tags ----------
+// node.tags = ['work', 'linkedin']: short lowercase words. Shown under the title; #tag in ⌘K finds them.
+const cleanTag = t => String(t || '').toLowerCase().replace(/^#+/, '').trim().replace(/\s+/g, '-').replace(/[^\p{L}\p{N}_-]/gu, '').slice(0, 24);
+const tagsOf = n => (Array.isArray(n && n.tags) ? n.tags : []);
+function allTags() {
+  const count = {};
+  notes().forEach(n => tagsOf(n).forEach(t => { count[t] = (count[t] || 0) + 1; }));
+  return Object.entries(count).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+}
+function setTags(id, tags) {
+  const n = db.nodes[id];
+  if (!n) return;
+  const clean = [...new Set(tags.map(cleanTag).filter(Boolean))].slice(0, 12);
+  if (clean.length) n.tags = clean; else delete n.tags;
+  n.updated = Date.now();
+  save(); refreshTags();
+}
+let tagRow = null;
+function refreshTags() {
+  const n = db.nodes[current];
+  if (!tagRow || !n) return;
+  tagRow.replaceChildren();
+  tagsOf(n).forEach(t => {
+    const pill = el('span', 'tagpill');
+    const name = el('button', 'tagname', '#' + t); name.type = 'button'; name.title = `Pages tagged #${t}`;
+    name.onclick = () => openPalette(tagView(t));
+    const x = el('button', 'tagx', '×'); x.type = 'button'; x.title = `Remove #${t}`; x.setAttribute('aria-label', `Remove tag ${t}`);
+    x.onclick = () => setTags(n.id, tagsOf(n).filter(y => y !== t));
+    pill.append(name, x);
+    tagRow.append(pill);
+  });
+  const addBtn = el('button', 'fixbtn tagadd'); addBtn.type = 'button'; addBtn.title = 'Tag this page';
+  addBtn.append(ui('tag', 14), document.createTextNode(tagsOf(n).length ? '' : 'Tag'));
+  addBtn.onclick = () => tagPicker(n.id, addBtn);
+  tagRow.append(addBtn);
+}
+// A small box under the button: type a tag (or pick an existing one), Enter adds it.
+function tagPicker(id, anchor) {
+  const n = db.nodes[id];
+  if (!n) return;
+  document.querySelectorAll('.tagpop').forEach(p => p.remove());
+  const pop = el('div', 'tagpop'), input = el('input', 'tag-input'), list = el('div', 'tag-sugg');
+  input.placeholder = 'Add a tag…'; input.setAttribute('aria-label', 'Tag name');
+  pop.append(input, list);
+  document.body.append(pop);
+  const r = anchor.getBoundingClientRect();
+  pop.style.left = Math.max(8, Math.min(r.left, innerWidth - 248)) + 'px';
+  pop.style.top = (r.bottom + 6) + 'px';
+  const close = () => { pop.remove(); document.removeEventListener('mousedown', outside, true); };
+  const outside = e => { if (!pop.contains(e.target) && !anchor.contains(e.target)) close(); };
+  setTimeout(() => document.addEventListener('mousedown', outside, true), 0);
+  const addTag = t => { t = cleanTag(t); if (!t) return; setTags(id, [...tagsOf(db.nodes[id]), t]); input.value = ''; draw(); };
+  const draw = () => {
+    const q = cleanTag(input.value), have = tagsOf(db.nodes[id]);
+    const opts = allTags().map(([t]) => t).filter(t => !have.includes(t) && (!q || t.includes(q))).slice(0, 6);
+    list.replaceChildren();
+    if (q && !have.includes(q) && !opts.includes(q)) opts.unshift(q);
+    opts.forEach((t, i) => {
+      const b = el('button', 'tag-opt' + (i === 0 ? ' on' : ''), '#' + t); b.type = 'button';
+      b.onmousedown = e => e.preventDefault();
+      b.onclick = () => addTag(t);
+      list.append(b);
+    });
+    if (!opts.length) list.append(el('div', 'tag-hint', have.length ? 'Type a new tag' : 'Type a tag, e.g. work'));
+  };
+  input.oninput = draw;
+  input.onkeydown = e => {
+    if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); const first = list.querySelector('.tag-opt'); addTag(cleanTag(input.value) ? input.value : first ? first.textContent : ''); }
+    else if (e.key === 'Escape') { e.preventDefault(); close(); }
+    else if (e.key === 'Backspace' && !input.value) { const have = tagsOf(db.nodes[id]); if (have.length) setTags(id, have.slice(0, -1)); draw(); }
+  };
+  draw();
+  input.focus();
+}
+// ⌘K: every page with one tag.
+function tagView(tag) {
+  return {
+    chips: ['#' + tag], placeholder: `Search pages tagged #${tag}…`,
+    foot: [['↑↓', 'Move'], ['↵', 'Open'], ['⌫', 'Back'], ['esc', 'Close']],
+    empty: `No pages tagged #${tag}.`,
+    build(q, tokens) {
+      const pages = notes().filter(n => tagsOf(n).includes(tag));
+      const items = q ? searchPages(q, tokens).filter(x => pages.some(p => p.id === x.id)) : pages.sort(byEdited).map(pageItem);
+      return [{ title: `Tagged #${tag}`, items }];
+    },
+  };
+}
+const tagItem = ([t, count]) => ({ icon: () => ui('hash', 16), title: '#' + t, sub: plural(count, 'page'), drill: true, go: () => tagView(t) });
+
 let dateChip = null;
 function refreshDateChip() {
   const n = db.nodes[current];
@@ -2995,13 +3113,13 @@ function renderBoard(who) {
 
   const tasks = allTasks(who);
   const cols = el('div', 'board-cols');
-  STATUSES.forEach(([s, label]) => {
-    const items = tasks.filter(t => (t.c.status || 'todo') === s)
-      .sort((x, y) => lastActivity(y.c) - lastActivity(x.c));
+  [...STATUSES, ['late', 'Too late']].forEach(([s, label]) => {
+    const items = tasks.filter(t => (s === 'late' ? isLate(t.c) : !isLate(t.c) && (t.c.status || 'todo') === s))
+      .sort((x, y) => (s === 'late' ? lastActivity(x.c) - lastActivity(y.c) : lastActivity(y.c) - lastActivity(x.c)));
     const col = el('div', 'board-col s-' + s);
     const ch = el('div', 'board-col-h'); ch.append(el('span', 'dot'), el('span', null, label), el('span', 'count', String(items.length)));
     col.append(ch);
-    if (!items.length) col.append(el('div', 'board-empty', s === 'todo' ? 'Nothing waiting.' : '—'));
+    if (!items.length) col.append(el('div', 'board-empty', s === 'todo' ? 'Nothing waiting.' : s === 'late' ? 'Nothing stuck. Tasks land here after 7 days without a move.' : '—'));
     items.slice(0, s === 'done' ? 12 : 100).forEach(({ c, n }) => col.append(taskCard(c, n)));
     cols.append(col);
   });
@@ -3009,6 +3127,20 @@ function renderBoard(who) {
   editor.append(wrap);
 }
 const lastActivity = c => Math.max(c.at || 0, c.notesAt || 0, ...(c.replies || []).map(r => r.at || 0));
+// An open task with no status change, update or note for 7 days is "too late".
+const LATE_MS = 7 * 24 * 60 * 60 * 1000;
+const isLate = c => (c.status || 'todo') !== 'done' && Date.now() - lastActivity(c) > LATE_MS;
+const shortDate = t => new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+function lateTasks() { return AGENTS.flatMap(([w]) => allTasks(w)).filter(t => isLate(t.c)); }
+// Once a day, if anything assigned to an agent has been stuck for a week, say so.
+function remindLate() {
+  const late = lateTasks();
+  if (!late.length) return;
+  const key = 'notes-late-reminded', day = today();
+  try { if (localStorage.getItem(key) === day) return; localStorage.setItem(key, day); } catch (e) {}
+  const who = late[0].c.assignee;
+  setTimeout(() => toast(`${plural(late.length, 'agent task')} ${late.length === 1 ? 'hasn’t' : 'haven’t'} moved in 7 days.`, 'See them', () => openBoard(who)), 2600);
+}
 function taskCard(c, n) {
   const card = el('button', 'task-card'); card.type = 'button';
   const page = el('div', 'task-page'); page.append(itemIcon(n, 13), el('span', null, n.name || 'Untitled'));
@@ -3017,7 +3149,9 @@ function taskCard(c, n) {
   const last = [...(c.replies || [])].reverse().find(r => r.text);
   if (last) { const u = el('div', 'task-update'); u.append(whoMark(last.by, 13), el('span', null, last.text)); card.append(u); }
   if (c.notes) card.append(el('div', 'task-notes', 'Notes: ' + c.notes));
-  card.append(el('div', 'task-when', ago(lastActivity(c))));
+  const moved = lastActivity(c), days = Math.floor((Date.now() - moved) / 86400000);
+  card.append(el('div', 'task-when' + (isLate(c) ? ' late' : ''),
+    `Assigned ${shortDate(c.at)} · ` + (isLate(c) ? `stuck ${days} days` : moved > (c.at || 0) ? `moved ${ago(moved)}` : 'not started')));
   card.onclick = () => openTask(n.id, c.id);
   return card;
 }
@@ -3878,6 +4012,9 @@ function renderEditor() {
   hist.append(ui('history', 14), document.createTextNode('History'));
   hist.onclick = openHistory;
   meta.append(hist);
+  tagRow = el('span', 'tagrow');
+  meta.append(tagRow);
+  refreshTags();
 
   title.oninput = () => {
     if (/[\r\n]/.test(title.value)) title.value = title.value.replace(/[\r\n]+/g, ' ');
@@ -3981,6 +4118,7 @@ async function boot() {
       else if (act === 'calendar') openCalendar();
     }
     remindCleanup();
+    remindLate();
     loadDashboards().catch(() => {});
   } catch (e) {
     setStatus("Can't reach the server", true);
