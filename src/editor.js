@@ -17,7 +17,7 @@ import { Image } from './image.js';
 import { LinkChip, isShopUrl } from './links.js';
 import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table';
 import { AgentMention, SubListChoice, mentionMenu, emojiMenu } from './pickers.js';
-import { BLOCKS, turnInto, currentBlock, attachSelectionToolbar, attachTouchToolbar, slashMenu } from './formatting.js';
+import { BLOCKS, turnInto, currentBlock, attachSelectionToolbar, attachTouchToolbar, slashMenu, assistHooks } from './formatting.js';
 import { AgentCallout, UserCallout, agentLogo, agentLabel, agentName } from './callout.js';
 import { CommentMark, commentHooks, commentRanges, addCommentMark, removeCommentMark, anchorByQuote, focusComment } from './comments.js';
 import { Subpage, pageHooks } from './subpage.js';
@@ -303,6 +303,7 @@ window.NotesEditor = {
   agentLabel,
   agentName,
   space: { kinds: SPACE, priority, medalSvg, medals, nextMedal, clearMedals },
+  assist: assistHooks,
   comments: { hooks: commentHooks, ranges: commentRanges, add: addCommentMark, remove: removeCommentMark, anchorByQuote, focus: focusComment },
   create(element, markdown, onChange, opts = {}) {
     const editor = new Editor({

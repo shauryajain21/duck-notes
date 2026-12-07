@@ -643,6 +643,31 @@
     color: var(--ink); font: inherit; font-size: 16px; line-height: 1.45; outline: none; text-align: center; resize: none; display: block; }
   .intent-input.multi { text-align: left; }
   .intent-hint { font-size: 11.5px; color: var(--muted); margin-top: 6px; }
+  .intent-sugg { text-align: left; margin-top: 12px; padding: 10px; border-radius: 12px; background: var(--panel); }
+  .intent-sugg-h { font-size: 11.5px; font-weight: 650; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 6px; }
+  .intent-sugg-row { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin: 4px 0; }
+  .intent-sugg-g { font-size: 12px; font-weight: 700; margin-right: 2px; }
+  .intent-chip.sugg { height: auto; min-height: 26px; padding: 3px 10px; text-align: left; line-height: 1.3; }
+  .intent-sugg-all { border: 0; background: none; color: var(--accent); font-size: 12.5px; font-weight: 600; cursor: pointer; padding: 4px 0 0; }
+  .upcoming { margin: 4px 0 6px; }
+  .up-day { font-size: 12.5px; font-weight: 700; color: var(--muted); margin: 10px 0 2px; }
+  .up-day.today { color: var(--accent); }
+  .up-list { margin: 0; padding-left: 1.3em; }
+  .up-item { padding: 3px 0; font-size: 14.5px; line-height: 1.4; }
+  .up-item::marker { color: var(--muted); }
+  .up-item.link { cursor: pointer; }
+  .up-item.link:hover .up-title { text-decoration: underline; text-decoration-color: var(--line); }
+  .up-time { font-variant-numeric: tabular-nums; color: var(--accent); font-weight: 600; margin-right: 8px; font-size: 13.5px; }
+  .up-where { color: var(--muted); font-size: 13px; margin-left: 8px; }
+  .up-where::before { content: '· '; }
+  .up-pending { color: var(--muted); font-size: 12px; font-style: italic; margin-left: 8px; }
+  .up-ic { display: inline-flex; vertical-align: -2px; margin-right: 6px; color: var(--accent); }
+  .up-empty { color: var(--muted); font-size: 13.5px; padding: 4px 0; }
+  .up-add { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 0 10px; height: 38px; border: 1px dashed var(--line); border-radius: 10px; color: var(--muted); }
+  .up-add:focus-within { border-style: solid; border-color: var(--accent); }
+  .up-input { flex: 1; min-width: 0; border: 0; background: none; font: inherit; font-size: 14.5px; color: var(--ink); outline: none; }
+  .marquee { position: fixed; z-index: 50; border: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); border-radius: 3px; pointer-events: none; }
+  .block-mark { position: fixed; z-index: 49; background: color-mix(in srgb, var(--accent) 12%, transparent); border-radius: 5px; pointer-events: none; }
   .intent-count { font-size: 12px; font-weight: 650; color: var(--muted); font-variant-numeric: tabular-nums; }
   .intent-bar { height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--accent) 15%, transparent); margin: 9px 0 4px; overflow: hidden; }
   .intent-bar i { display: block; height: 100%; border-radius: 2px; background: var(--accent); transition: width .3s ease; }
@@ -1388,6 +1413,44 @@ async function fixWriting(btn) {
   }
 }
 
+// Selected text → a chart (Claude draws an SVG), placed under the selection.
+async function chartFromSelection(editor) {
+  const { from, to, empty } = editor.state.selection;
+  if (empty) { toast('Select the text to chart first.'); return; }
+  const text = editor.state.doc.textBetween(from, to, '\n').trim();
+  if (text.length < 8) { toast('Select a bit more text to chart.'); return; }
+  toast('Drawing a chart…');
+  try {
+    const r = await fetch('/api/chart', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'Could not draw a chart.');
+    const $to = editor.state.doc.resolve(Math.min(to, editor.state.doc.content.size));
+    const at = $to.depth >= 1 ? $to.after(1) : editor.state.doc.content.size;
+    editor.chain().focus().insertContentAt(at, { type: 'image', attrs: { src: 'data:image/svg+xml;utf8,' + encodeURIComponent(j.svg), alt: j.title || 'Chart' } }).run();
+    toast('Chart added below.', 'Undo', () => editor.chain().focus().undo().run());
+  } catch (e) { toast(e.message); }
+}
+if (window.NotesEditor && NotesEditor.assist) NotesEditor.assist.chart = chartFromSelection;
+
+// Reformat: Claude restructures the page so it reads clearly (keeps every fact; Undo puts it back).
+async function reformatPage(btn) {
+  const n = db.nodes[current];
+  if (!n || !ed) return;
+  const id = n.id, before = ed.storage.markdown.getMarkdown();
+  if (!before.trim()) { toast('Nothing to reformat yet.'); return; }
+  if (btn) { btn.disabled = true; btn.lastChild.textContent = 'Reformatting…'; }
+  try {
+    const r = await fetch('/api/reformat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ markdown: before }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'Could not reformat.');
+    if (current !== id || !ed) return;
+    if (ed.storage.markdown.getMarkdown() !== before) { toast('The page changed while reformatting. Try again.'); return; }
+    ed.commands.setContent(j.markdown, { emitUpdate: true });
+    toast('Reformatted.', 'Undo', () => { if (current === id && ed) ed.commands.setContent(before, { emitUpdate: true }); });
+  } catch (e) { toast(e.message); }
+  finally { if (btn) { btn.disabled = false; btn.lastChild.textContent = 'Reformat'; } }
+}
+
 // ---------- version history ----------
 const api = async path => {
   const r = await fetch(path, { cache: 'no-store' });
@@ -2068,18 +2131,8 @@ function renderHome() {
     return d;
   };
   homeDashboards(h, head);
-  const soon = comingUp();
-  if (soon.length) {
-    h.append(head('Coming up', 'Calendar', 'calendar', () => openCalendar()));
-    soon.forEach(n => {
-      const r = el('div', 'hrow'), ic = el('span', 'ic');
-      ic.append(itemIcon(n, 16));
-      const now = n.dates.start <= today();
-      r.append(ic, el('span', 't', n.name || 'Untitled'), el('span', 'p', pathOf(n)), el('span', 'w' + (now ? ' now' : ''), now ? (n.dates.end === today() ? 'Today' : 'Now · until ' + rangeLabel({ start: n.dates.end, end: n.dates.end })) : rangeLabel(n.dates)));
-      r.onclick = () => open(n.id);
-      h.append(r);
-    });
-  }
+  h.append(head('Upcoming', 'Calendar', 'calendar', () => openCalendar()));
+  h.append(upcomingList());
   h.append(head('Agents', "Claude's tasks", 'tasks', () => openBoard('claude')));
   const ag = el('div', 'places');
   AGENTS.forEach(([w, label]) => {
@@ -2495,6 +2548,7 @@ function commands() {
     cmd('Move this page…', 'move', 'relocate folder section file', { page: true, go: () => movePicker(n.id) });
     cmd('New subpage', 'filePlus', 'child page inside nested embed', { page: true, run: () => addSubpage(n.id) });
     cmd('Version history', 'history', 'versions restore undo older changes', { page: true, run: openHistory });
+    if (ed) cmd('Reformat this page', 'type', 'reformat restructure tidy clean organise organize headings readable understandable ai', { page: true, run: () => reformatPage(null) });
     if (fixBtn && fixBtn.isConnected) cmd('Fix writing', 'wand', 'spelling grammar typos proofread ai', { page: true, run: () => fixWriting(fixBtn) });
     if (ed) {
       cmd('Grey out selected text', 'type', 'grey gray fade dim unimportant doesn\'t matter color', { page: true, hint: '⌥⌘G', run: () => ed.chain().focus().toggleGrey().run() });
@@ -2513,6 +2567,7 @@ function commands() {
     cmd('Go home', 'home', 'start recent dashboard', { run: goHome });
   }
   cmd(intentionFor(today()) ? 'Change today’s intention' : 'Set today’s intention', 'idea', 'intention goal focus today daily morning plan', { quick: !intentionFor(today()), run: () => intentionPrompt(true) });
+  cmd('Add a calendar event', 'calendar', 'event meeting schedule google calendar add appointment', { run: () => { goHome(); setTimeout(() => { const i = document.querySelector('.up-input'); if (i) { i.focus(); i.scrollIntoView({ block: 'center' }); } }, 80); } });
   cmd('Scratchpad', 'pencil', 'scratchpad jot quick capture inbox thoughts tasks todo brain dump', { quick: true, hint: '⌘J', run: openScratchpad });
   cmd('Calendar', 'calendar', 'schedule dates month agenda plan week upcoming', { quick: true, run: () => openCalendar() });
   AGENTS.forEach(([w, label]) => cmd(`${label}'s tasks`, 'tasks', `${w} agent dashboard board assigned todo status`, { quick: true, run: () => openBoard(w) }));
@@ -3165,7 +3220,35 @@ function intentionPrompt(edit) {
     if (e.key === 'Escape') close();
   };
   btns.append(skip, ok);
-  box.append(input, el('div', 'intent-hint', 'Enter to save · Shift+Enter for a new line · ⌘Enter saves a list'), btns);
+  // Goals suggested from your notes, the scratchpad and what's left from yesterday. Tap to add.
+  const sugg = el('div', 'intent-sugg');
+  sugg.append(el('div', 'intent-sugg-h', 'Suggested from your notes…'));
+  const addLine = (group, text) => {
+    const lines = input.value.replace(/\s+$/, '').split('\n').filter((l, i, a) => l.trim() || i < a.length - 1);
+    if (!lines.join('').trim()) { input.value = `${group}\n1. ${text}`; grow(); return; }
+    const gi = lines.findIndex(l => l.trim().toLowerCase() === group.toLowerCase());
+    if (gi < 0) { lines.push(group, `1. ${text}`); }
+    else {
+      let end = gi + 1; while (end < lines.length && /^(\d+[.)]|[-*•+])\s/.test(lines[end].trim())) end++;
+      lines.splice(end, 0, `${end - gi}. ${text}`);
+    }
+    input.value = lines.join('\n'); grow();
+  };
+  fetch('/api/intention/suggest', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ today: today() }) })
+    .then(r => (r.ok ? r.json() : null)).then(j => {
+      if (!j || !j.groups || !j.groups.length) { sugg.remove(); return; }
+      sugg.replaceChildren(el('div', 'intent-sugg-h', j.carried ? `Suggested · ${plural(j.carried, 'item')} left from yesterday` : 'Suggested from your notes'));
+      j.groups.forEach(g => {
+        const row = el('div', 'intent-sugg-row');
+        row.append(el('span', 'intent-sugg-g', g.group));
+        g.items.forEach(t => { const c = el('button', 'intent-chip sugg', '+ ' + t); c.type = 'button'; c.onclick = () => { addLine(g.group, t); c.remove(); }; row.append(c); });
+        sugg.append(row);
+      });
+      const all = el('button', 'intent-sugg-all', 'Add all'); all.type = 'button';
+      all.onclick = () => { sugg.querySelectorAll('.intent-chip.sugg').forEach(c => c.click()); all.remove(); };
+      sugg.append(all);
+    }).catch(() => sugg.remove());
+  box.append(input, el('div', 'intent-hint', 'Enter to save · Shift+Enter for a new line · ⌘Enter saves a list'), sugg, btns);
   bd.append(box); document.body.append(bd);
   setTimeout(() => { grow(); input.focus(); }, 30);
 }
@@ -3227,6 +3310,139 @@ function intentionCard() {
   }
   return card;
 }
+
+// ---------- upcoming: your calendar + dated pages, as a simple list by day ----------
+// Events live in the "Calendar" dashboard. Claude syncs it from Google Calendar every hour and adds the
+// events you type here (plain English) to Google Calendar.
+const CAL_INSTRUCTIONS = 'Use the Google Calendar connector (primary calendar, the user\'s time zone). 1) Sync the next 14 days into this dashboard: one item per event with external_id = the Google event id, title, date (YYYY-MM-DD), time ("HH:MM–HH:MM" 24h, or "" for all-day), location, status "Synced"; delete items whose events were removed or moved out of range. 2) For each item with status "Requested": create that event in Google Calendar (use title/date/time/location; default 1 hour; read the request text if fields are unclear), then delete the Requested item and add the new event as a Synced item with its Google event id. Never delete or change events in Google Calendar other than the ones you create.';
+const calDash = () => (dashState.list || []).find(d => d.template === 'calendar') || null;
+async function ensureCalDash() {
+  let d = calDash();
+  if (d) return d;
+  d = await dashApi('', { method: 'POST', body: { template: 'calendar', order: 50, schedule: { cadence: 'hourly', agent: 'claude', instructions: CAL_INSTRUCTIONS } } });
+  await loadDashboards().catch(() => {});
+  return calDash() || d;
+}
+let calItems = null, calLoading = false;
+async function loadCalItems() {
+  const d = calDash();
+  if (!d || calLoading) return;
+  calLoading = true;
+  try { const r = await dashApi(`/${d.id}/items`); calItems = Array.isArray(r) ? r : (r.items || []); } catch (e) {} finally { calLoading = false; }
+  if (!current && !calView && !board && !dashId) { const box = document.querySelector('.upcoming'); if (box) box.replaceWith(upcomingList()); }
+}
+const upDayLabel = d => { const diff = dayDiff(today(), d); return diff === 0 ? 'Today' : diff === 1 ? 'Tomorrow' : parseDay(d).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' }); };
+function upcomingList() {
+  const box = el('div', 'upcoming');
+  if (calItems === null && calDash()) loadCalItems();
+  const t = today(), horizon = addDays(t, 7), byDay = {};
+  const push = (d, row) => { (byDay[d] = byDay[d] || []).push(row); };
+  (calItems || []).forEach(it => {
+    const v = it.data || it, d = v.date;
+    if (!d || d < t || d > horizon) return;
+    push(d, { sort: (v.time || '00:00').slice(0, 5), kind: 'event', v, id: it.id });
+  });
+  comingUp().forEach(n => {
+    const d = n.dates.start < t ? t : n.dates.start;
+    if (d > horizon) return;
+    push(d, { sort: '99', kind: 'page', n });
+  });
+  const days = Object.keys(byDay).sort();
+  if (!days.length) box.append(el('div', 'up-empty', calDash() ? 'Nothing planned this week.' : 'Nothing planned yet. Add an event below; Claude puts it on your Google Calendar.'));
+  days.forEach(d => {
+    box.append(el('div', 'up-day' + (d === t ? ' today' : ''), upDayLabel(d)));
+    const ul = el('ul', 'up-list');
+    byDay[d].sort((a, b) => a.sort.localeCompare(b.sort)).forEach(r => {
+      const li = el('li', 'up-item ' + r.kind);
+      if (r.kind === 'event') {
+        if (r.v.time) li.append(el('span', 'up-time', r.v.time));
+        li.append(el('span', 'up-title', r.v.title || r.v.request || 'Event'));
+        if (r.v.location) li.append(el('span', 'up-where', r.v.location));
+        if (r.v.status === 'Requested') li.append(el('span', 'up-pending', 'adding to Google Calendar…'));
+      } else {
+        const ic = el('span', 'up-ic'); ic.append(itemIcon(r.n, 14));
+        li.append(ic, el('span', 'up-title', r.n.name || 'Untitled'));
+        li.classList.add('link'); li.onclick = () => open(r.n.id);
+      }
+      ul.append(li);
+    });
+    box.append(ul);
+  });
+  // Plain-English add.
+  const add = el('div', 'up-add');
+  const input = el('input', 'up-input'); input.placeholder = 'Add an event… e.g. lunch with Sam Friday 1pm';
+  input.setAttribute('aria-label', 'Add a calendar event');
+  const go = async () => {
+    const text = input.value.trim(); if (!text) return;
+    input.value = ''; input.disabled = true; input.placeholder = 'Adding…';
+    try {
+      const d = await ensureCalDash();
+      let ev = { title: text, date: today(), time: '', location: '' };
+      try { const r = await fetch('/api/event/parse', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, today: today() }) }); if (r.ok) ev = await r.json(); } catch (e) {}
+      await dashApi(`/${d.id}/items`, { method: 'POST', body: { ...ev, status: 'Requested', request: text } });
+      await dashApi(`/${d.id}/refresh`, { method: 'POST', body: {} }).catch(() => {});
+      toast(`“${ev.title}” on ${upDayLabel(ev.date)}${ev.time ? ' at ' + ev.time : ''}. Claude adds it to Google Calendar within the hour.`);
+      calItems = null; await loadCalItems();
+    } catch (e) { toast(e.message || 'Could not add that.'); }
+    finally { input.disabled = false; input.placeholder = 'Add an event… e.g. lunch with Sam Friday 1pm'; }
+  };
+  input.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); go(); } };
+  add.append(ui('plus', 15), input);
+  box.append(add);
+  return box;
+}
+
+// ---------- drag to select blocks ----------
+// Drag from the page margin (or empty space) across the page: every block the box touches is selected,
+// and the usual toolbar acts on all of it (Turn into, colours, Comment, Assign, Chart, Delete, Copy).
+// The editor's own DOM is never touched (it would redraw): picks are positions, highlights are an overlay.
+(() => {
+  let start = null, box = null, picked = [], marks = [];
+  const blocksIn = r => (ed ? [...ed.view.dom.children] : []).filter(b => { const q = b.getBoundingClientRect(); return q.bottom > r.top && q.top < r.bottom && q.right > r.left && q.left < r.right; });
+  const clearMarks = () => { marks.forEach(m => m.remove()); marks = []; };
+  editor.addEventListener('mousedown', e => {
+    if (e.button !== 0 || !ed || !current || e.target.closest('.ProseMirror, input, textarea, button, a, #title, .scratch-box, .cpanel')) return;
+    start = { x: e.clientX, y: e.clientY }; picked = [];
+    e.preventDefault();  // no native text selection from the margin; the box does the selecting
+  });
+  addEventListener('mousemove', e => {
+    if (!start) return;
+    if (!box) {
+      if (Math.abs(e.clientX - start.x) + Math.abs(e.clientY - start.y) < 6) return;
+      box = el('div', 'marquee'); document.body.append(box); ed.commands.blur();
+    }
+    e.preventDefault();
+    const r = { left: Math.min(start.x, e.clientX), top: Math.min(start.y, e.clientY), right: Math.max(start.x, e.clientX), bottom: Math.max(start.y, e.clientY) };
+    Object.assign(box.style, { left: r.left + 'px', top: r.top + 'px', width: (r.right - r.left) + 'px', height: (r.bottom - r.top) + 'px' });
+    clearMarks();
+    picked = blocksIn(r).map(b => {
+      const q = b.getBoundingClientRect(), m = el('div', 'block-mark');
+      Object.assign(m.style, { left: (q.left - 4) + 'px', top: (q.top - 2) + 'px', width: (q.width + 8) + 'px', height: (q.height + 4) + 'px' });
+      document.body.append(m); marks.push(m);
+      return { from: ed.view.posAtDOM(b, 0), to: ed.view.posAtDOM(b, b.childNodes.length) };
+    });
+  });
+  addEventListener('mouseup', () => {
+    if (!start) return;
+    start = null;
+    if (!box) return;
+    box.remove(); box = null; clearMarks();
+    const ranges = picked; picked = [];
+    if (!ranges.length || !ed) return;
+    // After the click that follows mouseup, so nothing collapses the selection.
+    setTimeout(() => {
+      try {
+        const doc = ed.state.doc;
+        const lo = Math.max(0, Math.min(...ranges.map(r => r.from)) - 1), hi = Math.min(doc.content.size, Math.max(...ranges.map(r => r.to)) + 1);
+        let from = null, to = null;
+        doc.nodesBetween(lo, hi, (n, p) => { if (n.isText) { if (from === null) from = p; to = p + n.nodeSize; } });
+        if (from === null) return;
+        ed.chain().focus().setTextSelection({ from, to }).run();
+        toast(`${plural(ranges.length, 'block')} selected. Use the toolbar, or ⌫ to delete.`);
+      } catch (err) { console.warn('Block select failed:', err); }
+    }, 0);
+  });
+})();
 
 // ---------- scratchpad ----------
 // A page for whatever comes to mind. Jot a task or thought in the box; Claude files it under the right
@@ -4801,6 +5017,11 @@ function renderEditor() {
     fix.onclick = () => fixWriting(fix);
     meta.append(fix);
     fixBtn = fix;
+    const rf = el('button', 'fixbtn');
+    rf.type = 'button'; rf.title = 'Make the page easier to follow: headings, bullets, a summary (keeps every fact)';
+    rf.append(ui('type', 14), document.createTextNode('Reformat'));
+    rf.onclick = () => reformatPage(rf);
+    meta.append(rf);
   }
   dateChip = el('button', 'fixbtn datechip');
   dateChip.type = 'button'; dateChip.title = 'Set the days this page is for';

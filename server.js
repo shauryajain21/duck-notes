@@ -12,6 +12,7 @@ const dashboards = require('./dashboards');
 const pageIcons = require('./pageicons');
 const scratch = require('./scratch');
 const links = require('./links');
+const assist = require('./assist');
 const mcp = require('./mcp');
 
 const PORT = process.env.PORT || 3000;
@@ -140,6 +141,7 @@ dashboards.routes(app, pool);
 pageIcons.routes(app, pool, express);
 scratch.routes(app);
 links.routes(app);
+assist.routes(app, pool);
 
 app.use((err, req, res, next) => {
   console.error(err);

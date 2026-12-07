@@ -48,6 +48,17 @@ const TEMPLATES = {
       { key: 'notes', label: 'Notes', type: 'longtext' },
     ],
   },
+  calendar: {
+    name: 'Calendar', emoji: '📅', color: 'sky', description: 'Upcoming events, synced from Google Calendar. Type a new one in plain English on Home.',
+    fields: [
+      { key: 'title', label: 'Event', type: 'text' },
+      { key: 'date', label: 'Date', type: 'date' },
+      { key: 'time', label: 'Time', type: 'text' },
+      { key: 'location', label: 'Where', type: 'text' },
+      { key: 'status', label: 'Status', type: 'select', options: ['Requested', 'Added', 'Synced'] },
+      { key: 'request', label: 'Request', type: 'longtext' },
+    ],
+  },
   people: {
     name: 'People', emoji: '💬', color: 'violet', description: 'Who you are in touch with, and who to catch up with.',
     fields: [

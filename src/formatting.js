@@ -5,7 +5,7 @@ import { TextSelection } from '@tiptap/pm/state';
 import {
   Bold, Italic, Strikethrough, Code, Highlighter, Link, ChevronDown, Check, Type, Heading1, Heading2,
   Heading3, List, ListOrdered, ListTodo, ListCollapse, TextQuote, SquareCode, Minus, FileText, Baseline,
-  MessageSquarePlus, UserRoundCheck, Orbit, Eraser, Undo2, ArrowRight, Lightbulb, Table2, ImagePlus,
+  MessageSquarePlus, UserRoundCheck, Orbit, Eraser, Undo2, ArrowRight, Lightbulb, Table2, ImagePlus, ChartBar,
 } from 'lucide';
 import { SPACE, priority } from './space.js';
 import { pageHooks } from './subpage.js';
@@ -127,6 +127,22 @@ export function turnInto(editor, id) {
   c.run();
 }
 
+// Set by the page: Claude actions on the selection (e.g. draw a chart of it).
+export const assistHooks = { chart: editor => {} };
+
+// Change the block type but keep the same text selected, so you can keep working on it.
+function turnKeepingSelection(editor, id) {
+  const { from, to, empty } = editor.state.selection;
+  const maps = [];
+  const onTr = ({ transaction }) => maps.push(transaction.mapping);
+  editor.on('transaction', onTr);
+  try { turnInto(editor, id); } finally { editor.off('transaction', onTr); }
+  if (empty || id === 'page' || id === 'hr' || id === 'table' || id === 'image') return;
+  let f = from, t = to;
+  maps.forEach(m => { f = m.map(f, 1); t = m.map(t, -1); });
+  if (t > f) editor.commands.setTextSelection({ from: f, to: t });
+}
+
 const touch = () => matchMedia('(hover: none)').matches;
 const keep = e => e.preventDefault(); // keep the editor's selection when pressing a menu button
 
@@ -178,7 +194,7 @@ export function attachSelectionToolbar(editor) {
   turn.onmousedown = keep;
   turn.onclick = () => {
     if (menu) return closeMenu();
-    menu = blockList(editor, id => { closeMenu(); turnInto(editor, id); }, b => !b.insertOnly, false).box;
+    menu = blockList(editor, id => { closeMenu(); turnKeepingSelection(editor, id); }, b => !b.insertOnly, false).box;
     menu.classList.add('floating');
     document.body.append(menu);
     place(menu, turn.getBoundingClientRect(), true);
@@ -276,7 +292,12 @@ export function attachSelectionToolbar(editor) {
     document.body.append(menu);
     place(menu, assign.getBoundingClientRect(), true);
   };
-  bar.append(sep2, comment, assign);
+  const chartBtn = document.createElement('button');
+  chartBtn.type = 'button'; chartBtn.title = 'Make a chart of this (Claude)'; chartBtn.setAttribute('aria-label', 'Make a chart of this');
+  chartBtn.append(svg(ChartBar));
+  chartBtn.onmousedown = keep;
+  chartBtn.onclick = () => { bar.hidden = true; assistHooks.chart(editor); };
+  bar.append(sep2, comment, assign, chartBtn);
   document.body.append(bar);
 
   let hideTimer = null;
@@ -349,7 +370,7 @@ export function attachTouchToolbar(editor) {
 
   const blocks = btn(Type, 'Block type', b => {
     if (menu) return closeMenu();
-    menu = blockList(editor, id => { closeMenu(); turnInto(editor, id); }, () => true, false).box;
+    menu = blockList(editor, id => { closeMenu(); turnKeepingSelection(editor, id); }, () => true, false).box;
     menu.classList.add('floating');
     document.body.append(menu);
     place(menu, b.getBoundingClientRect(), false);
@@ -435,6 +456,8 @@ export function attachTouchToolbar(editor) {
   });
   scroll.append(assignBtn);
 
+  const chartBtn = btn(ChartBar, 'Make a chart of this', () => { closeMenu(); if (editor.state.selection.empty) return; assistHooks.chart(editor); });
+  scroll.append(chartBtn);
   const undoBtn = btn(Undo2, 'Undo', () => { closeMenu(); editor.chain().focus().undo().run(); });
   scroll.append(undoBtn);
   // Phones show about seven buttons before the bar scrolls: keep Comment and Assign up front.
