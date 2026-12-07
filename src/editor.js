@@ -328,6 +328,11 @@ window.NotesEditor = {
         StarterKit.configure({
           heading: { levels: [1, 2, 3] },
           link: false,
+          // Arrow lists get the same Backspace/Delete handling as bullets (back to the previous item).
+          listKeymap: { listTypes: [
+            { itemName: 'listItem', wrapperNames: ['bulletList', 'orderedList', 'arrowList'] },
+            { itemName: 'taskItem', wrapperNames: ['taskList'] },
+          ] },
         }),
         TaskList,
         TaskItem.configure({ nested: true }),

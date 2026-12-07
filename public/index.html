@@ -2720,7 +2720,8 @@ const nameView = (placeholder, value, submit, chips) => ({ text: true, placehold
 
 // ---------- where should it go? (⌘N, Move) ----------
 // Step 1: a section (or Unsorted). Step 2, if that section has folders: one of them, or the section itself.
-// o = { heading, pick(id) -> next view or nothing, here (place to preselect), mark (place it's in now), folders }
+// o = { heading, pick(id) -> next view or nothing, here (place to preselect), mark (place it's in now), folders,
+//       pickPage(id): also list the section's pages in step 2, to make a subpage inside one (⌘N) }
 function placePicker(o) {
   const hereSection = o.here === undefined ? undefined : (o.here == null ? null : sectionOf(o.here));
   const choose = id => ({ go: () => o.pick(id), checked: o.mark !== undefined && o.mark === id });
@@ -2730,8 +2731,9 @@ function placePicker(o) {
     build(q, tokens) {
       const secs = [...kids(null, 'section'), ROOT].filter(s => !tokens.length || hit(s.name, tokens)).map(s => {
         const hasFolders = o.folders !== false && kids(s.id, 'folder').length > 0;
+        const step2 = hasFolders || (o.pickPage && countPages(s.id) > 0);
         return { icon: () => placeIcon(s, 16), title: s.name, sub: placeSummary(s), preferred: !tokens.length && s.id === hereSection,
-          ...(hasFolders ? { drill: true, go: () => folderStep(o, s) } : choose(s.id)) };
+          ...(step2 ? { drill: true, go: () => folderStep(o, s) } : choose(s.id)) };
       });
       const folders = o.folders === false || !tokens.length ? [] : Object.values(db.nodes)
         .filter(f => f.type === 'folder' && hit(f.name, tokens))
@@ -2745,17 +2747,21 @@ function placePicker(o) {
 }
 function folderStep(o, s) {
   return {
-    chips: [s.name], placeholder: 'Which folder?',
+    chips: [s.name], placeholder: o.pickPage ? 'Which folder or page?' : 'Which folder?',
     foot: [['↑↓', 'Move'], ['↵', 'Choose'], ['⌫', 'Back'], ['esc', 'Close']],
     build(q, tokens) {
       const mk = (f, title, sub) => ({ icon: () => (f === s ? placeIcon(s, 16) : itemIcon(f, 16)), title, sub,
         preferred: !tokens.length && o.here === f.id, checked: o.mark !== undefined && o.mark === f.id, go: () => o.pick(f.id) });
       const direct = mk(s, `Directly in ${s.name}`, 'Not in a folder');
-      const fs = kids(s.id, 'folder').filter(f => !tokens.length || hit(f.name, tokens)).map(f => mk(f, f.name, plural(countPages(f.id), 'page')));
+      const fs = o.folders === false ? [] : kids(s.id, 'folder').filter(f => !tokens.length || hit(f.name, tokens)).map(f => mk(f, f.name, plural(countPages(f.id), 'page')));
+      // ⌘N: every page in the section, newest first; picking one makes the new page a subpage of it.
+      const pages = !o.pickPage ? [] : notes().filter(n => inside(n, s.id) && (!tokens.length || hit(n.name, tokens))).sort(byEdited)
+        .slice(0, tokens.length ? 30 : 12)
+        .map(n => ({ icon: () => itemIcon(n, 16), title: n.name, sub: pathOf(n), go: () => o.pickPage(n.id) }));
       const create = { icon: () => ui('folderPlus', 16), title: tokens.length ? `New folder “${q}”` : 'New folder…',
         go: () => (tokens.length ? o.pick(add('folder', s.id, q))
           : nameView('Name the new folder', '', name => o.pick(add('folder', s.id, name)), [s.name])) };
-      return [{ title: '', items: [...(tokens.length ? [] : [direct]), ...fs] }, { title: '', items: [create] }];
+      return [{ title: '', items: [...(tokens.length ? [] : [direct]), ...fs] }, { title: 'Inside a page', items: pages }, { title: '', items: [create] }];
     },
   };
 }
@@ -2763,7 +2769,7 @@ function newPageOptions(title) {
   // Preselect where the open page lives (or the last edited one), so ⌘N ↵ ↵ makes a sibling.
   const ref = db.nodes[current] || notes().sort(byEdited)[0];
   return { heading: title ? `Where should “${title}” go?` : 'New page in…', here: ref ? containerOf(ref) : undefined,
-    pick: id => { add('note', id, title || ''); } };
+    pick: id => { add('note', id, title || ''); }, pickPage: id => addSubpage(id, title) };
 }
 function newPage(title) { openPalette(placePicker(newPageOptions(title))); }
 function newSection() { openPalette(nameView('Name the new section', '', name => placeView(add('section', null, name)))); }
@@ -5059,7 +5065,7 @@ function renderEditor() {
     by.append(document.createTextNode(NotesEditor.agentLabel(n.agent.name, n.agent.at, n.agent.action)));
     meta.append(by, el('span', null, '·'));
   }
-  const metaText = el('span');
+  const metaText = el('span', 'edited');
   meta.append(metaText);
   const stamp = () => { const m = node(); if (m) metaText.textContent = `Edited ${ago(m.updated)} · ${words(m.body)} words`; };
   stamp();
@@ -5127,7 +5133,7 @@ function renderEditor() {
   updatePriorityUi();
 }
 setInterval(() => {
-  const n = db.nodes[current], m = editor.querySelector('.meta > span:not(.byline):not(:empty):last-of-type');
+  const n = db.nodes[current], m = editor.querySelector('.meta > .edited');
   if (n && m) m.textContent = `Edited ${ago(n.updated)} · ${words(n.body)} words`;
 }, 30000);
 
@@ -5156,10 +5162,11 @@ function newChildPage(parentId) {
   return n.id;
 }
 // Sidebar "New subpage": create it, embed a link block at the end of the parent page, open it.
-function addSubpage(parentId) {
+function addSubpage(parentId, title) {
   const parent = db.nodes[parentId];
   const child = newChildPage(parentId);
   if (!child) return;
+  if (title && title.trim()) db.nodes[child].name = title.trim();
   const block = `<div data-type="subpage" data-id="${child}"></div>`;
   if (current === parentId && ed) ed.commands.insertContentAt(ed.state.doc.content.size, { type: 'subpage', attrs: { id: child } });
   else { parent.body = (parent.body ? parent.body.replace(/\s+$/, '') + '\n\n' : '') + block; parent.updated = Date.now(); save(); }
