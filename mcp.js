@@ -289,7 +289,8 @@ function buildServer(pool, whoIsConnected) {
       + 'for single items, and finish_dashboard_refresh when you have brought a dashboard up to date. Money amounts are positive numbers; '
       + 'use type Spent, Income or Balance. Dates are YYYY-MM-DD.\n'
       + 'In note text, <span data-medal="N"></span> at the start of a line is the user\'s priority medal (1 = most important); '
-      + '<span data-hl="galaxy|sun|mars|asteroid"> and <span data-color="red"> are highlights the user added. Keep them when editing.' });
+      + '<span data-hl="galaxy|sun|mars|asteroid">, <span data-color="red"> (matters) and <span data-color="grey"> (doesn\'t matter) are highlights the user added. '
+      + 'A list written with "+ " is an arrow list (→ instead of bullets). Keep them when editing.' });
   const agent = () => whoIsConnected();
 
   const readOnly = { readOnlyHint: true, openWorldHint: false };

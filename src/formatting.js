@@ -5,7 +5,7 @@ import { TextSelection } from '@tiptap/pm/state';
 import {
   Bold, Italic, Strikethrough, Code, Highlighter, Link, ChevronDown, Check, Type, Heading1, Heading2,
   Heading3, List, ListOrdered, ListTodo, ListCollapse, TextQuote, SquareCode, Minus, FileText, Baseline,
-  MessageSquarePlus, UserRoundCheck, Orbit, Eraser, Undo2,
+  MessageSquarePlus, UserRoundCheck, Orbit, Eraser, Undo2, ArrowRight,
 } from 'lucide';
 import { SPACE, priority } from './space.js';
 import { pageHooks } from './subpage.js';
@@ -33,6 +33,7 @@ export const BLOCKS = [
   { id: 'h2', label: 'Heading 2', hint: '##', icon: Heading2, keys: 'h2 heading subtitle medium' },
   { id: 'h3', label: 'Heading 3', hint: '###', icon: Heading3, keys: 'h3 heading small' },
   { id: 'ul', label: 'Bulleted list', hint: '-', icon: List, keys: 'bullet list unordered ul' },
+  { id: 'arrow', label: 'Arrow list', hint: '->', icon: ArrowRight, keys: 'arrow list next then flow' },
   { id: 'ol', label: 'Numbered list', hint: '1.', icon: ListOrdered, keys: 'numbered list ordered ol' },
   { id: 'todo', label: 'To-do list', hint: '[ ]', icon: ListTodo, keys: 'todo task checkbox check' },
   { id: 'toggle', label: 'Toggle list', hint: 'Dropdown', icon: ListCollapse, keys: 'toggle dropdown collapse details accordion' },
@@ -46,6 +47,7 @@ export function currentBlock(editor) {
   if (editor.isActive('codeBlock')) return 'code';
   if (editor.isActive('taskList')) return 'todo';
   if (editor.isActive('orderedList')) return 'ol';
+  if (editor.isActive('arrowList')) return 'arrow';
   if (editor.isActive('bulletList')) return 'ul';
   if (editor.isActive('details')) return 'toggle';
   if (editor.isActive('blockquote')) return 'quote';
@@ -77,6 +79,7 @@ export function turnInto(editor, id) {
   if (cur === id) { editor.commands.focus(); return; }
   let c = editor.chain().focus();
   if (cur === 'ul') c = c.toggleBulletList();
+  else if (cur === 'arrow') c = c.toggleArrowList();
   else if (cur === 'ol') c = c.toggleOrderedList();
   else if (cur === 'todo') c = c.toggleTaskList();
   else if (cur === 'quote') c = c.toggleBlockquote();
@@ -103,6 +106,7 @@ export function turnInto(editor, id) {
     case 'h2': c = c.setHeading({ level: 2 }); break;
     case 'h3': c = c.setHeading({ level: 3 }); break;
     case 'ul': c = c.toggleBulletList(); break;
+    case 'arrow': c = c.toggleArrowList(); break;
     case 'ol': c = c.toggleOrderedList(); break;
     case 'todo': c = c.toggleTaskList(); break;
     case 'toggle': c = c.setDetails(); break;
@@ -178,6 +182,7 @@ export function attachSelectionToolbar(editor) {
     ['code', Code, 'Inline code', c => c.toggleCode()],
     ['highlight', Highlighter, 'Highlight (⌘⇧H)', c => c.toggleHighlight()],
     ['redText', Baseline, 'Red text (⌥⌘R)', c => c.toggleRed()],
+    ['greyText', Baseline, 'Grey out (⌥⌘G)', c => c.toggleGrey()],
   ];
   const buttons = {};
   for (const [name, icon, title, run] of marks) {
@@ -344,6 +349,7 @@ export function attachTouchToolbar(editor) {
   addMark('italic', Italic, 'Italic', c => c.toggleItalic());
   addMark('highlight', Highlighter, 'Highlight', c => c.toggleHighlight());
   addMark('redText', Baseline, 'Red text', c => c.toggleRed(), 'kb-red');
+  addMark('greyText', Baseline, 'Grey out', c => c.toggleGrey(), 'kb-grey');
 
   const spaceBtn = btn(Orbit, 'Space highlight', b => {
     if (menu) return closeMenu();

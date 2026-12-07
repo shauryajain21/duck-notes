@@ -3,14 +3,14 @@
 // ``` code, --- divider, **bold**, *italic*, `code`), and notes are stored as markdown.
 // Pasting links (one or several) turns them into a grid of product cards; Cmd/Ctrl+Shift+V
 // pastes a link as plain text instead.
-import { Editor, Node, Extension, textInputRule } from '@tiptap/core';
+import { Editor, Node, Extension, textInputRule, wrappingInputRule } from '@tiptap/core';
 import { Plugin, TextSelection, NodeSelection } from '@tiptap/pm/state';
 import StarterKit from '@tiptap/starter-kit';
 import { TaskList, TaskItem } from '@tiptap/extension-list';
 import { Placeholder } from '@tiptap/extensions';
 import { Markdown } from 'tiptap-markdown';
 import { Highlight } from '@tiptap/extension-highlight';
-import { RedText } from './textcolor.js';
+import { RedText, GreyText } from './textcolor.js';
 import { SpaceHighlight, Medal, SPACE, priority, medalSvg, medals, nextMedal, clearMedals } from './space.js';
 import { Details, DetailsSummary, DetailsContent } from '@tiptap/extension-details';
 import { BLOCKS, turnInto, currentBlock, attachSelectionToolbar, attachTouchToolbar, slashMenu } from './formatting.js';
@@ -228,6 +228,43 @@ const PasteLinks = Extension.create({
   },
 });
 
+// Arrow list: a bulleted list with → instead of dots. Typing -> (or → and a space) at the start of a line
+// starts one; Backspace right after turns it back into text. Saved in markdown as a "+" list, so it reads as
+// an ordinary list anywhere else.
+const ArrowList = Node.create({
+  name: 'arrowList',
+  group: 'block list',
+  content: 'listItem+',
+  priority: 110,  // its input rule must run before Arrows turns -> into →
+  addAttributes() {
+    // Same tight/loose handling as the other lists, so items aren't saved with blank lines between them.
+    return { tight: { default: true, parseHTML: el => el.getAttribute('data-tight') === 'true' || !el.querySelector('p'),
+      renderHTML: a => (a.tight ? { class: 'tight', 'data-tight': 'true' } : {}) } };
+  },
+  parseHTML() { return [{ tag: 'ul[data-arrow]', priority: 60 }]; },
+  renderHTML({ HTMLAttributes }) { return ['ul', { ...HTMLAttributes, 'data-arrow': '' }, 0]; },
+  addCommands() {
+    return { toggleArrowList: () => ({ commands }) => commands.toggleList(this.name, 'listItem') };
+  },
+  addInputRules() {
+    return [wrappingInputRule({ find: /^\s*(->|→\s)$/, type: this.type })];
+  },
+  addStorage() {
+    return {
+      markdown: {
+        serialize(state, node) { state.renderList(node, '  ', () => '+ '); },
+        parse: {
+          setup(md) {
+            md.core.ruler.push('arrow_list', st => {
+              st.tokens.forEach(t => { if (t.type === 'bullet_list_open' && t.markup === '+') t.attrSet('data-arrow', ''); });
+            });
+          },
+        },
+      },
+    };
+  },
+});
+
 // Routes key presses to the "/" menu while it is open.
 // Typing -> makes →, <- makes ←, <-> makes ↔, => makes ⇒. Backspace right after undoes it.
 const Arrows = Extension.create({
@@ -267,12 +304,14 @@ window.NotesEditor = {
       element,
       editable: !opts.readOnly,
       extensions: [
+        ArrowList,
         Arrows,
         SlashKeys,
         AgentCallout,
         Subpage,
         Highlight,
         RedText,
+        GreyText,
         SpaceHighlight,
         Medal,
         CommentMark,

@@ -4,7 +4,7 @@ A personal notes app you host yourself: a calm, Notion-style editor, a ⌘K comm
 
 ## What it does
 
-- **Write like Notion.** Markdown as you type, a `/` menu for blocks (headings, to-dos, toggles, subpages), a selection toolbar, red text (⌥⌘R) and space-themed highlights (galaxy, sun, Mars, asteroid).
+- **Write like Notion.** Markdown as you type, a `/` menu for blocks (headings, to-dos, toggles, subpages), a selection toolbar, red text (⌥⌘R) for what matters, grey text (⌥⌘G) for what doesn't, arrow lists (type `->` at the start of a line) and space-themed highlights (galaxy, sun, Mars, asteroid).
 - **Find anything with ⌘K.** Searches titles, the text inside pages, sections and actions, and forgives typos. **⌘N** asks for a section, then a folder.
 - **Organise** pages in sections and folders, with subpages inside pages.
 - **Plan on a calendar.** Give a page a day or a range of days by dragging across the month view.

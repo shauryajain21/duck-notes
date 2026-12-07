@@ -199,9 +199,16 @@
   .prose span[data-color="red"] { color: #d0312d; }
   .fmtbar button[aria-label^="Red text"] { color: #d0312d; }
   .fmtbar button[aria-label^="Red text"].on { background: rgba(208, 49, 45, .1); }
+  /* Grey out: things that don't matter fade back */
+  .prose span[data-color="grey"] { color: var(--muted); opacity: .75; }
+  .fmtbar button[aria-label^="Grey out"] { color: var(--muted); opacity: .8; }
   @media (prefers-color-scheme: dark) {
     .prose span[data-color="red"], .fmtbar button[aria-label^="Red text"] { color: #ff7a6e; }
   }
+  /* Arrow list: like a bulleted list, with → for each line */
+  .prose ul[data-arrow] { list-style: none; padding-left: 1.5em; }
+  .prose ul[data-arrow] > li { position: relative; }
+  .prose ul[data-arrow] > li::before { content: '→'; position: absolute; left: -1.25em; color: var(--muted); }
 
   /* Agent callouts: text an AI agent added, in a minimal translucent block with its logo */
   .prose .callout { display: flex; gap: 10px; align-items: flex-start; margin: .55em 0; padding: 9px 14px 10px 11px;
@@ -605,20 +612,20 @@
     .board-cols { grid-template-columns: 1fr; }
   }
 
-  /* Space highlights: a fine coloured line under the text and only a whisper of tint, so the words stay in front */
-  .prose span[data-hl], .hl-swatch span[data-hl] { padding: 0 .12em; margin: 0 -.12em; border-radius: 3px;
-    background-repeat: no-repeat; background-position: 0 100%, 0 0; background-size: 100% 1.5px, 100% 100%;
+  /* Space highlights: a confident coloured underline over a clear wash of colour; the words stay in front */
+  .prose span[data-hl], .hl-swatch span[data-hl] { padding: 0 .14em; margin: 0 -.14em; border-radius: 3px;
+    background-repeat: no-repeat; background-position: 0 100%, 0 0; background-size: 100% 2.5px, 100% 100%;
     -webkit-box-decoration-break: clone; box-decoration-break: clone; }
-  span[data-hl="galaxy"] { background-image: linear-gradient(90deg, #7b6cf6, #b06ee6 55%, #e07ab8), linear-gradient(rgba(123, 108, 246, .07), rgba(224, 122, 184, .07)); }
-  span[data-hl="sun"] { background-image: linear-gradient(90deg, #f2b632, #f08a3c), linear-gradient(rgba(242, 182, 50, .1), rgba(242, 182, 50, .1)); }
-  span[data-hl="mars"] { background-image: linear-gradient(90deg, #d0643f, #b44a2c), linear-gradient(rgba(208, 100, 63, .07), rgba(208, 100, 63, .07)); }
-  span[data-hl="asteroid"] { background-image: linear-gradient(90deg, #8a8279 2px, transparent 2px), linear-gradient(rgba(143, 135, 127, .08), rgba(143, 135, 127, .08)); }
-  .prose span[data-hl="asteroid"], .hl-swatch span[data-hl="asteroid"] { background-size: 4px 2px, 100% 100%; background-repeat: repeat-x, no-repeat; }
+  span[data-hl="galaxy"] { background-image: linear-gradient(90deg, #6f5ff5, #a95fe6 55%, #e0609f), linear-gradient(90deg, rgba(123, 108, 246, .2), rgba(176, 110, 230, .17) 55%, rgba(224, 96, 159, .19)); }
+  span[data-hl="sun"] { background-image: linear-gradient(90deg, #f0ad1c, #ec7a24), linear-gradient(90deg, rgba(245, 190, 60, .3), rgba(240, 138, 60, .22)); }
+  span[data-hl="mars"] { background-image: linear-gradient(90deg, #d3542a, #a93d20), linear-gradient(90deg, rgba(214, 96, 58, .19), rgba(180, 74, 44, .16)); }
+  span[data-hl="asteroid"] { background-image: linear-gradient(90deg, #7a7168 2.5px, transparent 2.5px), linear-gradient(rgba(130, 122, 114, .17), rgba(130, 122, 114, .17)); }
+  .prose span[data-hl="asteroid"], .hl-swatch span[data-hl="asteroid"] { background-size: 5px 2.5px, 100% 100%; background-repeat: repeat-x, no-repeat; }
   @media (prefers-color-scheme: dark) {
-    span[data-hl="galaxy"] { background-image: linear-gradient(90deg, #9d90ff, #c992f5 55%, #f19ccb), linear-gradient(rgba(157, 144, 255, .1), rgba(241, 156, 203, .1)); }
-    span[data-hl="sun"] { background-image: linear-gradient(90deg, #f5c451, #f5a05e), linear-gradient(rgba(245, 196, 81, .1), rgba(245, 196, 81, .1)); }
-    span[data-hl="mars"] { background-image: linear-gradient(90deg, #e57f5b, #cf6545), linear-gradient(rgba(229, 127, 91, .1), rgba(229, 127, 91, .1)); }
-    span[data-hl="asteroid"] { background-image: linear-gradient(90deg, #aaa298 2px, transparent 2px), linear-gradient(rgba(166, 158, 150, .1), rgba(166, 158, 150, .1)); }
+    span[data-hl="galaxy"] { background-image: linear-gradient(90deg, #9d90ff, #c992f5 55%, #f19ccb), linear-gradient(90deg, rgba(157, 144, 255, .24), rgba(201, 146, 245, .2) 55%, rgba(241, 156, 203, .22)); }
+    span[data-hl="sun"] { background-image: linear-gradient(90deg, #f5c451, #f5a05e), linear-gradient(90deg, rgba(245, 196, 81, .24), rgba(245, 160, 94, .2)); }
+    span[data-hl="mars"] { background-image: linear-gradient(90deg, #ec8661, #d9694a), linear-gradient(90deg, rgba(229, 127, 91, .24), rgba(207, 101, 69, .2)); }
+    span[data-hl="asteroid"] { background-image: linear-gradient(90deg, #b3aba1 2.5px, transparent 2.5px), linear-gradient(rgba(166, 158, 150, .2), rgba(166, 158, 150, .2)); }
   }
   .hl-swatch span[data-hl] { font-size: 12px; font-weight: 600; color: var(--ink); }
 
@@ -869,6 +876,7 @@
   .kbbar button.on { background: var(--sel); color: var(--accent); }
   .kbbar button.kb-red { color: #d0312d; }
   .kbbar button.kb-red.on { background: rgba(208, 49, 45, .12); color: #d0312d; }
+  .kbbar button.kb-grey, .kbbar button.kb-grey.on { color: var(--muted); }
   .kbbar button.kb-done { margin-left: 6px; padding: 0 12px; font-weight: 600; color: var(--accent);
     background: var(--card); border: 1px solid var(--line); }
   @media (prefers-color-scheme: dark) {
@@ -1482,7 +1490,7 @@ function render() {
 function barButton(cls, icon, label, fn) {
   const b = el('button', 'barbtn' + (cls ? ' ' + cls : ''));
   b.type = 'button'; b.title = label; b.setAttribute('aria-label', label);
-  if (icon) b.append(ui(icon, 17));
+  if (icon) b.append(ui(icon, icon === 'brand' ? 24 : 17));
   b.onclick = fn;
   return b;
 }
@@ -1973,6 +1981,10 @@ function commands() {
     cmd('New subpage', 'filePlus', 'child page inside nested embed', { page: true, run: () => addSubpage(n.id) });
     cmd('Version history', 'history', 'versions restore undo older changes', { page: true, run: openHistory });
     if (fixBtn && fixBtn.isConnected) cmd('Fix writing', 'wand', 'spelling grammar typos proofread ai', { page: true, run: () => fixWriting(fixBtn) });
+    if (ed) {
+      cmd('Grey out selected text', 'type', 'grey gray fade dim unimportant doesn\'t matter color', { page: true, hint: '⌥⌘G', run: () => ed.chain().focus().toggleGrey().run() });
+      cmd('Red selected text', 'type', 'red important matters color', { page: true, hint: '⌥⌘R', run: () => ed.chain().focus().toggleRed().run() });
+    }
     cmd('Delete this page', 'trash', 'trash erase', { page: true, run: () => remove(n.id) });
     cmd('Go home', 'home', 'start recent dashboard', { run: goHome });
   }
