@@ -33,6 +33,14 @@ To build it yourself instead (needs only the Xcode Command Line Tools):
 zsh mac/build.sh --install
 ```
 
+## Get the iPhone app
+
+Duck Notes works as a full-screen iOS web app (PWA) with a matching Home Screen icon and a keyboard formatting toolbar — no Xcode or App Store needed:
+
+1. Open your server URL in **Safari** on your iPhone.
+2. Tap **Share** (square with an up arrow) → **Add to Home Screen** → **Add**.
+3. Open **Duck Notes** from your Home Screen and sign in once (stays signed in for a year and updates automatically on every deploy).
+
 ## Run your own server
 
 You need Node 22 and a Postgres database. The app creates its tables on first start.
