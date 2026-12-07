@@ -364,8 +364,41 @@ function buildServer(pool, whoIsConnected) {
     const all = (nodes.intentions && nodes.intentions.days) || {};
     const keys = Object.keys(all).sort().reverse().slice(0, days);
     if (!keys.length) return 'No intentions set yet.';
-    return keys.map(k => `- ${k}: "${all[k].text}"${all[k].done ? ` (${all[k].done === 'yes' ? 'did it' : all[k].done === 'partly' ? 'partly' : 'not done'})` : ''}`).join('\n');
+    const status = d => (d.done ? ` (${d.done === 'yes' ? 'did it' : d.done === 'partly' ? 'partly' : 'not done'})` : '');
+    return keys.map(k => {
+      const d = all[k];
+      if (!Array.isArray(d.items) || !d.items.length) return `- ${k}: "${d.text}"${status(d)}`;
+      const groups = [...new Set(d.items.map(i => i.group || ''))];
+      return `- ${k}${status(d)}:\n` + groups.map(g => (g ? `  ${g}:\n` : '') + d.items.filter(i => (i.group || '') === g).map(i => `${g ? '    ' : '  '}- [${i.done ? 'x' : ' '}] ${i.text}`).join('\n')).join('\n');
+    }).join('\n');
   }));
+
+  server.registerTool('set_intention', {
+    title: "Set today's intention",
+    description: "Set the user's intention for a day (default today) when they ask you to: one line, or items in groups (e.g. Work and Life). Keeps ticks on items that stay the same. It is pinned on their Home page.",
+    inputSchema: {
+      text: z.string().optional().describe('One-line intention (use this or items)'),
+      items: z.array(z.object({ group: z.string().optional(), text: z.string().min(1), done: z.boolean().optional() })).max(30).optional(),
+      day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe('YYYY-MM-DD, default today in the user\'s time zone'),
+    },
+    annotations: writes,
+  }, wrap(async ({ text, items, day }) => mutate(pool, data => {
+    if (!text && !(items && items.length)) throw new UserError('Give text or items.');
+    const d = day || new Date().toLocaleDateString('en-CA', { timeZone: process.env.USER_TZ || 'America/New_York' });
+    const node = data.nodes.intentions || (data.nodes.intentions = { id: 'intentions', type: 'intentions', parent: null, name: 'Daily intentions', days: {}, created: Date.now() });
+    const prev = (node.days || {})[d] || {};
+    const old = new Map((prev.items || []).map(i => [(i.group || '') + '|' + i.text.toLowerCase(), i.done]));
+    const entry = { ...prev, at: Date.now() };
+    if (items && items.length) {
+      entry.items = items.map(i => ({ id: uid().slice(0, 8), group: (i.group || '').trim().slice(0, 40), text: i.text.trim().slice(0, 200),
+        done: !!(i.done || old.get((i.group || '').trim() + '|' + i.text.trim().toLowerCase())) }));
+      const groups = [...new Set(entry.items.map(i => i.group))];
+      entry.text = groups.map(g => (g ? g + ': ' : '') + entry.items.filter(i => i.group === g).map(i => i.text).join(', ')).join(' · ').slice(0, 280);
+    } else { entry.text = text.trim().slice(0, 280); delete entry.items; }
+    node.days = { ...(node.days || {}), [d]: entry };
+    node.updated = Date.now();
+    return `Intention for ${d} set${entry.items ? ` (${entry.items.length} items)` : ''}. It's pinned on Home.`;
+  })));
 
   server.registerTool('read_note', {
     title: 'Read a note',

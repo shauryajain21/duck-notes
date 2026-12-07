@@ -639,8 +639,26 @@
   .intent-sheet { text-align: center; padding: 22px 20px 18px; }
   .intent-emoji { font-size: 32px; margin-bottom: 4px; }
   .intent-sub { color: var(--muted); font-size: 13.5px; margin: 2px 0 14px; }
-  .intent-input { width: 100%; box-sizing: border-box; height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg);
-    color: var(--ink); font: inherit; font-size: 16px; outline: none; text-align: center; }
+  .intent-input { width: 100%; box-sizing: border-box; min-height: 46px; padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg);
+    color: var(--ink); font: inherit; font-size: 16px; line-height: 1.45; outline: none; text-align: center; resize: none; display: block; }
+  .intent-input.multi { text-align: left; }
+  .intent-hint { font-size: 11.5px; color: var(--muted); margin-top: 6px; }
+  .intent-count { font-size: 12px; font-weight: 650; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .intent-bar { height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--accent) 15%, transparent); margin: 9px 0 4px; overflow: hidden; }
+  .intent-bar i { display: block; height: 100%; border-radius: 2px; background: var(--accent); transition: width .3s ease; }
+  .intent-groups { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px 22px; margin-top: 6px; }
+  .intent-groups.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (max-width: 640px) { .intent-groups.two { grid-template-columns: minmax(0, 1fr); } }
+  .intent-gh { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: var(--ink); margin: 6px 0 2px; }
+  .intent-gc { margin-left: auto; font-size: 11.5px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .intent-item { display: flex; align-items: flex-start; gap: 9px; width: 100%; border: 0; background: none; padding: 5px 4px; margin: 0 -4px; border-radius: 8px;
+    text-align: left; font-size: 14.5px; line-height: 1.4; color: var(--ink); cursor: pointer; }
+  .intent-item:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+  .intent-box { flex: none; width: 17px; height: 17px; margin-top: 1px; border-radius: 50%; border: 1.6px solid color-mix(in srgb, var(--accent) 55%, var(--line));
+    display: flex; align-items: center; justify-content: center; transition: background .15s, border-color .15s; }
+  .intent-item.done .intent-box { background: var(--accent); border-color: var(--accent); }
+  .intent-item.done .intent-box::after { content: ''; width: 8px; height: 4px; border: 2px solid var(--card); border-top: 0; border-right: 0; transform: rotate(-45deg) translate(1px, -1px); }
+  .intent-item.done .intent-it { color: var(--muted); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--muted) 60%, transparent); }
   .intent-input:focus { border-color: var(--accent); }
   .intent-btns { display: flex; gap: 8px; margin-top: 12px; }
   .intent-btns button { flex: 1; height: 40px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; }
@@ -3045,18 +3063,48 @@ function refreshSplit() {
 }
 
 // ---------- daily intention ----------
-// Each morning: one line on what today is for. It sits at the top of Home; in the evening you say how it went.
-// Stored on a hidden node: db.nodes.intentions = { type: 'intentions', days: { 'YYYY-MM-DD': { text, at, done, checkedAt } } }.
+// Each morning: what today is for. One line, or a list in groups (Work / Life). It's pinned at the top of
+// Home; tick items through the day, and the evening check-in fills itself in from them.
+// Stored on a hidden node: db.nodes.intentions = { type: 'intentions', days: { 'YYYY-MM-DD': { text, items, at, done, checkedAt } } }
+//   items: [{ id, group, text, done }]   done: 'yes' | 'partly' | 'no'
 function intentionsNode(create) {
   let n = db.nodes.intentions;
   if (!n && create) { n = db.nodes.intentions = { id: 'intentions', type: 'intentions', parent: null, name: 'Daily intentions', days: {}, created: Date.now() }; }
   return n || null;
 }
 const intentionFor = day => { const n = intentionsNode(false); return (n && n.days && n.days[day]) || null; };
-function setIntention(text, day = today()) {
-  const n = intentionsNode(true);
-  const prev = n.days[day] || {};
-  n.days = { ...n.days, [day]: { ...prev, text: text.trim().slice(0, 280), at: Date.now() } };
+// "Work\n1. Ship it\n2. Review\nLife\n- Run" → items with groups. A single line is one item.
+function parseIntention(raw) {
+  const lines = String(raw || '').split('\n').map(l => l.trim()).filter(Boolean);
+  const items = []; let group = '';
+  const listy = l => /^(\d+[.)]|[-*•+]|\[[ x]\])\s+/i.test(l);
+  const hasList = lines.some(listy);
+  for (const l of lines) {
+    if (hasList && !listy(l)) { group = l.replace(/^#+\s*/, '').replace(/[:：]\s*$/, '').slice(0, 40); continue; }
+    const text = l.replace(/^(\d+[.)]|[-*•+])\s+/, '').replace(/^\[[ x]\]\s+/i, '').slice(0, 200);
+    if (text) items.push({ id: uid().slice(0, 8), group, text, done: /^\s*([-*]\s+)?\[x\]/i.test(l) });
+  }
+  return items.slice(0, 30);
+}
+const intentionText = items => {
+  const groups = [...new Set(items.map(i => i.group))];
+  return groups.map(g => (g ? g + ': ' : '') + items.filter(i => i.group === g).map(i => i.text).join(', ')).join(' · ').slice(0, 280);
+};
+const intentionSource = cur => {
+  if (!cur) return '';
+  if (!cur.items || !cur.items.length) return cur.text || '';
+  const groups = [...new Set(cur.items.map(i => i.group))];
+  return groups.map(g => (g ? g + '\n' : '') + cur.items.filter(i => i.group === g).map((i, k) => `${k + 1}. ${i.text}`).join('\n')).join('\n');
+};
+function setIntention(raw, day = today()) {
+  const n = intentionsNode(true), prev = n.days[day] || {};
+  const parsed = parseIntention(raw);
+  // Keep ticks on items that are still there.
+  const old = new Map((prev.items || []).map(i => [i.group + '|' + i.text.toLowerCase(), i.done]));
+  const items = parsed.length > 1 || parsed.some(i => i.group) ? parsed.map(i => ({ ...i, done: i.done || !!old.get(i.group + '|' + i.text.toLowerCase()) })) : null;
+  const entry = { ...prev, text: items ? intentionText(items) : raw.trim().slice(0, 280), at: Date.now() };
+  if (items) entry.items = items; else delete entry.items;
+  n.days = { ...n.days, [day]: entry };
   n.updated = Date.now();
   save();
 }
@@ -3067,7 +3115,17 @@ function checkIntention(done, day = today()) {
   n.updated = Date.now();
   save();
 }
-// Days in a row (ending today or yesterday) where you set an intention and did it.
+function toggleIntentionItem(id, day = today()) {
+  const n = intentionsNode(true), cur = n.days[day];
+  if (!cur || !cur.items) return;
+  const items = cur.items.map(i => (i.id === id ? { ...i, done: !i.done } : i));
+  const k = items.filter(i => i.done).length;
+  n.days = { ...n.days, [day]: { ...cur, items, done: k === items.length ? 'yes' : k ? 'partly' : undefined, checkedAt: Date.now() } };
+  n.updated = Date.now();
+  save();
+  if (k === items.length && items.length > 1) toast('Every intention done today. 🎉');
+}
+// Days in a row (ending today or yesterday) where the intention was done.
 function intentionStreak() {
   let d = intentionFor(today()) && intentionFor(today()).done === 'yes' ? today() : addDays(today(), -1), k = 0;
   while (intentionFor(d) && intentionFor(d).done === 'yes') { k++; d = addDays(d, -1); }
@@ -3081,30 +3139,35 @@ function intentionPrompt(edit) {
   bd.onmousedown = e => { if (e.target === bd) close(); };
   const hr = new Date().getHours();
   box.append(el('div', 'intent-emoji', hr < 12 ? '🌅' : hr < 18 ? '☀️' : '🌙'),
-    el('div', 'sheet-title', edit && cur ? 'Change today’s intention' : 'What’s your intention for today?'),
-    el('div', 'intent-sub', 'One line. What would make today a good day?'));
+    el('div', 'sheet-title', edit && cur ? 'Today’s intention' : 'What’s your intention for today?'),
+    el('div', 'intent-sub', 'One line, or a list. Put headings like Work and Life above groups.'));
   const yest = intentionFor(addDays(today(), -1));
   if (!edit && yest && yest.text && !yest.done) {
     const y = el('div', 'intent-yest');
-    y.append(el('span', null, `Yesterday: “${yest.text}”. Did you do it?`));
+    y.append(el('span', null, `Yesterday: “${yest.text.slice(0, 80)}${yest.text.length > 80 ? '…' : ''}”. Did you do it?`));
     [['yes', 'Yes'], ['partly', 'Partly'], ['no', 'No']].forEach(([v, l]) => { const b = el('button', 'intent-chip', l); b.type = 'button'; b.onclick = () => { checkIntention(v, addDays(today(), -1)); y.replaceChildren(el('span', null, v === 'yes' ? 'Nice. 🎉' : 'Noted. Today’s a new one.')); }; y.append(b); });
     box.append(y);
   }
-  const input = el('input', 'intent-input');
-  input.placeholder = 'e.g. Ship the Arva eval and go for a run';
-  input.value = (cur && cur.text) || '';
-  input.maxLength = 280;
+  const input = el('textarea', 'intent-input');
+  input.placeholder = 'Ship the Arva eval and go for a run\n\nor a list:\nWork\n1. Ship threads\nLife\n1. Run in the evening';
+  input.value = intentionSource(cur);
+  const grow = () => { input.style.height = 'auto'; input.style.height = Math.min(Math.max(input.scrollHeight, 46), 320) + 'px'; input.classList.toggle('multi', input.value.includes('\n')); };
+  input.oninput = grow;
   const btns = el('div', 'intent-btns');
   const ok = el('button', 'intent-ok', cur ? 'Save' : 'Set intention'); ok.type = 'button';
   const skip = el('button', 'intent-skip', edit ? 'Cancel' : 'Skip today'); skip.type = 'button';
-  const go = () => { const v = input.value.trim(); if (!v) { input.focus(); return; } setIntention(v); close(); if (!current && !calView && !board && !dashId) renderEditor(); toast('Intention set. It’s at the top of Home.'); };
+  const go = () => { const v = input.value.trim(); if (!v) { input.focus(); return; } setIntention(v); close(); if (!current && !calView && !board && !dashId) renderEditor(); toast('Intention set. It’s pinned on Home.'); };
   ok.onclick = go;
   skip.onclick = () => { if (!edit) { try { localStorage.setItem('notes-intent-skip', today()); } catch (e) {} } close(); };
-  input.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); go(); } if (e.key === 'Escape') close(); };
+  // Enter saves a single line; in a list, Enter is a new line and ⌘Enter saves.
+  input.onkeydown = e => {
+    if (e.key === 'Enter' && !e.isComposing && (e.metaKey || e.ctrlKey || (!e.shiftKey && !input.value.includes('\n')))) { e.preventDefault(); go(); }
+    if (e.key === 'Escape') close();
+  };
   btns.append(skip, ok);
-  box.append(input, btns);
+  box.append(input, el('div', 'intent-hint', 'Enter to save · Shift+Enter for a new line · ⌘Enter saves a list'), btns);
   bd.append(box); document.body.append(bd);
-  setTimeout(() => input.focus(), 30);
+  setTimeout(() => { grow(); input.focus(); }, 30);
 }
 // First open of the day (from 4 AM): ask, unless you've set one or skipped today.
 function remindIntention() {
@@ -3112,6 +3175,7 @@ function remindIntention() {
   try { if (localStorage.getItem('notes-intent-skip') === today()) return; } catch (e) {}
   setTimeout(() => { if (!intentionFor(today()) && !document.querySelector('.backdrop')) intentionPrompt(false); }, 900);
 }
+const GROUP_EMOJI = g => (/work|job|career|linkup|build|ship/i.test(g) ? '💼' : /life|personal|health|home|self/i.test(g) ? '🌿' : /money|finance/i.test(g) ? '💸' : /learn|read|study/i.test(g) ? '📚' : '✨');
 function intentionCard() {
   const cur = intentionFor(today()), hr = new Date().getHours();
   const card = el('div', 'intent-card' + (cur ? '' : ' empty'));
@@ -3122,13 +3186,38 @@ function intentionCard() {
     card.append(b);
     return card;
   }
+  const items = cur.items || [];
+  const k = items.filter(i => i.done).length;
   const top = el('div', 'intent-top');
-  top.append(el('span', 'intent-label', 'Today’s intention'));
+  top.append(el('span', 'intent-label', '🎯 Today’s intention'));
   const streak = intentionStreak();
   if (streak > 1) top.append(el('span', 'intent-streak', `🔥 ${streak} days`));
+  if (items.length) top.append(el('span', 'intent-count', `${k}/${items.length}`));
   const edit = el('button', 'intent-edit', 'Edit'); edit.type = 'button'; edit.onclick = () => intentionPrompt(true);
   top.append(edit);
-  card.append(top, el('div', 'intent-text' + (cur.done === 'yes' ? ' done' : ''), cur.text));
+  card.append(top);
+  if (items.length) {
+    const bar = el('div', 'intent-bar'); const fill = el('i'); fill.style.width = Math.round(100 * k / items.length) + '%'; bar.append(fill);
+    card.append(bar);
+    const groups = [...new Set(items.map(i => i.group))];
+    const grid = el('div', 'intent-groups' + (groups.length > 1 ? ' two' : ''));
+    groups.forEach(g => {
+      const col = el('div', 'intent-group');
+      const gi = items.filter(i => i.group === g);
+      if (g) { const h = el('div', 'intent-gh'); h.append(el('span', null, `${GROUP_EMOJI(g)} ${g}`), el('span', 'intent-gc', `${gi.filter(i => i.done).length}/${gi.length}`)); col.append(h); }
+      gi.forEach(i => {
+        const row = el('button', 'intent-item' + (i.done ? ' done' : '')); row.type = 'button';
+        row.append(el('span', 'intent-box'), el('span', 'intent-it', i.text));
+        row.onclick = () => { toggleIntentionItem(i.id); renderEditor(); };
+        col.append(row);
+      });
+      grid.append(col);
+    });
+    card.append(grid);
+    if (k === items.length) card.append(el('div', 'intent-result', 'All done today. 🎉'));
+    return card;
+  }
+  card.append(el('div', 'intent-text' + (cur.done === 'yes' ? ' done' : ''), cur.text));
   if (cur.done) card.append(el('div', 'intent-result', cur.done === 'yes' ? 'Done ✓' : cur.done === 'partly' ? 'Partly done' : 'Not today'));
   else if (hr >= 17) {
     const q = el('div', 'intent-check');
