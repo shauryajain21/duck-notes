@@ -3318,9 +3318,14 @@ function intentionPrompt(edit) {
   setTimeout(() => { grow(); input.focus(); }, 30);
 }
 // First open of the day (from 4 AM): ask, unless you've set one or skipped today.
+// Asked once a day: closing it counts as "not now" (the Home card still has "Set today's intention").
 function remindIntention() {
   if (new Date().getHours() < 4 || intentionFor(today())) return;
-  try { if (localStorage.getItem('notes-intent-skip') === today()) return; } catch (e) {}
+  try {
+    if (localStorage.getItem('notes-intent-skip') === today() || localStorage.getItem('notes-intent-asked') === today()) return;
+    localStorage.setItem('notes-intent-asked', today());
+  } catch (e) { if (remindIntention.asked === today()) return; }
+  remindIntention.asked = today();
   setTimeout(() => { if (!intentionFor(today()) && !document.querySelector('.backdrop')) intentionPrompt(false); }, 900);
 }
 const GROUP_EMOJI = g => (/work|job|career|linkup|build|ship/i.test(g) ? '💼' : /life|personal|health|home|self/i.test(g) ? '🌿' : /money|finance/i.test(g) ? '💸' : /learn|read|study/i.test(g) ? '📚' : '✨');

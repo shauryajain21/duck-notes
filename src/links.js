@@ -77,6 +77,14 @@ export const LinkChip = Link.extend({
 
 function openHref(href) {
   if (!href) return;
+  // Links to your own pages and tasks (/#page=…, #thread=…) open right here, not in a new window: a new
+  // window loads the whole app again (and, in the Mac app, opens your browser).
+  let url = null;
+  try { url = new URL(href, location.href); } catch (e) {}
+  if (url && url.origin === location.origin) {
+    if (/(page|thread)=/.test(url.hash)) location.hash = url.hash;
+    return;
+  }
   const t = document.createElement('a');
   t.href = href; t.target = '_blank'; t.rel = 'noopener noreferrer'; t.hidden = true;
   document.body.append(t); t.click(); t.remove();
