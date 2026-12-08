@@ -336,6 +336,8 @@
     background: rgba(217, 119, 87, .1); color: #b5593a; font-size: .92em; font-weight: 550; line-height: 1.5; cursor: default; user-select: none; }
   .prose .mention svg { width: 13px; height: 13px; }
   .prose .mention[data-agent="instinct"] { background: rgba(79, 154, 94, .12); color: #3d7a49; }
+  .prose .mention[data-agent="quack"] { background: rgba(232, 160, 46, .14); color: #a8621a; }
+  .prose span[data-comment][data-assignee="quack"] { background: linear-gradient(90deg, #e8a02e 55%, transparent 0) 0 100% / 6px 1.5px repeat-x, rgba(232, 160, 46, .07); }
   .prose .mention[data-agent="grok"] { background: rgba(60, 60, 60, .1); color: var(--ink); }
   .prose .mention.sent { cursor: pointer; }
   .prose .mention.ProseMirror-selectednode { outline: 2px solid var(--accent); outline-offset: 1px; }
@@ -2114,7 +2116,7 @@ function moreMenu() {
   if (n && canSplit()) items.push([splitId ? 'Close split view' : 'Open a page beside this one', () => (splitId ? closeSplit() : openPalette(splitPicker()))]);
   if (n) items.push(['Prioritize with medals', () => setPriorityMode(true)], ['Copy link to this page', () => copyLink('page', n.id)], ['Comments & tasks', toggleComments], ['Set dates…', () => datePicker(n.id)], ['Version history', openHistory], ['Move page to…', () => openPalette(movePicker(n.id))],
     ['New subpage', () => addSubpage(n.id)]);
-  items.push(['Scratchpad (⌘J)', openScratchpad], ['Calendar', () => openCalendar()], ["Claude's tasks", () => openBoard('claude')], ["Instinct's tasks", () => openBoard('instinct')], ['Review unused pages', openCleanup], ['New section', newSection], ['Deleted pages', openDeleted], ['Refresh notes', async () => { await refresh(); toast('Up to date.'); }], ['Export a backup', exportBackup],
+  items.push(['Scratchpad (⌘J)', openScratchpad], ['Calendar', () => openCalendar()], ["Claude's tasks", () => openBoard('claude')], ["Quack's tasks", () => openBoard('quack')], ["Instinct's tasks", () => openBoard('instinct')], ['Review unused pages', openCleanup], ['New section', newSection], ['Deleted pages', openDeleted], ['Refresh notes', async () => { await refresh(); toast('Up to date.'); }], ['Export a backup', exportBackup],
     ['Import a backup', () => $('#file').click()]);
   if (isIOS && !isStandalone) items.push(['Install on iPhone…', showInstallGuide]);
   items.push(['Sign out', signOutApp]);
@@ -3972,7 +3974,7 @@ window.addEventListener('hashchange', () => {
 //   resolved, resolvedBy, resolvedAt,                      // plain comments
 //   assignee, status: todo|doing|blocked|done, notes, notesAt }]   // tasks (assigned to an agent)
 // Each agent also has a node { id: 'agent-<who>', type: 'agent', status, statusAt, notes, notesAt } for its dashboard.
-const AGENTS = [['claude', 'Claude'], ['instinct', 'Instinct'], ['grok', 'Grok']];
+const AGENTS = [['claude', 'Claude'], ['quack', 'Quack'], ['instinct', 'Instinct'], ['grok', 'Grok']];
 const STATUSES = [['todo', 'To do'], ['doing', 'In progress'], ['blocked', 'Blocked'], ['done', 'Done']];
 const statusName = s => (STATUSES.find(x => x[0] === s) || STATUSES[0])[1];
 const isTask = c => !!c.assignee;
@@ -4136,7 +4138,7 @@ function renderComments() {
   // Open threads in the order their text appears in the page; detached ones last.
   const pos = c => { const r = ed ? NotesEditor.comments.ranges(ed, c.id) : []; return r.length ? r[0].from : 1e9; };
   const list = [...open].sort((a, b) => pos(a) - pos(b));
-  if (!list.length && !commentDraft) cpanel.append(el('div', 'cp-empty', 'Select text and press Comment, or Assign it to Claude or Instinct.'));
+  if (!list.length && !commentDraft) cpanel.append(el('div', 'cp-empty', 'Select text and press Comment, or Assign it to Claude or Quack.'));
   list.forEach(c => cpanel.append(threadCard(c)));
   if (closed.length) {
     const t = el('button', 'cp-toggle', `${showResolved ? 'Hide' : 'Show'} resolved (${closed.length})`); t.type = 'button';

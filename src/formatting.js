@@ -279,7 +279,7 @@ export function attachSelectionToolbar(editor) {
     menu.className = 'blockmenu floating';
     const head = document.createElement('div'); head.className = 'bm-head'; head.textContent = 'Assign to';
     menu.append(head);
-    [['claude', 'Claude'], ['instinct', 'Instinct'], ['grok', 'Grok']].forEach(([who, name]) => {
+    [['claude', 'Claude'], ['quack', 'Quack'], ['instinct', 'Instinct'], ['grok', 'Grok']].forEach(([who, name]) => {
       const it = document.createElement('button');
       it.type = 'button'; it.className = 'bm-item';
       const ic = document.createElement('span'); ic.className = 'bm-icon'; ic.innerHTML = agentLogo(who);
@@ -441,7 +441,7 @@ export function attachTouchToolbar(editor) {
     menu.className = 'blockmenu floating';
     const head = document.createElement('div'); head.className = 'bm-head'; head.textContent = 'Assign to';
     menu.append(head);
-    [['claude', 'Claude'], ['instinct', 'Instinct'], ['grok', 'Grok']].forEach(([who, name]) => {
+    [['claude', 'Claude'], ['quack', 'Quack'], ['instinct', 'Instinct'], ['grok', 'Grok']].forEach(([who, name]) => {
       const it = document.createElement('button');
       it.type = 'button'; it.className = 'bm-item';
       const ic = document.createElement('span'); ic.className = 'bm-icon'; ic.innerHTML = agentLogo(who);

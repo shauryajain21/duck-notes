@@ -38,6 +38,7 @@ function checkLength(md, limit, what) {
 // Which agent is connected, from the name its MCP client gives (or its user agent).
 function agentKey(clientName, userAgent) {
   const s = `${clientName || ''} ${userAgent || ''}`.toLowerCase();
+  if (s.includes('quack')) return 'quack';        // our own agent (quack.js), runs on OpenAI
   if (s.includes('instinct')) return 'instinct';  // checked first: it may run on Claude
   if (s.includes('grok') || s.includes('xai')) return 'grok';
   if (s.includes('claude') || s.includes('anthropic')) return 'claude';
@@ -45,7 +46,7 @@ function agentKey(clientName, userAgent) {
   if (s.includes('gemini')) return 'gemini';
   return 'agent';
 }
-const AGENT_NAMES = { claude: 'Claude', instinct: 'Instinct', grok: 'Grok', chatgpt: 'ChatGPT', gemini: 'Gemini', agent: 'An AI agent', you: 'You' };
+const AGENT_NAMES = { claude: 'Claude', quack: 'Quack', instinct: 'Instinct', grok: 'Grok', chatgpt: 'ChatGPT', gemini: 'Gemini', agent: 'An AI agent', you: 'You' };
 
 // Agent text added to an existing note goes in a callout: ::: agent <who> <time> … :::
 const CALLOUT_LINE = /^:::(?:\s*agent\b.*)?\s*$/gm;
@@ -160,7 +161,7 @@ function findPlace(nodes, ref, { foldersOnly = false } = {}) {
 // note.comments = [{ id, quote, by, text, at, replies: [{ id, by, text, at, status? }], resolved, resolvedBy, resolvedAt,
 //   assignee, status, notes, notesAt }]. Commented text is wrapped in <span data-comment="ID">…</span> in the body.
 const STATUS = { todo: 'To do', doing: 'In progress', blocked: 'Blocked', done: 'Done' };
-const ASSIGNEES = ['claude', 'instinct', 'grok'];
+const ASSIGNEES = ['claude', 'quack', 'instinct', 'grok'];
 const isTaskC = c => !!c.assignee;
 const isOpenC = c => (isTaskC(c) ? c.status !== 'done' : !c.resolved);
 const stamp = t => (t ? new Date(t).toISOString().replace('T', ' ').slice(0, 16) + ' UTC' : '');
@@ -290,7 +291,7 @@ function buildServer(pool, whoIsConnected) {
       + 'Your additions are shown to the user marked as yours, so never add notes about yourself.\n'
       + 'Pages can be put on the user\'s calendar for a day or a range of days (a trip, a week, a deadline): '
       + 'use start_date/end_date on create_note, set_note_dates for an existing page, and list_calendar to see what is planned.\n'
-      + 'The user comments on text and assigns tasks to agents (Claude, Instinct). Use list_tasks to see your tasks, '
+      + 'The user comments on text and assigns tasks to agents (Claude, Quack, Instinct). Use list_tasks to see your tasks, '
       + 'update_task to change status, post updates and keep working notes (set the status to In progress when you start and Done when finished), '
       + 'and set_my_status for the one-line status on your dashboard. Use list_comments, reply_to_comment and resolve_comment for comments, '
       + 'add_comment to leave one, and assign_task to hand work to another agent. Keep comments and updates short. '
@@ -607,7 +608,7 @@ function buildServer(pool, whoIsConnected) {
   // ----- comments and tasks -----
   const meOrAsk = () => {
     const who = agent();
-    if (!ASSIGNEES.includes(who)) throw new UserError(`I can't tell which agent you are (seen as "${who}"). Pass assignee: "claude", "instinct" or "grok".`);
+    if (!ASSIGNEES.includes(who)) throw new UserError(`I can't tell which agent you are (seen as "${who}"). Pass assignee: "claude", "quack", "instinct" or "grok".`);
     return who;
   };
 
@@ -701,7 +702,7 @@ function buildServer(pool, whoIsConnected) {
     title: 'List tasks',
     description: 'Tasks the user assigned to agents. By default, open tasks assigned to you.',
     inputSchema: {
-      assignee: z.enum(['me', 'claude', 'instinct', 'grok', 'all']).optional().describe('Whose tasks (default: me)'),
+      assignee: z.enum(['me', 'claude', 'quack', 'instinct', 'grok', 'all']).optional().describe('Whose tasks (default: me)'),
       include_done: z.boolean().optional(),
     },
     annotations: readOnly,
@@ -752,10 +753,10 @@ function buildServer(pool, whoIsConnected) {
 
   server.registerTool('assign_task', {
     title: 'Assign a task',
-    description: 'Assign work on a note to an agent (claude, instinct or grok), optionally attached to an exact piece of its text. It shows on their dashboard.',
+    description: 'Assign work on a note to an agent (claude, quack, instinct or grok), optionally attached to an exact piece of its text. It shows on their dashboard.',
     inputSchema: {
       note: z.string().min(1).describe('Note id or title'),
-      assignee: z.enum(['claude', 'instinct', 'grok']),
+      assignee: z.enum(['claude', 'quack', 'instinct', 'grok']),
       text: z.string().min(1).describe('What should be done'),
       quote: z.string().max(500).optional(),
     },
@@ -900,6 +901,28 @@ function buildServer(pool, whoIsConnected) {
 }
 
 // ---------- HTTP ----------
+// Open tasks for an agent whose latest message is from the user (a new task, or a reply after the agent's last word).
+function pendingTasks(nodes, who) {
+  const tasks = [];
+  for (const n of Object.values(nodes)) {
+    if (n.type !== 'note') continue;
+    for (const c of n.comments || []) {
+      if (!isTaskC(c) || c.assignee !== who) continue;
+      // Messages are the task itself and replies with text (status moves alone don't count).
+      const replies = (c.replies || []).filter(r => String(r.text || '').trim());
+      const last = replies.length ? replies[replies.length - 1] : { by: c.by, at: c.at };
+      if (last.by !== 'you') continue;
+      // A done task only comes back when you reply after it was finished.
+      if (c.status === 'done') {
+        const doneAt = Math.max(0, ...(c.replies || []).filter(r => r.status === 'done').map(r => r.at || 0));
+        if (!replies.length || (last.at || 0) <= doneAt) continue;
+      }
+      tasks.push({ id: c.id, note: n.name, note_id: n.id, status: c.status || 'todo', text: c.text || '', quote: c.quote || '', last_at: last.at || c.at });
+    }
+  }
+  return tasks;
+}
+
 function tokenOk(given) {
   const want = process.env.MCP_TOKEN || '';
   if (want.length < 24 || !given) return false;
@@ -908,7 +931,7 @@ function tokenOk(given) {
 }
 
 // Agents that can have their own connector link: https://<server>/mcp/<secret>/<agent>
-const AGENT_LINKS = ['claude', 'instinct', 'grok', 'chatgpt', 'gemini'];
+const AGENT_LINKS = ['claude', 'quack', 'instinct', 'grok', 'chatgpt', 'gemini'];
 
 // Sessions are kept so each connection's agent (from its initialize request) is known.
 const sessions = new Map();  // session id -> { transport, server, seen }
@@ -958,24 +981,7 @@ function mount(app, pool, express) {
     const who = String(req.params.agent || '').toLowerCase();
     if (!AGENT_LINKS.includes(who)) return res.status(404).json({ error: 'Unknown agent' });
     try {
-      const nodes = await load(pool);
-      const tasks = [];
-      for (const n of Object.values(nodes)) {
-        if (n.type !== 'note') continue;
-        for (const c of n.comments || []) {
-          if (!isTaskC(c) || c.assignee !== who) continue;
-          // Messages are the task itself and replies with text (status moves alone don't count).
-          const replies = (c.replies || []).filter(r => String(r.text || '').trim());
-          const last = replies.length ? replies[replies.length - 1] : { by: c.by, at: c.at };
-          if (last.by !== 'you') continue;
-          // A done task only comes back when you reply after it was finished.
-          if (c.status === 'done') {
-            const doneAt = Math.max(0, ...(c.replies || []).filter(r => r.status === 'done').map(r => r.at || 0));
-            if (!replies.length || (last.at || 0) <= doneAt) continue;
-          }
-          tasks.push({ id: c.id, note: n.name, note_id: n.id, status: c.status || 'todo', text: c.text || '', quote: c.quote || '', last_at: last.at || c.at });
-        }
-      }
+      const tasks = pendingTasks(await load(pool), who);
       // The Calendar dashboard (if any): the helper keeps it in sync and adds typed events right away.
       let calendar = null;
       if (who === 'claude') {
@@ -996,4 +1002,4 @@ function mount(app, pool, express) {
   app.all('/mcp/:token/:agent', json, handle);
 }
 
-module.exports = { mount, wordCount, agentKey };
+module.exports = { mount, wordCount, agentKey, pendingTasks, load };

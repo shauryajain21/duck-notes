@@ -157,7 +157,10 @@ pool.query(`create table if not exists store (
 ${versions.SCHEMA}
 ${dashboards.SCHEMA}
 ${pageIcons.SCHEMA}`).then(() => {
-  app.listen(PORT, () => console.log(`Notes listening on :${PORT}`));
+  app.listen(PORT, () => {
+    console.log(`Notes listening on :${PORT}`);
+    require('./quack').create(pool).start();   // Quack, the in-house agent (needs OPENAI_API_KEY)
+  });
 }).catch(err => {
   console.error('Could not reach the database:', err.message);
   process.exit(1);

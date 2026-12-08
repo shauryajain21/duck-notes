@@ -7,7 +7,7 @@ import { Plugin } from '@tiptap/pm/state';
 import { agentLogo, agentName } from './callout.js';
 import { commentHooks } from './comments.js';
 
-export const AGENT_PICKS = [['claude', 'Claude'], ['instinct', 'Instinct'], ['grok', 'Grok']];
+export const AGENT_PICKS = [['claude', 'Claude'], ['quack', 'Quack'], ['instinct', 'Instinct'], ['grok', 'Grok']];
 const cleanAgent = a => (AGENT_PICKS.some(([w]) => w === a) ? a : 'claude');
 const cleanTask = t => (/^c[a-z0-9]{1,20}$/i.test(t || '') ? t : '');
 
