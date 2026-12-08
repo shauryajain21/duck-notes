@@ -339,6 +339,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     @objc func focusMenu(_ sender: Any?) { run("window.notesApp && notesApp.focus && notesApp.focus()") }
     @objc func goHome(_ sender: Any?) { run("window.notesApp && notesApp.home && notesApp.home()") }
     @objc func openCalendar(_ sender: Any?) { run("window.notesApp && notesApp.calendar && notesApp.calendar()") }
+    @objc func openSettings(_ sender: Any?) { run("window.notesApp && notesApp.settings && notesApp.settings()") }
     @objc func zoomIn(_ sender: Any?) { webView.pageZoom = min(webView.pageZoom + 0.1, 2.0) }
     @objc func zoomOut(_ sender: Any?) { webView.pageZoom = max(webView.pageZoom - 0.1, 0.6) }
     @objc func actualSize(_ sender: Any?) { webView.pageZoom = 1.0 }
@@ -362,6 +363,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 
         main.addItem(menu("Duck Notes", [
             item("About Duck Notes", #selector(NSApplication.orderFrontStandardAboutPanel(_:)), target: NSApp),
+            .separator(),
+            item("Settings…", #selector(openSettings(_:)), ",", target: self),
             .separator(),
             item("Server Address…", #selector(changeServer(_:)), target: self),
             item("Sign In…", #selector(signIn(_:)), target: self),
