@@ -18,7 +18,7 @@ A personal notes app you host yourself: a calm, Notion-style editor, a ⌘K comm
 - **Daily intention.** The first open of the day asks for one line on what today is for; it sits at the top of Home, you check in each evening, and streaks build up. The daily brief and agents can read it.
 - **Claude on the page.** Reformat restructures a page so it reads clearly (keeps every fact). Select text and press the chart button to get a timeline, bar chart or flow drawn from it.
 - **Drag to select.** Drag from the page margin across blocks to select them all, then use the toolbar or ⌫.
-- **Upcoming.** Home lists your Google Calendar events and dated pages by day; type an event in plain English and Claude adds it to Google Calendar within the hour.
+- **Upcoming.** Home lists today's and tomorrow's Google Calendar events and dated pages (the rest of the week folds behind a toggle); type an event in plain English and Claude adds it to Google Calendar within the hour.
 - **Focus.** The timer button starts a 25-minute focus on a page; leaving asks if it's needed or a distraction. Or lock a page for 15–60 minutes.
 - **Scratchpad** (⌘J or ⌘K). Jot a task or thought with a deadline or "someday"; Claude files it into the right section.
 - **Ask an agent inline.** Type `@` to mention Claude, Instinct or Grok, finish the line and press Enter: it becomes their task.

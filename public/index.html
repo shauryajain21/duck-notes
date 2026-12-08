@@ -848,6 +848,11 @@
   .up-ic { display: inline-flex; flex: none; color: var(--accent); }
   .up-item.page { display: flex; align-items: center; gap: 7px; list-style: none; margin-left: -1.3em; }
   .up-empty { color: var(--muted); font-size: 13.5px; padding: 4px 0; }
+  .up-more { display: inline-flex; align-items: center; gap: 5px; margin: 8px 0 0; padding: 4px 8px 4px 4px; border: 0; border-radius: 7px; background: none;
+    color: var(--muted); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+  .up-more:hover { background: var(--rowhover); color: var(--ink); }
+  .up-more svg { transform: rotate(-90deg); transition: transform .15s; }
+  .up-more.open svg { transform: none; }
   .up-add { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 0 10px; height: 38px; border: 1px dashed var(--line); border-radius: 10px; color: var(--muted); }
   .up-add:focus-within { border-style: solid; border-color: var(--accent); }
   .up-input { flex: 1; min-width: 0; border: 0; background: none; font: inherit; font-size: 14.5px; color: var(--ink); outline: none; }
@@ -999,7 +1004,19 @@
   .board-switch { display: flex; gap: 2px; padding: 3px; border-radius: 9px; background: var(--rowhover); }
   .board-switch button { border: 0; background: none; font-size: 12.5px; padding: 4px 10px; border-radius: 7px; color: var(--muted); }
   .board-switch button.on { background: var(--card); color: var(--ink); box-shadow: 0 1px 2px rgba(var(--shade), .08); }
-  .board-info { display: grid; grid-template-columns: 1fr 2fr; gap: 12px; margin: 20px 0; }
+  .board-summary { margin: 18px 0 16px; }
+  .board-counts { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; font-size: 13px; color: var(--muted); }
+  .board-count { display: inline-flex; align-items: center; gap: 6px; }
+  .board-count b { color: var(--ink); font-weight: 650; }
+  .board-count .dot, .board-col-h .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .board-count.s-doing .dot { background: #3b82f6; } .board-count.s-blocked .dot, .board-count.s-late .dot { background: #c2410c; } .board-count.s-done .dot { background: #16a34a; }
+  .board-more { margin-top: 8px; }
+  .board-more summary { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; list-style: none; font-size: 12.5px; font-weight: 600; color: var(--muted); padding: 3px 8px 3px 4px; margin-left: -4px; border-radius: 7px; }
+  .board-more summary::-webkit-details-marker { display: none; }
+  .board-more summary:hover { background: var(--rowhover); color: var(--ink); }
+  .board-more summary svg { transform: rotate(-90deg); transition: transform .15s; }
+  .board-more[open] summary svg { transform: none; }
+  .board-more .board-notes { margin-top: 6px; }
   .board-card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; min-width: 0; }
   .board-card-h { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
   .board-status { font-size: 14px; line-height: 1.5; }
@@ -1016,15 +1033,29 @@
   .board-col.s-doing .dot { background: #3b82f6; } .board-col.s-blocked .dot { background: #c2410c; } .board-col.s-done .dot { background: #16a34a; }
   .board-col-h .count { color: var(--muted); font-weight: 500; margin-left: auto; }
   .board-empty { color: var(--muted); font-size: 12.5px; padding: 4px 6px; }
-  .task-card { display: flex; flex-direction: column; gap: 5px; width: 100%; text-align: left; background: var(--card); border: 1px solid var(--line);
-    border-radius: 10px; padding: 10px 11px; margin-bottom: 8px; transition: box-shadow .15s; }
+  .task-card { width: 100%; background: var(--card); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px; transition: box-shadow .15s; }
+  .task-head { display: flex; flex-direction: column; gap: 4px; width: 100%; text-align: left; border: 0; background: none; padding: 9px 11px; color: inherit; font: inherit; cursor: pointer; }
+  .task-head:hover { background: none; }
+  .task-top { display: flex; align-items: flex-start; gap: 6px; }
+  .task-top .task-quote { flex: 1; min-width: 0; -webkit-line-clamp: 2; }
+  .task-top svg { flex: none; margin-top: 2px; color: var(--muted); transform: rotate(-90deg); transition: transform .15s; opacity: .6; }
+  .task-card.open .task-top svg { transform: none; }
+  .task-card.open .task-top .task-quote { -webkit-line-clamp: unset; display: block; }
+  .task-pname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .task-page .task-when { flex: none; }
+  .task-body { display: none; flex-direction: column; gap: 6px; padding: 0 11px 10px; border-top: 1px solid var(--line); padding-top: 8px; margin: 0 0 0; }
+  .task-card.open .task-body { display: flex; }
+  .task-on { font-size: 12.5px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .task-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .task-open { border: 1px solid var(--line); background: var(--bg); color: var(--ink); font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 7px; cursor: pointer; }
+  .task-open:hover { border-color: var(--accent); color: var(--accent); }
   .task-card:hover { background: var(--card); box-shadow: 0 4px 14px rgba(var(--shade), .09); }
   .task-page { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: 11.5px; }
   .task-quote { font-weight: 550; font-size: 13.5px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .task-text { font-size: 13px; color: var(--ink); opacity: .85; }
   .task-update { display: flex; gap: 6px; align-items: flex-start; font-size: 12.5px; color: var(--muted); }
-  .task-update span:last-child { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .task-notes { font-size: 12px; color: var(--muted); font-style: italic; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .task-update span:last-child { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+  .task-notes { font-size: 12px; color: var(--muted); font-style: italic; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
   .task-when { font-size: 11.5px; color: var(--muted); }
   .agent-card .ic svg { width: 18px; height: 18px; }
   @media (max-width: 1100px) { body.comments-open main { padding-right: 0; } .cpanel { box-shadow: -10px 0 30px rgba(var(--shade2), .12); } }
@@ -1036,9 +1067,9 @@
     .board { padding: 12px 12px 40px; }
     .board-head { flex-wrap: wrap; }
     .board-sub { display: none; }
-    .board-info { grid-template-columns: minmax(0, 1fr); }
     .board-cols { grid-template-columns: minmax(0, 1fr); }
-    .board-switch button { padding: 7px 12px; font-size: 13px; }
+    .board-switch { order: 3; width: 100%; }
+    .board-switch button { flex: 1; padding: 7px 12px; font-size: 13px; }
     .prose.board-notes { font-size: 14.5px; }
     .prose.board-notes h1 { font-size: 1.3em; } .prose.board-notes h2 { font-size: 1.15em; } .prose.board-notes h3 { font-size: 1.05em; }
     .cp-x { padding: 9px; margin: -5px -5px -5px 0; }
@@ -3792,6 +3823,7 @@ async function loadCalItems() {
 let calTimer = null;
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !current && !calView && !board && !dashId && calDash()) loadCalItems(); });
 const upDayLabel = d => { const diff = dayDiff(today(), d); return diff === 0 ? 'Today' : diff === 1 ? 'Tomorrow' : parseDay(d).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' }); };
+let upWeekOpen = false;
 function upcomingList() {
   const box = el('div', 'upcoming');
   if (calItems === null && calDash()) loadCalItems();
@@ -3807,9 +3839,11 @@ function upcomingList() {
     if (d > horizon) return;
     push(d, { sort: '99', kind: 'page', n });
   });
-  const days = Object.keys(byDay).sort();
+  const days = Object.keys(byDay).sort(), tomorrow = addDays(t, 1);
+  const near = days.filter(d => d <= tomorrow), later = days.filter(d => d > tomorrow);
   if (!days.length) box.append(el('div', 'up-empty', calDash() ? 'Nothing planned this week.' : 'Nothing planned yet. Add an event below; Claude puts it on your Google Calendar.'));
-  days.forEach(d => {
+  else if (!near.length) box.append(el('div', 'up-empty', 'Nothing today or tomorrow.'));
+  const drawDay = d => {
     box.append(el('div', 'up-day' + (d === t ? ' today' : ''), upDayLabel(d)));
     const ul = el('ul', 'up-list');
     byDay[d].sort((a, b) => a.sort.localeCompare(b.sort)).forEach(r => {
@@ -3828,7 +3862,18 @@ function upcomingList() {
       ul.append(li);
     });
     box.append(ul);
-  });
+  };
+  near.forEach(drawDay);
+  // The rest of the week stays folded behind a toggle so Home stays short.
+  if (later.length) {
+    const n = later.reduce((k, d) => k + byDay[d].length, 0);
+    const more = el('button', 'up-more' + (upWeekOpen ? ' open' : '')); more.type = 'button';
+    more.setAttribute('aria-expanded', String(upWeekOpen));
+    more.append(ui('chevron', 14), el('span', null, upWeekOpen ? 'Hide rest of the week' : `Rest of the week · ${n}`));
+    more.onclick = () => { upWeekOpen = !upWeekOpen; box.replaceWith(upcomingList()); };
+    box.append(more);
+    if (upWeekOpen) later.forEach(drawDay);
+  }
   // Plain-English add.
   const add = el('div', 'up-add');
   const input = el('input', 'up-input'); input.placeholder = 'Add an event… e.g. lunch with Sam Friday 1pm';
@@ -4682,23 +4727,31 @@ function renderBoard(who) {
   head.append(logo, titles, sw);
   wrap.append(head);
 
-  const info = el('div', 'board-info');
-  const st = el('div', 'board-card');
-  st.append(el('div', 'board-card-h', 'Status'),
-    el('div', 'board-status' + (a.status ? '' : ' muted'), a.status || `${name} hasn't posted a status yet.`));
-  if (a.statusAt) st.append(el('div', 'board-when', 'Updated ' + ago(a.statusAt)));
-  const nt = el('div', 'board-card');
-  nt.append(el('div', 'board-card-h', `${name}'s notes`));
+  const tasks = allTasks(who);
+  // One-glance summary: status line plus counts; the agent's notes fold away underneath.
+  const info = el('div', 'board-card board-summary');
+  const line = el('div', 'board-status' + (a.status ? '' : ' muted'), a.status || `${name} hasn't posted a status yet.`);
+  if (a.statusAt) line.append(el('span', 'board-when', ' · ' + ago(a.statusAt)));
+  const counts = el('div', 'board-counts');
+  const weekAgo = Date.now() - 7 * 86400000;
+  [['doing', 'in progress', t => !isLate(t.c) && t.c.status === 'doing'], ['blocked', 'blocked', t => !isLate(t.c) && t.c.status === 'blocked'],
+   ['todo', 'to do', t => !isLate(t.c) && (t.c.status || 'todo') === 'todo'], ['late', 'too late', t => isLate(t.c)],
+   ['done', 'done this week', t => t.c.status === 'done' && lastActivity(t.c) > weekAgo]].forEach(([k, label, f]) => {
+    const n = tasks.filter(f).length;
+    if (n || k === 'doing') { const c = el('span', 'board-count s-' + k); c.append(el('span', 'dot'), el('b', null, String(n)), document.createTextNode(' ' + label)); counts.append(c); }
+  });
+  info.append(line, counts);
   if (a.notes && window.NotesEditor) {
+    const det = el('details', 'board-more');
+    const sm = el('summary'); sm.append(ui('chevron', 14), el('span', null, `${name}'s notes`));
+    if (a.notesAt) sm.append(el('span', 'board-when', ' · updated ' + ago(a.notesAt)));
     const prose = el('div', 'prose board-notes');
-    nt.append(prose);
+    det.append(sm, prose);
     NotesEditor.create(prose, a.notes, () => {}, { readOnly: true });
-    if (a.notesAt) nt.append(el('div', 'board-when', 'Updated ' + ago(a.notesAt)));
-  } else nt.append(el('div', 'board-status muted', `${name} hasn't written notes yet.`));
-  info.append(st, nt);
+    info.append(det);
+  }
   wrap.append(info);
 
-  const tasks = allTasks(who);
   const cols = el('div', 'board-cols');
   [...STATUSES, ['late', 'Too late']].forEach(([s, label]) => {
     const items = tasks.filter(t => (s === 'late' ? isLate(t.c) : !isLate(t.c) && (t.c.status || 'todo') === s))
@@ -4728,18 +4781,33 @@ function remindLate() {
   const who = late[0].c.assignee;
   setTimeout(() => toast(`${plural(late.length, 'agent task')} ${late.length === 1 ? 'hasn’t' : 'haven’t'} moved in 7 days.`, 'See them', () => openBoard(who)), 2600);
 }
+// Cards are a two-line summary (what it is, where, when it last moved); click to expand for the latest
+// update, notes and a link to the thread.
+const openCards = new Set();
 function taskCard(c, n) {
-  const card = el('button', 'task-card'); card.type = 'button';
-  const page = el('div', 'task-page'); page.append(itemIcon(n, 13), el('span', null, n.name || 'Untitled'));
-  card.append(page, el('div', 'task-quote', c.quote || '(whole page)'));
-  if (c.text) card.append(el('div', 'task-text', c.text));
-  const last = [...(c.replies || [])].reverse().find(r => r.text);
-  if (last) { const u = el('div', 'task-update'); u.append(whoMark(last.by, 13), el('span', null, plainMd(last.text))); card.append(u); }
-  if (c.notes) card.append(el('div', 'task-notes', 'Notes: ' + plainMd(c.notes)));
+  const card = el('div', 'task-card' + (openCards.has(c.id) ? ' open' : ''));
+  const head = el('button', 'task-head'); head.type = 'button';
+  head.setAttribute('aria-expanded', String(openCards.has(c.id)));
   const moved = lastActivity(c), days = Math.floor((Date.now() - moved) / 86400000);
-  card.append(el('div', 'task-when' + (isLate(c) ? ' late' : ''),
-    `Assigned ${shortDate(c.at)} · ` + (isLate(c) ? `stuck ${days} days` : moved > (c.at || 0) ? `moved ${ago(moved)}` : 'not started')));
-  card.onclick = () => openTask(n.id, c.id);
+  const when = isLate(c) ? `stuck ${days}d` : moved > (c.at || 0) ? ago(moved) : 'not started';
+  const meta = el('div', 'task-page'); meta.append(itemIcon(n, 13), el('span', 'task-pname', n.name || 'Untitled'), el('span', 'task-when' + (isLate(c) ? ' late' : ''), '· ' + when));
+  const top = el('div', 'task-top'); top.append(el('div', 'task-quote', plainMd(c.text || c.quote || '(whole page)')), ui('chevron', 14));
+  head.append(top, meta);
+  head.onclick = () => { const on = !openCards.has(c.id); on ? openCards.add(c.id) : openCards.delete(c.id); card.classList.toggle('open', on); head.setAttribute('aria-expanded', String(on)); if (on && !body.childNodes.length) fill(); };
+  const body = el('div', 'task-body');
+  const fill = () => {
+    if (c.text && c.quote) body.append(el('div', 'task-on', '“' + c.quote + '”'));
+    const last = [...(c.replies || [])].reverse().find(r => r.text);
+    if (last) { const u = el('div', 'task-update'); u.append(whoMark(last.by, 13), el('span', null, plainMd(last.text))); body.append(u); }
+    if (c.notes) body.append(el('div', 'task-notes', 'Notes: ' + plainMd(c.notes)));
+    const foot = el('div', 'task-foot');
+    foot.append(el('span', 'task-when', `Assigned ${shortDate(c.at)}` + (c.replies && c.replies.length ? ` · ${plural(c.replies.length, 'update')}` : '')));
+    const go = el('button', 'task-open', 'Open'); go.type = 'button'; go.onclick = () => openTask(n.id, c.id);
+    foot.append(go);
+    body.append(foot);
+  };
+  if (openCards.has(c.id)) fill();
+  card.append(head, body);
   return card;
 }
 
@@ -5718,7 +5786,8 @@ async function boot() {
     remindCleanup();
     remindLate();
     applyAppearance(); remindIntention(); remindReflection();
-    loadDashboards().catch(() => {});
+    // Home drew before dashboards arrived: now fill in the calendar list.
+    loadDashboards().then(() => { if (calItems === null && calDash()) loadCalItems(); }).catch(() => {});
   } catch (e) {
     setStatus("Can't reach the server", true);
     renderBar();
