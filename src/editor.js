@@ -337,7 +337,7 @@ window.NotesEditor = {
         TaskList,
         TaskItem.configure({ nested: true }),
         Image,
-        LinkChip.configure({ autolink: true, linkOnPaste: true, openOnClick: true }),
+        LinkChip.configure({ autolink: true, linkOnPaste: true, openOnClick: false }),
         Table.configure({ resizable: false, HTMLAttributes: { class: 'note-table' } }),
         TableRow,
         TableHeader,

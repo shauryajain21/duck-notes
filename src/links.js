@@ -51,6 +51,17 @@ export const LinkChip = Link.extend({
           return true;
         },
         handleDOMEvents: {
+          // One click opens the link. Tiptap's own openOnClick calls window.open on mouseup, which the Mac
+          // app's WebKit blocks as a pop-up; following a real link during the click gets through everywhere.
+          click(view, e) {
+            const a = e.target.closest && e.target.closest('a[href]');
+            if (!a || e.button !== 0 || e.detail > 1 || e.shiftKey || !view.dom.contains(a)) return false;
+            const sel = window.getSelection();
+            if (sel && !sel.isCollapsed && sel.toString().trim()) return false;  // finishing a text selection
+            e.preventDefault();
+            openHref(a.getAttribute('href'));
+            return true;
+          },
           dblclick(view, e) {
             const a = e.target.closest && e.target.closest('a.link-chip');
             if (!a || !/^https?:/i.test(a.getAttribute('href') || '')) return false;
@@ -63,6 +74,13 @@ export const LinkChip = Link.extend({
     })];
   },
 });
+
+function openHref(href) {
+  if (!href) return;
+  const t = document.createElement('a');
+  t.href = href; t.target = '_blank'; t.rel = 'noopener noreferrer'; t.hidden = true;
+  document.body.append(t); t.click(); t.remove();
+}
 
 // The "fetch more?" box under a link.
 let box = null;
