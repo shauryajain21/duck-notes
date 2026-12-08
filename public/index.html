@@ -21,8 +21,8 @@
 <meta name="apple-mobile-web-app-title" content="Duck Notes">
 <meta name="format-detection" content="telephone=no">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
-<link rel="icon" type="image/png" sizes="32x32" href="/pwa/favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2">
+<link rel="icon" type="image/png" sizes="32x32" href="/pwa/favicon-32.png?v=2">
 <title>Duck Notes</title>
 <style>
   /* Themes. "paper" (warm white) is the base below; "claude" (clean white, the default) and "mono" override it.
@@ -132,6 +132,7 @@
     display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 7px; flex: none; }
   .barbtn:hover { background: var(--rowhover); color: var(--ink); }
   .bar .homebtn { color: var(--accent); }
+  .brand-duck { display: block; width: 26px; height: 26px; object-fit: contain; }
   .crumbs { flex: 1; min-width: 0; display: flex; align-items: center; gap: 1px; overflow: hidden; white-space: nowrap; }
   .crumb { border: 0; background: none; color: var(--muted); font-size: 13px; padding: 3px 6px; border-radius: 6px;
     max-width: 220px; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; min-width: 0; }
@@ -2214,7 +2215,8 @@ function render() {
 function barButton(cls, icon, label, fn) {
   const b = el('button', 'barbtn' + (cls ? ' ' + cls : ''));
   b.type = 'button'; b.title = label; b.setAttribute('aria-label', label);
-  if (icon) b.append(ui(icon, icon === 'brand' ? 24 : 17));
+  if (icon === 'brand') { const im = el('img', 'brand-duck'); im.src = '/pwa/duck-64.png?v=2'; im.alt = ''; im.width = im.height = 26; b.append(im); }
+  else if (icon) b.append(ui(icon, 17));
   b.onclick = fn;
   return b;
 }
@@ -2434,7 +2436,7 @@ function renderHome() {
   if (isIOS && !isStandalone && !hideTip) {
     const tip = el('div', 'install-tip');
     const mainBtn = el('button', 'install-tip-btn'); mainBtn.type = 'button';
-    const ic = el('img'); ic.src = '/apple-touch-icon.png'; ic.alt = '';
+    const ic = el('img'); ic.src = '/apple-touch-icon.png?v=2'; ic.alt = '';
     const txt = el('span', 'txt');
     txt.append(el('span', 'a', 'Install Duck Notes on iPhone'), el('span', 'b', 'Tap Share \u2192 Add to Home Screen for full-screen mode'));
     mainBtn.append(ic, txt);

@@ -1,7 +1,7 @@
 // Minimal service worker for Duck Notes iOS / PWA shell.
 // Network-first for app shell (so deploys take effect immediately) and cache-first for static icons.
 // Never caches /api/*, /login, /logout, /mcp*, or non-200 responses.
-const CACHE = 'duck-notes-shell-v2';
+const CACHE = 'duck-notes-shell-v3';
 const PUBLIC_ASSETS = [
   '/manifest.webmanifest',
   '/apple-touch-icon.png',

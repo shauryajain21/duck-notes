@@ -43,17 +43,17 @@ def js_nodes():
     return out
 
 
+# The logo itself is the drawing in design/logo/duck.png (the nonchalant rubber duck, transparent background).
+# draw() pastes it; the vector SHAPES above remain only for the old in-app SVG.
+import os
+LOGO = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'design', 'logo', 'duck.png')
+
+
 def draw(img, box):
     """Draw the duck into img inside box (x0, y0, size)."""
     x0, y0, s = box
-    d = ImageDraw.Draw(img)
-    P = lambda x, y: (x0 + x * s, y0 + y * s)
-    for kind, color, g in SHAPES:
-        if kind == 'poly':
-            d.polygon([P(x, y) for x, y in g], fill=color)
-        else:
-            cx, cy, rx, ry = g
-            d.ellipse([P(cx - rx, cy - ry), P(cx + rx, cy + ry)], fill=color)
+    duck = Image.open(LOGO).convert('RGBA').resize((int(s), int(s)), Image.LANCZOS)
+    img.alpha_composite(duck, (int(x0), int(y0)))
 
 
 if __name__ == '__main__':

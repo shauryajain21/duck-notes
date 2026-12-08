@@ -19,15 +19,15 @@ face = Image.new('RGBA', (S, S), (0, 0, 0, 0))
 fd = ImageDraw.Draw(face)
 for y in range(tile[1], tile[3]):
     t = (y - tile[1]) / (tile[3] - tile[1])
-    top, bottom = (0xFD, 0xFC, 0xFA), (0xF1, 0xEC, 0xE4)
+    top, bottom = (0xFF, 0xFF, 0xFF), (0xF2, 0xF2, 0xF0)
     fd.line([(tile[0], y), (tile[2], y)], fill=tuple(int(top[i] + (bottom[i] - top[i]) * t) for i in range(3)) + (255,))
 mask = Image.new('L', (S, S), 0)
 ImageDraw.Draw(mask).rounded_rectangle(tile, radius=radius, fill=255)
 img.paste(face, (0, 0), mask)
 ImageDraw.Draw(img).rounded_rectangle(tile, radius=radius, outline=(0, 0, 0, 22), width=int(2 * k))
 
-size = (tile[2] - tile[0]) * 0.74
-duck.draw(img, (tile[0] + (tile[2] - tile[0] - size) / 2 + 8 * k, tile[1] + (tile[3] - tile[1] - size) / 2 - 6 * k, size))
+size = (tile[2] - tile[0]) * 0.8
+duck.draw(img, (tile[0] + (tile[2] - tile[0] - size) / 2, tile[1] + (tile[3] - tile[1] - size) / 2, size))
 
 icon = img.resize((1024, 1024), Image.LANCZOS)
 out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), 'build')

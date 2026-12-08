@@ -8,15 +8,15 @@ import duck
 S = 2048
 
 
-def draw_icon(duck_scale=0.78):
+def draw_icon(duck_scale=0.8):
     img = Image.new('RGBA', (S, S))
     d = ImageDraw.Draw(img)
     for y in range(S):  # soft warm-white gradient
         t = y / (S - 1)
-        top, bottom = (0xFD, 0xFC, 0xFA), (0xF2, 0xEE, 0xE7)
+        top, bottom = (0xFF, 0xFF, 0xFF), (0xF4, 0xF4, 0xF2)
         d.line([(0, y), (S, y)], fill=tuple(int(top[i] + (bottom[i] - top[i]) * t) for i in range(3)) + (255,))
     size = S * duck_scale
-    duck.draw(img, ((S - size) / 2 + S * 0.01, (S - size) / 2 - S * 0.01, size))
+    duck.draw(img, ((S - size) / 2, (S - size) / 2, size))
     return img.convert('RGB')
 
 
