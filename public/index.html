@@ -582,6 +582,7 @@
   .set-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; padding: 4px 0; }
   .set-label { display: flex; flex-direction: column; gap: 1px; min-width: 0; font-size: 14px; }
   .set-hint { color: var(--muted); font-size: 12px; line-height: 1.35; }
+  .set-select { flex: none; max-width: 52%; height: 30px; padding: 0 8px; border: 0; border-radius: 8px; background: var(--field); color: var(--ink); font: inherit; font-size: 12.5px; }
   .set-seg { flex: none; display: inline-flex; padding: 2px; border-radius: 9px; background: var(--field); gap: 2px; }
   .set-seg button { border: 0; background: none; height: 28px; padding: 0 11px; border-radius: 7px; font-size: 12.5px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
   .set-seg button:hover { color: var(--ink); background: none; }
@@ -853,6 +854,13 @@
   .up-ic { display: inline-flex; flex: none; color: var(--accent); }
   .up-item.page { display: flex; align-items: center; gap: 7px; list-style: none; margin-left: -1.3em; }
   .up-empty { color: var(--muted); font-size: 13.5px; padding: 4px 0; }
+  .up-tz { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 2px 0 8px; padding: 8px 10px; border-radius: 8px;
+    background: var(--rowhover); color: var(--ink); font-size: 13px; }
+  .up-tz span { flex: 1 1 200px; }
+  .up-tz button { border: 0; border-radius: 6px; padding: 4px 9px; font: inherit; font-size: 12.5px; cursor: pointer; background: none; color: var(--muted); }
+  .up-tz button.go { background: var(--ink); color: var(--bg); }
+  .up-tz button:hover { color: var(--ink); }
+  .up-tz button.go:hover { color: var(--bg); opacity: .88; }
   .up-more { display: inline-flex; align-items: center; gap: 5px; margin: 8px 0 0; padding: 4px 8px 4px 4px; border: 0; border-radius: 7px; background: none;
     color: var(--muted); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
   .up-more:hover { background: var(--rowhover); color: var(--ink); }
@@ -2419,6 +2427,12 @@ function openSettings() {
     row(dy, 'Ask my intention each morning', toggle('intentionPrompt'), 'Once a day, the first time you open the app');
     row(dy, 'Evening reflection', toggle('reflection'), 'After 6 PM, ask how the day went');
     row(dy, 'Calendar on Home', toggle('upcoming'));
+    const tzSel = el('select', 'set-select'); tzSel.setAttribute('aria-label', 'Time zone');
+    const zones = (() => { try { return Intl.supportedValuesOf('timeZone'); } catch (e) { return []; } })();
+    [...new Set([userTz(), deviceTz(), ...zones])].forEach(z => { const o = el('option', null, z === deviceTz() ? `${z.replace(/_/g, ' ')} (this device)` : z.replace(/_/g, ' ')); o.value = z; tzSel.append(o); });
+    tzSel.value = userTz();
+    tzSel.onchange = () => { setUserTz(tzSel.value); if (!current) renderEditor(); };
+    row(dy, 'Time zone', tzSel, 'Calendar times are shown in this zone');
 
     const cm = section('Comments');
     row(cm, 'Show comments beside the text', toggle('marginComments'), 'On wide windows, threads sit in the margin next to what they’re about');
@@ -3804,8 +3818,50 @@ function remindReflection() {
 // ---------- upcoming: your calendar + dated pages, as a simple list by day ----------
 // Events live in the "Calendar" dashboard. Claude syncs it from Google Calendar every hour and adds the
 // events you type here (plain English) to Google Calendar.
-const CAL_INSTRUCTIONS = 'Use the Google Calendar connector (primary calendar, the user\'s time zone). 1) Sync the next 14 days into this dashboard: one item per event with external_id = the Google event id, title, date (YYYY-MM-DD), time ("HH:MM–HH:MM" 24h, or "" for all-day), location, status "Synced"; delete items whose events were removed or moved out of range. 2) For each item with status "Requested": create that event in Google Calendar (use title/date/time/location; default 1 hour; read the request text if fields are unclear), then delete the Requested item and add the new event as a Synced item with its Google event id. Never delete or change events in Google Calendar other than the ones you create.';
+const CAL_INSTRUCTIONS = 'Use the Google Calendar connector (primary calendar, the user\'s time zone). 1) Sync the next 14 days into this dashboard: one item per event with external_id = the Google event id, title, date (YYYY-MM-DD), time ("HH:MM–HH:MM" 24h, or "" for all-day), location, tz (the IANA time zone those date/time values are in, e.g. "America/New_York"), status "Synced"; delete items whose events were removed or moved out of range. 2) For each item with status "Requested": create that event in Google Calendar (use title/date/time/location, in the item\'s tz if set; default 1 hour; read the request text if fields are unclear), then delete the Requested item and add the new event as a Synced item with its Google event id. Never delete or change events in Google Calendar other than the ones you create.';
 const calDash = () => (dashState.list || []).find(d => d.template === 'calendar') || null;
+// Time zones: event times are stored with the zone they were synced in (tz) and shown in yours (Settings > Daily,
+// or the prompt on Home when this device is somewhere else). Events saved before tz existed are shown as stored.
+const deviceTz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch (e) { return 'UTC'; } };
+const validTz = z => { try { new Intl.DateTimeFormat('en-US', { timeZone: z }); return true; } catch (e) { return false; } };
+const userTz = () => { const z = ((settingsNode() || {}).prefs || {}).timezone; return z && validTz(z) ? z : deviceTz(); };
+const tzCity = z => String(z).split('/').pop().replace(/_/g, ' ');
+const tzOffsetMin = (z, at = Date.now()) => {
+  const p = {}; new Intl.DateTimeFormat('en-US', { timeZone: z, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+    .formatToParts(new Date(at)).forEach(x => { p[x.type] = x.value; });
+  return Math.round((Date.UTC(+p.year, p.month - 1, +p.day, +p.hour % 24, +p.minute) - Math.floor(at / 60000) * 60000) / 60000);
+};
+const tzLabel = z => { const m = tzOffsetMin(z), a = Math.abs(m); return `${tzCity(z)} (UTC${m < 0 ? '−' : '+'}${Math.floor(a / 60)}${a % 60 ? ':' + String(a % 60).padStart(2, '0') : ''})`; };
+// Wall-clock "HH:MM" on day d in zone `from` → { date, time } in zone `to`.
+function shiftTime(d, hm, from, to) {
+  const [y, mo, da] = d.split('-').map(Number), [h, mi] = hm.split(':').map(Number);
+  const guess = Date.UTC(y, mo - 1, da, h, mi);
+  let at = guess - tzOffsetMin(from, guess) * 60000;
+  at = guess - tzOffsetMin(from, at) * 60000;
+  const p = {}; new Intl.DateTimeFormat('en-US', { timeZone: to, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+    .formatToParts(new Date(at)).forEach(x => { p[x.type] = x.value; });
+  return { date: `${p.year}-${p.month}-${p.day}`, time: `${String(+p.hour % 24).padStart(2, '0')}:${p.minute}` };
+}
+// An event's date and time in your zone.
+function eventInTz(v) {
+  const tz = userTz(), m = String(v.time || '').match(/^(\d{1,2}:\d{2})(\s*[–-]\s*(\d{1,2}:\d{2}))?/);
+  if (!v.tz || v.tz === tz || !validTz(v.tz) || !m || !/^\d{4}-\d{2}-\d{2}$/.test(v.date || '')) return { date: v.date, time: v.time || '' };
+  const a = shiftTime(v.date, m[1], v.tz, tz);
+  if (!m[3]) return { date: a.date, time: a.time };
+  const b = shiftTime(v.date, m[3], v.tz, tz);
+  return { date: a.date, time: `${a.time}–${b.time}` };
+}
+function setUserTz(z) { setSetting('prefs', 'timezone', z); try { localStorage.removeItem('notes-tz-kept'); } catch (e) {} }
+// Older Calendar dashboards have no tz field (and older sync instructions): add them once.
+let calMigrated = false;
+async function migrateCalDash(d) {
+  if (calMigrated || !d || !Array.isArray(d.fields)) return;
+  calMigrated = true;
+  const patch = {};
+  if (!d.fields.some(f => f.key === 'tz')) patch.fields = [...d.fields, { key: 'tz', label: 'Time zone', type: 'text' }];
+  if (d.schedule && d.schedule.agent === 'claude' && !/\btz\b/.test(d.schedule.instructions || '')) patch.schedule = { instructions: CAL_INSTRUCTIONS };
+  if (Object.keys(patch).length) { try { await dashApi(`/${d.id}`, { method: 'PUT', body: patch }); await loadDashboards(); } catch (e) {} }
+}
 async function ensureCalDash() {
   let d = calDash();
   if (d) return d;
@@ -3818,6 +3874,7 @@ async function loadCalItems() {
   const d = calDash();
   if (!d || calLoading) return;
   calLoading = true;
+  migrateCalDash(d);
   try { const r = await dashApi(`/${d.id}/items`); calItems = Array.isArray(r) ? r : (r.items || []); } catch (e) {} finally { calLoading = false; }
   if (!current && !calView && !board && !dashId) { const box = document.querySelector('.upcoming'); if (box) box.replaceWith(upcomingList()); }
   // Live: while Home is open, check again soon (every 8 s while an event is being added, else every minute).
@@ -3835,9 +3892,9 @@ function upcomingList() {
   const t = today(), horizon = addDays(t, 7), byDay = {};
   const push = (d, row) => { (byDay[d] = byDay[d] || []).push(row); };
   (calItems || []).forEach(it => {
-    const v = it.data || it, d = v.date;
+    const raw = it.data || it, w = eventInTz(raw), v = { ...raw, time: w.time }, d = w.date;
     if (!d || d < t || d > horizon) return;
-    push(d, { sort: (v.time || '00:00').slice(0, 5), kind: 'event', v, id: it.id });
+    push(d, { sort: (v.time || '00:00').slice(0, 5).padStart(5, '0'), kind: 'event', v, id: it.id });
   });
   comingUp().forEach(n => {
     const d = n.dates.start < t ? t : n.dates.start;
@@ -3846,6 +3903,19 @@ function upcomingList() {
   });
   const days = Object.keys(byDay).sort(), tomorrow = addDays(t, 1);
   const near = days.filter(d => d <= tomorrow), later = days.filter(d => d > tomorrow);
+  // This device is in another time zone than the one your calendar is shown in: ask once per zone.
+  const here = deviceTz(), shown = userTz();
+  let kept = ''; try { kept = localStorage.getItem('notes-tz-kept') || ''; } catch (e) {}
+  if (here !== shown && kept !== here && validTz(here) && tzOffsetMin(here) !== tzOffsetMin(shown)) {
+    const bar = el('div', 'up-tz');
+    bar.append(el('span', null, `You seem to be in ${tzLabel(here)}. Show your calendar in this time zone?`));
+    const yes = el('button', 'go', `Switch to ${tzCity(here)}`); yes.type = 'button';
+    yes.onclick = () => { setUserTz(here); toast(`Calendar times now in ${tzLabel(here)}.`); box.replaceWith(upcomingList()); };
+    const no = el('button', null, `Keep ${tzCity(shown)}`); no.type = 'button';
+    no.onclick = () => { try { localStorage.setItem('notes-tz-kept', here); } catch (e) {} box.replaceWith(upcomingList()); };
+    bar.append(yes, no);
+    box.append(bar);
+  }
   if (!days.length) box.append(el('div', 'up-empty', calDash() ? 'Nothing planned this week.' : 'Nothing planned yet. Add an event below; Claude puts it on your Google Calendar.'));
   else if (!near.length) box.append(el('div', 'up-empty', 'Nothing today or tomorrow.'));
   const drawDay = d => {
@@ -3890,7 +3960,7 @@ function upcomingList() {
       const d = await ensureCalDash();
       let ev = { title: text, date: today(), time: '', location: '' };
       try { const r = await fetch('/api/event/parse', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, today: today() }) }); if (r.ok) ev = await r.json(); } catch (e) {}
-      await dashApi(`/${d.id}/items`, { method: 'POST', body: { ...ev, status: 'Requested', request: text } });
+      await dashApi(`/${d.id}/items`, { method: 'POST', body: { ...ev, tz: userTz(), status: 'Requested', request: text } });
       await dashApi(`/${d.id}/refresh`, { method: 'POST', body: {} }).catch(() => {});
       toast(`“${ev.title}” on ${upDayLabel(ev.date)}${ev.time ? ' at ' + ev.time : ''}. Claude adds it to Google Calendar in a few seconds.`);
       calItems = null; await loadCalItems();

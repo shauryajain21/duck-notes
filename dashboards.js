@@ -55,6 +55,7 @@ const TEMPLATES = {
       { key: 'date', label: 'Date', type: 'date' },
       { key: 'time', label: 'Time', type: 'text' },
       { key: 'location', label: 'Where', type: 'text' },
+      { key: 'tz', label: 'Time zone', type: 'text' },
       { key: 'status', label: 'Status', type: 'select', options: ['Requested', 'Added', 'Synced'] },
       { key: 'request', label: 'Request', type: 'longtext' },
     ],
