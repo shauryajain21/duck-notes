@@ -3,6 +3,7 @@
 //   POST /api/reformat           restructure a page so it reads clearly, keeping every fact and special mark
 //   POST /api/chart              turn selected text into a chart (an SVG picture: timeline, bars, steps…)
 //   POST /api/intention/reflect  the evening check-in: what got done, a short reflection, what to carry forward
+//   POST /api/event/parse        an event typed in plain English on Home → title, date, time and place
 const Anthropic = require('@anthropic-ai/sdk');
 
 let client = null;

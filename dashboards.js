@@ -18,7 +18,7 @@ create table if not exists app_meta (key text primary key, value jsonb);
 
 const FIELD_TYPES = ['text', 'longtext', 'number', 'money', 'date', 'select', 'url', 'image', 'person'];
 const CADENCES = { manual: 0, hourly: 3600e3, daily: 86400e3, weekly: 7 * 86400e3 };
-const WHO = ['you', 'claude', 'instinct', 'grok', 'chatgpt', 'gemini', 'agent'];
+const WHO = ['you', 'claude', 'quack', 'instinct', 'grok', 'chatgpt', 'gemini', 'agent'];
 
 const TEMPLATES = {
   shopping: {

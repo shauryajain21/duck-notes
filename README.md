@@ -9,7 +9,7 @@ A personal notes app you host yourself: a calm, Notion-style editor, a ⌘K comm
 - **Organise** pages in sections and folders, with subpages inside pages.
 - **Plan on a calendar.** Give a page a day or a range of days by dragging across the month view.
 - **Prioritise with medals.** Turn on medal mode (⌥⌘P) and click lines in order: gold 1, silver 2, bronze 3…
-- **Dashboards.** Live boards for Shopping (wishlist and purchases by category), Money (daily spending, income, balances) and People (who you talk to, who to catch up with), plus custom ones with your own fields. You and your agents (Claude, Instinct, Grok bots) keep them up to date, on a schedule or when you press Refresh; syncs never duplicate.
+- **Dashboards.** Live boards for Shopping (wishlist and purchases by category), Money (daily spending, income, balances) and People (who you talk to, who to catch up with), plus custom ones with your own fields. Claude keeps them up to date from your connected accounts, on their schedule or when you press Refresh (a scheduled Claude task picks up the due ones each hour); syncs never duplicate.
 - **Comment and assign.** Comment on any text, or assign it as a task to Claude or another agent. Each agent gets a board with status, updates and notes; every card shows when it was assigned and last moved, and tasks stuck for 7 days drop into a Too late column.
 - **Tags.** Tag pages under their title (#work, #linkedin); type `#` in ⌘K to browse a tag.
 - **AI-drawn page icons.** Click a page's icon and choose Draw with AI: OpenAI draws one small picture that sums up the page (needs `OPENAI_API_KEY`: `zsh scripts/set-ai-key.sh openai`).
@@ -21,12 +21,14 @@ A personal notes app you host yourself: a calm, Notion-style editor, a ⌘K comm
 - **Upcoming.** Home lists today's and tomorrow's Google Calendar events and dated pages (the rest of the week folds behind a toggle); type an event in plain English and Claude adds it to Google Calendar within the hour. Times follow your time zone (Settings ▸ Daily); when you travel, Home asks whether to switch.
 - **Focus.** The timer button starts a 25-minute focus on a page; leaving asks if it's needed or a distraction. Or lock a page for 15–60 minutes.
 - **Scratchpad** (⌘J or ⌘K). Jot a task or thought with a deadline or "someday"; Claude files it into the right section.
-- **Ask an agent inline.** Type `@` to mention Claude, Instinct or Grok, finish the line and press Enter: it becomes their task.
+- **Ask an agent inline.** Type `@` to mention Claude, Quack, Instinct or Grok, finish the line and press Enter: it becomes their task. Claude and Quack pick tasks up on their own; Instinct and Grok only when connected over MCP.
 - **Shortcuts.** ⌘[ / ⌘] back and forward, ⌃Tab recent pages, ⌃⌘C copy page link, ⌘R red text, `:` for emoji.
 - **Daily brief.** Each morning a Claude Code task writes a page tagged #brief with what matters today (Slack, email, calendar, dashboards, agents, what shipped); it shows at the top of Home.
-- **Claude works on tasks right away.** With the Mac helper installed, assigning text to Claude (or replying to its task) starts a Claude Code run within seconds, on your Claude plan.
+- **Claude works on tasks right away.** With the Mac helper installed, assigning text to Claude (or replying to its task) starts a Claude Code run within seconds, on your Claude plan. It can read (never change) your Slack, Gmail, Calendar, Drive, Notion, Attio, Linkup and meeting notes from Claude Meetings and Wispr Flow.
+- **Quack, the built-in agent.** Assign a task to Quack and it works on it from the server, even with your Mac off: web search, reading pages, running code, writing under the line (needs `OPENAI_API_KEY`).
+- **Memory.** Agents read a Memory page before every task and add lasting facts they learn about you (preferences, people, projects). It's an ordinary page you can edit: ⌘K "Memory".
 - **Work with Claude over MCP.** Claude can read, write, comment, plan and work on its tasks through a built-in MCP connector, within short, readable writing limits. What it adds is marked with its logo.
-- **Stay safe.** Every edit is kept in version history, deleted pages can be brought back, and pages you haven't opened in a week get a gentle clean-up reminder.
+- **Stay safe.** Every edit is kept in version history, deleted pages can be brought back, and empty pages or pages you haven't opened in a week get a gentle clean-up reminder. Swipe through them one card at a time: left deletes, right keeps (or ← / →).
 - **Extras:** shopping links become product cards, Fix writing corrects typos with AI, and a bug button logs bugs and feature ideas to a running list.
 
 ## Get the Mac app
@@ -62,7 +64,7 @@ You need Node 22 and a Postgres database. The app creates its tables on first st
 **On Railway** (what this was built on):
 
 1. Create a project with a **Postgres** database and an empty service called `notes-app`.
-2. In the service's variables set `DATABASE_URL` (reference the Postgres one) and `APP_PASSWORD`. Optionally set `ANTHROPIC_API_KEY` for Fix writing and AI page icons.
+2. In the service's variables set `DATABASE_URL` (reference the Postgres one) and `APP_PASSWORD`. Optionally set `ANTHROPIC_API_KEY` (Fix writing, Reformat, charts, suggested goals, scratchpad sorting, link fetch, typed events) and `OPENAI_API_KEY` (Quack and drawn page icons).
 3. Deploy from this folder with `railway up --service notes-app`, then generate a public domain for the service.
 
 **Anywhere else:**
@@ -115,6 +117,11 @@ npm run bundle
 | `mcp.js` | The MCP connector: notes, calendar, comments and tasks tools |
 | `versions.js` | Version history and deleted pages |
 | `dashboards.js` | Dashboards: storage, API, schedules, starter templates |
+| `quack.js` | Quack, the built-in agent (OpenAI Agents SDK), which works on its tasks from the server |
+| `assist.js` | Claude helpers: suggested goals, evening check-in, Reformat, charts, typed events |
+| `scratch.js`, `links.js`, `preview.js` | Scratchpad sorting, link fetch-more, link previews and product cards |
+| `pageicons.js`, `iconpick.js`, `fix.js` | Drawn page icons, automatic icons, Fix writing |
+| `scripts/` | Mac helper for Claude tasks (`claude-worker.js`), connector and key setup, icon generators |
 | `public/index.html` | The whole web app (one page) |
 | `src/` | Editor extensions: formatting, callouts, subpages, comments, highlights, medals |
 | `mac/` | The native Mac app (Swift, AppKit + WebKit) |

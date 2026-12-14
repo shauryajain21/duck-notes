@@ -19,6 +19,25 @@ class UserError extends Error {}
 // Additions to an existing note must read in under 30 seconds; a new page may run longer but stays brief.
 const ADD_LIMIT = 100, PAGE_LIMIT = 400;
 const BRIEF_LIMIT = 900;  // daily briefs (tag "brief") cover a whole day, so they may run longer
+const FACT_LIMIT = 40;    // one remembered fact
+
+// ---------- memory: one page of lasting facts about the user, which agents read before tasks ----------
+// It's an ordinary page (tagged #memory) the user can edit; agents add one bullet per fact with remember.
+const MEMORY_TITLE = 'Memory';
+const MEMORY_INTRO = 'What agents have learned about you. They read this before every task. Edit or delete any line.';
+const isMemory = n => n.type === 'note' && (Array.isArray(n.tags) && n.tags.includes('memory'));
+function memoryPage(nodes) {
+  const notes = Object.values(nodes).filter(n => n.type === 'note');
+  return notes.filter(isMemory).sort(byCreated)[0] || notes.find(n => n.name.trim().toLowerCase() === 'memory') || null;
+}
+// The user's time zone: Settings ▸ Daily in the app, else USER_TZ, else New York.
+function userTz(nodes) {
+  for (const z of [(((nodes.settings || {}).prefs) || {}).timezone, process.env.USER_TZ, 'America/New_York']) {
+    try { if (z) { new Intl.DateTimeFormat('en-US', { timeZone: z }); return z; } } catch (e) {}
+  }
+  return 'UTC';
+}
+const factKey = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 function wordCount(md) {
   return String(md || '')
     .replace(/<div data-type="[^"]+"[\s\S]*?<\/div>/g, ' ')
@@ -291,12 +310,15 @@ function buildServer(pool, whoIsConnected) {
       + 'Your additions are shown to the user marked as yours, so never add notes about yourself.\n'
       + 'Pages can be put on the user\'s calendar for a day or a range of days (a trip, a week, a deadline): '
       + 'use start_date/end_date on create_note, set_note_dates for an existing page, and list_calendar to see what is planned.\n'
-      + 'The user comments on text and assigns tasks to agents (Claude, Quack, Instinct). Use list_tasks to see your tasks, '
+      + 'The user comments on text and assigns tasks to agents (Claude, Quack, Instinct, Grok). Use list_tasks to see your tasks, '
       + 'update_task to change status, post updates and keep working notes (set the status to In progress when you start and Done when finished), '
       + 'and set_my_status for the one-line status on your dashboard. Use list_comments, reply_to_comment and resolve_comment for comments, '
       + 'add_comment to leave one, and assign_task to hand work to another agent. Keep comments and updates short. '
       + 'When working on a task, write the result in the page right under the line it is on (edit_note), not on a new page, unless the result is long; then make a subpage and leave a one-line summary under the line.\n'
       + 'When the user pastes a link to their notes (…#thread=… or …#page=…), call open_link with it first.\n'
+      + 'Memory: call read_memory before working on a task, for what agents already know about the user. When you learn a lasting fact '
+      + '(a preference, a person and their role, an ongoing project, a routine) that is not there yet, save it with remember: one short sentence. '
+      + 'Never save secrets or one-off details.\n'
       + 'Dashboards are live boards (Shopping, Money, People, and custom ones) made of items with typed fields. Use list_dashboards to see them '
       + 'and which are due a refresh, read_dashboard for items, add_dashboard_items to add or sync many at once (give each an external_id '
       + 'from its source, e.g. a transaction id, so re-syncing updates instead of duplicating), update_dashboard_item / delete_dashboard_item '
@@ -355,6 +377,62 @@ function buildServer(pool, whoIsConnected) {
     return tags.length ? `"${n.name}" is tagged ${tags.map(t => '#' + t).join(' ')}.` : `"${n.name}" has no tags now.`;
   })));
 
+  server.registerTool('read_memory', {
+    title: 'Read memory',
+    description: 'What agents have learned about the user over time (preferences, people, projects, routines), from their Memory page. '
+      + 'Read it before starting a task.',
+    annotations: readOnly,
+  }, wrap(async () => {
+    const nodes = await load(pool);
+    const n = memoryPage(nodes);
+    const text = n ? readable(n.body, nodes).trim() : '';
+    return text ? `Memory (page id ${n.id}):\n\n${text}` : 'Nothing remembered yet. Use remember to save lasting facts about the user.';
+  }));
+
+  server.registerTool('remember', {
+    title: 'Remember a fact',
+    description: `Save one lasting fact about the user to their Memory page (one short sentence, at most ${FACT_LIMIT} words), e.g. `
+      + '"Prefers short answers that lead with the point" or "Boris is the CEO at Linkup". Only things that will still matter in a month: '
+      + 'preferences, people and roles, ongoing projects, routines. Never secrets, passwords, card numbers or one-off details. '
+      + 'To correct an old fact, pass its exact text as replaces.',
+    inputSchema: {
+      fact: z.string().min(3).max(400),
+      replaces: z.string().optional().describe('Exact text of an existing fact this one replaces'),
+    },
+    annotations: writes,
+  }, wrap(async ({ fact, replaces }) => mutate(pool, data => {
+    const clean = fact.replace(/\s+/g, ' ').trim().replace(/^[-*+]\s+/, '');
+    if (wordCount(clean) > FACT_LIMIT) throw new UserError(`That's ${wordCount(clean)} words. A fact is one short sentence (${FACT_LIMIT} words max).`);
+    const who = agent(), t = Date.now();
+    const day = new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+    const line = `- ${clean} · ${day} · ${who}`;
+    let n = memoryPage(data.nodes);
+    if (!n) {
+      let parent = null;
+      try { parent = findPlace(data.nodes, 'Personal'); } catch (e) {}
+      const id = uid();
+      n = data.nodes[id] = { id, type: 'note', name: MEMORY_TITLE, parent, body: `${MEMORY_INTRO}\n\n${line}`, created: t, updated: t,
+        tags: ['memory'], agent: { name: who, at: new Date(t).toISOString(), action: 'created' } };
+      return `Remembered. Made a "${MEMORY_TITLE}" page in ${pathOf(data.nodes, n)} for facts like this.`;
+    }
+    const lines = String(n.body || '').split('\n');
+    if (replaces) {
+      const k = factKey(replaces);
+      const i = lines.findIndex(l => /^\s*[-*+]\s/.test(l) && factKey(l).includes(k));
+      if (i < 0) throw new UserError(`No fact on the Memory page matches "${replaces}". Use read_memory to see them.`);
+      lines[i] = line;
+    } else {
+      const k = factKey(clean);
+      if (lines.some(l => factKey(l).includes(k))) return 'Already remembered.';
+      while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+      lines.push(line);
+    }
+    n.body = lines.join('\n');
+    n.updated = t;
+    if (!isMemory(n)) n.tags = [...new Set([...(Array.isArray(n.tags) ? n.tags : []), 'memory'])];
+    return replaces ? 'Updated that fact.' : 'Remembered.';
+  })));
+
   server.registerTool('get_intentions', {
     title: 'Read daily intentions',
     description: "The user's daily intention (one line set each morning in the app) for today and recent days, and whether they did it (yes / partly / no). Use it in briefs and check-ins.",
@@ -386,7 +464,7 @@ function buildServer(pool, whoIsConnected) {
     annotations: writes,
   }, wrap(async ({ text, items, day }) => mutate(pool, data => {
     if (!text && !(items && items.length)) throw new UserError('Give text or items.');
-    const d = day || new Date().toLocaleDateString('en-CA', { timeZone: process.env.USER_TZ || 'America/New_York' });
+    const d = day || new Date().toLocaleDateString('en-CA', { timeZone: userTz(data.nodes) });
     const node = data.nodes.intentions || (data.nodes.intentions = { id: 'intentions', type: 'intentions', parent: null, name: 'Daily intentions', days: {}, created: Date.now() });
     const prev = (node.days || {})[d] || {};
     const old = new Map((prev.items || []).map(i => [(i.group || '') + '|' + i.text.toLowerCase(), i.done]));
@@ -871,11 +949,11 @@ function buildServer(pool, whoIsConnected) {
 
   server.registerTool('create_dashboard', {
     title: 'Create a dashboard',
-    description: 'Create a new dashboard. Use template "shopping", "money" or "people" for the built-in layouts, or give fields '
+    description: 'Create a new dashboard. Use template "shopping", "money", "people" or "calendar" for the built-in layouts, or give fields '
       + `(each { label, type, options? } with type one of ${dashboards.FIELD_TYPES.join(', ')}) for a custom one.`,
     inputSchema: {
       name: z.string().min(1).max(60),
-      template: z.enum(['shopping', 'money', 'people', 'custom']).optional(),
+      template: z.enum(['shopping', 'money', 'people', 'calendar', 'custom']).optional(),
       emoji: z.string().max(8).optional(),
       description: z.string().max(200).optional(),
       fields: z.array(z.object({ label: z.string(), type: z.string(), options: z.array(z.string()).optional() })).optional(),

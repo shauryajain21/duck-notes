@@ -79,7 +79,7 @@ const RULES = [
 
 const UI = { plus: Plus, folderPlus: FolderPlus, pencil: Pencil, trash: Trash2, move: ArrowRightLeft,
   back: ChevronLeft, more: Ellipsis, wand: WandSparkles, type: Type, history: History, restore: RotateCcw, close: X,
-  search: Search, chevron: ChevronDown, download: Download, upload: Upload, newPage: SquarePen,
+  search: Search, sparkle: Sparkles, chevron: ChevronDown, download: Download, upload: Upload, newPage: SquarePen,
   section: Library, inbox: Inbox, enter: CornerDownLeft, right: ChevronRight, filePlus: FilePlus2, folderInput: FolderInput,
   home: House, calendar: CalendarDays, comment: MessageSquare, tasks: ListChecks, check: CircleCheck, medal: Medal, link: Link2, bug: Bug, idea: Lightbulb, dash: LayoutDashboard, refresh: RefreshCw, tag: Tag, hash: Hash, newspaper: Newspaper, send: ArrowUp, timer: Timer, lock: LockKeyhole, settings: Settings2, grid: LayoutGrid };
 

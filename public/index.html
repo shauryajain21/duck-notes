@@ -3056,6 +3056,7 @@ function commands() {
   cmd('Open Features & bugs', 'bug', 'backlog list issues roadmap', { run: () => { const p = backlogPage(); if (p) open(p.id); else toast('Nothing logged yet. Use the bug button to add the first one.'); } });
   cmd('Clean up: swipe through old pages', 'history', 'clean up tidy delete old stale unopened empty declutter swipe catch up sweep', { run: openSweep });
   cmd('Clean up as a list', 'history', 'review unused pages clean up tidy delete old stale list', { run: openCleanup });
+  cmd('Memory: what agents know about you', 'sparkle', 'memory remember facts agents know about me preferences', { run: openMemory });
   cmd('Deleted pages', 'restore', 'trash bin recover restore undelete', { quick: true, run: openDeleted });
   cmd('Export a backup', 'download', 'download save json', { run: exportBackup });
   cmd('Import a backup', 'upload', 'restore upload json', { run: () => $('#file').click() });
@@ -4423,6 +4424,14 @@ function remindCleanup() {
   setTimeout(() => toast(`${plural(pages.length, 'page')} to clean up. Swipe through them?`, 'Review', openSweep), 1200);
 }
 
+// The Memory page: lasting facts agents save with the remember tool (tagged #memory). Opens it, or explains it if empty.
+function openMemory() {
+  const m = notes().filter(n => tagsOf(n).includes('memory')).sort((a, b) => (a.created || 0) - (b.created || 0))[0]
+    || notes().find(n => (n.name || '').trim().toLowerCase() === 'memory');
+  if (m) open(m.id);
+  else toast('Nothing remembered yet. Claude and Quack add facts here as they learn them.');
+}
+
 // ---------- swipe to clean up ----------
 // Slack-style catch-up for dead pages: one card at a time, swipe left to delete, right to keep (30 days).
 // Covers empty pages (no text, no subpages) plus pages you haven't opened in a week.
@@ -4697,7 +4706,7 @@ function pullContext() {
   const id = mentionTask(ed, { from, to, quote, agent: 'claude' });
   const c = id && threadOf(id);
   if (!c) return;
-  c.text = `Pull context for this: find what's relevant in my Slack, email, calendar, meeting notes, Attio and notes (and the web if useful), and add the useful bits under this line, saying where each came from.\n\n"${quote.slice(0, 1500)}"`;
+  c.text = `Pull context for this: find what's relevant in my Slack, email, calendar, meeting notes (Wispr Flow and Claude Meetings), Attio and notes (and the web if useful), and add the useful bits under this line, saying where each came from.\n\n"${quote.slice(0, 1500)}"`;
   save();
 }
 
@@ -5249,7 +5258,7 @@ function openBacklog(kind = 'bug', anchor) {
 let dashId = null;  // dashboard on screen
 const dashState = { list: null, items: {}, tab: {}, filter: {}, sig: {} };
 const DASH_COLORS = {
-  rose: '#e0577b', green: '#2f9e6a', violet: '#7b61d8', amber: '#d38b0b', blue: '#3b7dd8', teal: '#22958f', slate: '#5f6b7a',
+  rose: '#e0577b', green: '#2f9e6a', violet: '#7b61d8', amber: '#d38b0b', blue: '#3b7dd8', sky: '#2b9fd6', teal: '#22958f', slate: '#5f6b7a',
 };
 const CURRENCIES = ['USD', 'EUR', 'GBP', 'INR', 'CAD', 'AUD', 'CHF', 'JPY', 'SGD', 'AED'];
 const dashWeekStart = () => weekStart(today());

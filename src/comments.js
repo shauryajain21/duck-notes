@@ -13,7 +13,7 @@ export const CommentMark = Mark.create({
   addAttributes() {
     return {
       id: { default: '', parseHTML: el => el.getAttribute('data-comment') || '', renderHTML: () => ({}) },
-      // Set for tasks: who the text is assigned to (claude, instinct).
+      // Set for tasks: who the text is assigned to (claude, quack, instinct, grok).
       assignee: { default: null, parseHTML: el => el.getAttribute('data-assignee'), renderHTML: a => (a.assignee ? { 'data-assignee': a.assignee } : {}) },
     };
   },

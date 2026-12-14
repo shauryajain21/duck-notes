@@ -1,5 +1,5 @@
 // Menus that pop up while typing:
-//   @  mention an agent (Claude, Instinct, Grok). Finish the line and press Enter: it becomes a task for them.
+//   @  mention an agent (Claude, Quack, Instinct, Grok). Finish the line and press Enter: it becomes a task for them.
 //   :  insert an emoji (":fire" → 🔥).
 // A mention is stored in the note's markdown as <span data-mention="claude" data-task="c123"></span>.
 import { Node, Extension } from '@tiptap/core';
