@@ -59,4 +59,4 @@ function routes(app) {
   });
 }
 
-module.exports = { routes, sortItems };
+module.exports = { routes };

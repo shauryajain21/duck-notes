@@ -308,4 +308,4 @@ function routes(app, pool) {
   app.post('/api/dashboards/:id/refresh', h(req => D.requestRefresh(req.params.id, 'you')));
 }
 
-module.exports = { SCHEMA, TEMPLATES, FIELD_TYPES, CADENCES, create, routes, DashError };
+module.exports = { SCHEMA, FIELD_TYPES, create, routes, DashError };

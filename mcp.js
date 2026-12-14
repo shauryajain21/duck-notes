@@ -1002,4 +1002,4 @@ function mount(app, pool, express) {
   app.all('/mcp/:token/:agent', json, handle);
 }
 
-module.exports = { mount, wordCount, agentKey, pendingTasks, load };
+module.exports = { mount, pendingTasks, load };

@@ -128,4 +128,4 @@ function routes(app, pool, express) {
   });
 }
 
-module.exports = { SCHEMA, routes, prompt };
+module.exports = { SCHEMA, routes };

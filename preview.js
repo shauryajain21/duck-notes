@@ -178,4 +178,4 @@ async function preview(url) {
   return empty(url);
 }
 
-module.exports = { preview, extract, isPrivate, safeFetch, readText };
+module.exports = { preview, safeFetch, readText };

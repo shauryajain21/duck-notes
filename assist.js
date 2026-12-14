@@ -181,4 +181,4 @@ function routes(app, pool) {
   app.post('/api/event/parse', handle(b => parseEvent(b.text, /^\d{4}-\d{2}-\d{2}$/.test(b.today || '') ? b.today : new Date().toISOString().slice(0, 10))));
 }
 
-module.exports = { routes, cleanSvg };
+module.exports = { routes };

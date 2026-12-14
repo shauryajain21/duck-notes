@@ -3,7 +3,7 @@
 // page on the server and the result lands in a fold-out block under the line.
 // Shopping links still become product cards (see PasteLinks in editor.js).
 import Link from '@tiptap/extension-link';
-import { Plugin, TextSelection } from '@tiptap/pm/state';
+import { Plugin } from '@tiptap/pm/state';
 
 const SHOP_HOSTS = /(^|\.)(amazon\.[a-z.]+|amzn\.to|etsy\.com|ebay\.[a-z.]+|walmart\.com|target\.com|bestbuy\.com|ikea\.com|zara\.com|hm\.com|nike\.com|adidas\.[a-z.]+|uniqlo\.com|aliexpress\.com|shein\.com|wayfair\.com|costco\.com|homedepot\.com|lowes\.com|sephora\.com|ulta\.com|asos\.com|nordstrom\.com|everlane\.com|allbirds\.com|ssense\.com|farfetch\.com|net-a-porter\.com|mrporter\.com|myshopify\.com|apple\.com\/shop)$/i;
 const SHOP_PATH = /\/(dp|gp\/product|products?|item|itm|ip|p|shop|buy)\//i;

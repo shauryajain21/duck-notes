@@ -64,7 +64,7 @@ const fetchPage = tool({
 function create(pool) {
   const handled = new Map();   // task id -> last user message handled
   const running = new Set();
-  let loaded = false, stopped = false;
+  let loaded = false;
 
   async function loadState() {
     try {
@@ -137,13 +137,12 @@ function create(pool) {
     if ((process.env.MCP_TOKEN || '').length < 24) return console.log('Quack is off: it needs MCP_TOKEN to reach the notes tools.');
     console.log(`Quack is on (${MODEL}, effort ${EFFORT}).`);
     const loop = async () => {
-      if (stopped) return;
       try { await tick(); } catch (e) { console.error('Quack tick:', e.message); }
       setTimeout(loop, POLL_MS);
     };
     setTimeout(loop, 3000);
   }
-  return { start, stop: () => { stopped = true; }, status: () => ({ on: !!process.env.OPENAI_API_KEY, model: MODEL, running: running.size }) };
+  return { start };
 }
 
 module.exports = { create };
