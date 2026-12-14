@@ -18,11 +18,12 @@ A personal notes app you host yourself: a calm, Notion-style editor, a ⌘K comm
 - **Daily intention.** The first open of the day asks for one line on what today is for; it sits at the top of Home, you check in each evening, and streaks build up. The daily brief and agents can read it.
 - **Claude on the page.** Reformat restructures a page so it reads clearly (keeps every fact). Select text and press the chart button to get a timeline, bar chart or flow drawn from it.
 - **Drag to select.** Drag from the page margin across blocks to select them all, then use the toolbar or ⌫.
+- **Move blocks.** Hover a block and drag the ⋮⋮ grip in the margin to move it (or every selected block) anywhere on the page; the page scrolls when you drag near its top or bottom.
 - **Upcoming.** Home lists today's and tomorrow's Google Calendar events and dated pages (the rest of the week folds behind a toggle); type an event in plain English and Claude adds it to Google Calendar within the hour. Times follow your time zone (Settings ▸ Daily); when you travel, Home asks whether to switch.
 - **Focus.** The timer button starts a 25-minute focus on a page; leaving asks if it's needed or a distraction. Or lock a page for 15–60 minutes.
 - **Scratchpad** (⌘J or ⌘K). Jot a task or thought with a deadline or "someday"; Claude files it into the right section.
 - **Ask an agent inline.** Type `@` to mention Claude, Quack, Instinct or Grok, finish the line and press Enter: it becomes their task. Claude and Quack pick tasks up on their own; Instinct and Grok only when connected over MCP.
-- **Shortcuts.** ⌘[ / ⌘] back and forward, ⌃Tab recent pages, ⌃⌘C copy page link, ⌘R red text, `:` for emoji.
+- **Shortcuts.** ⌘[ / ⌘] back and forward, ⌃Tab recent pages, ⌘⇧C (or ⌃⌘C) copy page link, ⌘R red text, `:` for emoji.
 - **Daily brief.** Each morning a Claude Code task writes a page tagged #brief with what matters today (Slack, email, calendar, dashboards, agents, what shipped); it shows at the top of Home.
 - **Claude works on tasks right away.** With the Mac helper installed, assigning text to Claude (or replying to its task) starts a Claude Code run within seconds, on your Claude plan. It can read (never change) your Slack, Gmail, Calendar, Drive, Notion, Attio, Linkup and meeting notes from Claude Meetings and Wispr Flow.
 - **Quack, the built-in agent.** Assign a task to Quack and it works on it from the server, even with your Mac off: web search, reading pages, running code, writing under the line (needs `OPENAI_API_KEY`).

@@ -393,7 +393,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
             item("Select All", #selector(NSText.selectAll(_:)), "a"),
             .separator(),
             item("Search Notes", #selector(findNotes(_:)), "k", target: self),
-            item("Copy Link to Page", #selector(copyPageLink(_:)), "c", [.command, .control], target: self),
+            item("Copy Link to Page", #selector(copyPageLink(_:)), "c", [.command, .shift], target: self),
         ]))
         main.addItem(menu("View", [
             item("Home", #selector(goHome(_:)), "H", [.command, .shift], target: self),
