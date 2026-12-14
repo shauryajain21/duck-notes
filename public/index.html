@@ -713,6 +713,51 @@
     .dp-day { height: 42px; line-height: 42px; font-size: 15px; }
   }
 
+  /* Swipe to clean up */
+  .sweep-bd { align-items: center; background: rgba(22, 20, 18, .78); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+  .sweep { width: 100%; max-width: 440px; padding: 14px 16px max(16px, env(safe-area-inset-bottom)); display: flex; flex-direction: column;
+    gap: 14px; animation: rise .18s ease-out; }
+  .sw-head { display: flex; align-items: center; gap: 8px; color: #f4f2ee; }
+  .sw-count { flex: 1; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .sw-undo, .sw-list, .sw-x { border: 0; background: rgba(255, 255, 255, .14); color: #f4f2ee; border-radius: 8px; padding: 6px 11px;
+    font-size: 13px; font-weight: 550; display: flex; align-items: center; }
+  .sw-x { padding: 6px; }
+  .sw-undo:hover, .sw-list:hover, .sw-x:hover { background: rgba(255, 255, 255, .24); }
+  .sw-undo:disabled { opacity: .35; cursor: default; background: rgba(255, 255, 255, .14); }
+  .sw-stack { position: relative; height: min(420px, 56vh); }
+  .sw-card { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 6px; padding: 20px 20px 16px; overflow: hidden;
+    background: var(--card); color: var(--ink); border-radius: 18px; box-shadow: var(--float); user-select: none; -webkit-user-select: none;
+    touch-action: none; transition: transform .22s ease-out; }
+  .sw-card.top { cursor: grab; }
+  .sw-card.drag { transition: none; cursor: grabbing; }
+  .sw-card.fly { transition: transform .22s ease-in; }
+  .sw-card.next { transform: scale(.95) translateY(12px); opacity: .7; pointer-events: none; }
+  .sw-title { display: flex; align-items: center; gap: 9px; font-size: 20px; font-weight: 650; line-height: 1.25; }
+  .sw-ic { display: flex; flex: none; color: var(--muted); }
+  .sw-ic img { border-radius: 5px; }
+  .sw-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .sw-meta { color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sw-body { flex: 1; min-height: 0; overflow: hidden; margin-top: 6px; white-space: pre-line; font-size: 14.5px; line-height: 1.55; color: var(--ink);
+    -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
+  .sw-body.empty { color: var(--muted); font-style: italic; -webkit-mask-image: none; mask-image: none; }
+  .sw-foot { color: var(--muted); font-size: 12px; }
+  .sw-stamp { position: absolute; top: 18px; padding: 4px 10px; border: 2.5px solid; border-radius: 8px; font-size: 18px; font-weight: 750;
+    letter-spacing: .04em; text-transform: uppercase; opacity: 0; pointer-events: none; background: var(--card); z-index: 1; }
+  .sw-stamp.del { right: 18px; color: #c2410c; transform: rotate(10deg); }
+  .sw-stamp.keep { left: 18px; color: #2f7d4f; transform: rotate(-10deg); }
+  .sw-acts { display: flex; justify-content: center; gap: 12px; }
+  .sw-acts[hidden], .sw-hint[hidden] { display: none; }
+  .sw-btn { display: flex; align-items: center; gap: 7px; border: 0; border-radius: 999px; padding: 11px 20px; font-size: 15px; font-weight: 600;
+    background: var(--card); color: var(--ink); box-shadow: var(--lift); }
+  .sw-btn.del { color: #c2410c; }
+  .sw-btn.keep { color: #2f7d4f; }
+  .sw-btn:hover { box-shadow: var(--lift-hover); }
+  .sw-hint { text-align: center; color: rgba(244, 242, 238, .75); font-size: 12.5px; }
+  .sw-end { align-items: center; justify-content: center; text-align: center; gap: 10px; cursor: default; touch-action: auto; }
+  .sw-end-t { font-size: 22px; font-weight: 700; }
+  .sw-end-s { color: var(--muted); font-size: 14px; line-height: 1.5; max-width: 300px; }
+  .sw-end .sw-btn { margin-top: 8px; }
+  @media (prefers-reduced-motion: reduce) { .sw-card, .sw-card.fly { transition: none; } .sweep { animation: none; } }
   /* Clean-up reminder */
   .cleanup-card { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 14px; padding: 12px 14px; text-align: left;
     border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--ink); }
@@ -2542,15 +2587,15 @@ function renderHome() {
       if (pref('upcoming')) { pane.append(head('Upcoming', 'Calendar', 'calendar', () => openCalendar())); pane.append(upcomingList()); }
       pane.append(head('Jump back in', 'All pages', 'right', () => { tabs.querySelector('.home-tab:nth-child(2)').click(); }));
       notes().sort(byEdited).slice(0, 4).forEach(n => pane.append(pageRow(n)));
-      const stale = stalePages();
+      const stale = sweepPages();
       if (stale.length) {
         const card = el('button', 'cleanup-card quiet'), ic = el('span', 'ic'), txt = el('span', 'txt');
         card.type = 'button';
         ic.append(ui('history', 17));
-        txt.append(el('span', 'a', `${plural(stale.length, 'page')} you haven\u2019t opened in a week`),
+        txt.append(el('span', 'a', `${plural(stale.length, 'page')} to clean up`),
           el('span', 'b', stale.slice(0, 3).map(n => n.name || 'Untitled').join(', ') + (stale.length > 3 ? ', …' : '')));
-        card.append(ic, txt, el('span', 'go', 'Review'));
-        card.onclick = openCleanup;
+        card.append(ic, txt, el('span', 'go', 'Swipe'));
+        card.onclick = openSweep;
         pane.append(card);
       }
     } else if (which === 'pages') {
@@ -3009,7 +3054,8 @@ function commands() {
   cmd('Log a bug', 'bug', 'bug broken issue report fix backlog', { run: () => openBacklog('bug', bar.querySelector('[aria-label="Log a bug or feature"]')) });
   cmd('Log a feature idea', 'idea', 'feature idea request wish backlog', { run: () => openBacklog('feature', bar.querySelector('[aria-label="Log a bug or feature"]')) });
   cmd('Open Features & bugs', 'bug', 'backlog list issues roadmap', { run: () => { const p = backlogPage(); if (p) open(p.id); else toast('Nothing logged yet. Use the bug button to add the first one.'); } });
-  cmd('Review unused pages', 'history', 'clean up tidy delete old stale unopened declutter', { run: openCleanup });
+  cmd('Clean up: swipe through old pages', 'history', 'clean up tidy delete old stale unopened empty declutter swipe catch up sweep', { run: openSweep });
+  cmd('Clean up as a list', 'history', 'review unused pages clean up tidy delete old stale list', { run: openCleanup });
   cmd('Deleted pages', 'restore', 'trash bin recover restore undelete', { quick: true, run: openDeleted });
   cmd('Export a backup', 'download', 'download save json', { run: exportBackup });
   cmd('Import a backup', 'upload', 'restore upload json', { run: () => $('#file').click() });
@@ -4323,16 +4369,16 @@ function openCleanup() {
   const list = el('div', 'cl-list'), foot = el('div', 'cl-foot');
   const sub = el('div', 'cl-sub');
   function draw() {
-    const pages = stalePages();
+    const pages = sweepPages();
     sub.textContent = pages.length
       ? 'Delete what you no longer need. Deleted pages can be brought back from Deleted pages. Keep stops asking for 30 days.'
-      : 'All tidy. Nothing has gone unopened for a week.';
+      : 'All tidy. No empty pages, and nothing has gone unopened for a week.';
     list.replaceChildren(...pages.map(n => {
       const r = el('div', 'cl-row'), ic = el('span', 'cl-ic'), main = el('div', 'cl-main');
       ic.append(itemIcon(n, 16));
       const t = el('button', 'cl-t', n.name || 'Untitled'); t.type = 'button'; t.title = 'Open this page';
       t.onclick = () => { bd.remove(); document.removeEventListener('keydown', onKey); open(n.id); };
-      main.append(t, el('div', 'cl-s', `${seenLabel(n)} · ${pathOf(n)}`));
+      main.append(t, el('div', 'cl-s', `${sweepReason(n)} · ${pathOf(n)}`));
       const keep = el('button', 'cl-keep', 'Keep'); keep.type = 'button';
       keep.onclick = () => { keepPages([n.id]); draw(); };
       const del = el('button', 'cl-del'); del.type = 'button'; del.title = 'Delete'; del.setAttribute('aria-label', `Delete ${n.name}`);
@@ -4357,7 +4403,7 @@ function openCleanup() {
       foot.append(done);
     }
   }
-  box.append(el('div', 'cl-title', 'Pages you haven’t opened in a week'), sub, list, foot);
+  box.append(el('div', 'cl-title', 'Pages to clean up'), sub, list, foot);
   draw();
   bd.append(box);
   document.body.append(bd);
@@ -4370,11 +4416,179 @@ function undoDelete(copy) {
 }
 // Once a day per device, a nudge when the app opens.
 function remindCleanup() {
-  const pages = stalePages();
+  const pages = sweepPages();
   if (!pages.length) return;
   const day = today();
   try { if (localStorage.getItem(REMIND_KEY) === day) return; localStorage.setItem(REMIND_KEY, day); } catch (e) {}
-  setTimeout(() => toast(`${plural(pages.length, 'page')} not opened in a week. Delete what you don’t need?`, 'Review', openCleanup), 1200);
+  setTimeout(() => toast(`${plural(pages.length, 'page')} to clean up. Swipe through them?`, 'Review', openSweep), 1200);
+}
+
+// ---------- swipe to clean up ----------
+// Slack-style catch-up for dead pages: one card at a time, swipe left to delete, right to keep (30 days).
+// Covers empty pages (no text, no subpages) plus pages you haven't opened in a week.
+const isEmptyPage = n => !plainOf(n) && !kids(n.id, 'note').length;
+function sweepPages() {
+  const now = Date.now(), seen = new Set();
+  const empty = notes().filter(n => n.id !== current && isEmptyPage(n)
+    && now - (n.created || 0) > 3600000 && !(n.keepUntil && n.keepUntil > now))
+    .sort((a, b) => (a.created || 0) - (b.created || 0));
+  return [...empty, ...stalePages()].filter(n => !seen.has(n.id) && seen.add(n.id));
+}
+function sweepReason(n) { return isEmptyPage(n) ? 'Empty page' : seenLabel(n); }
+// The start of a page as plain lines, for the card (plainOf joins everything into one line).
+function sweepPreview(n) {
+  return String(n.body || '').split('\n').map(l => plainOf({ id: '', body: l })).filter(Boolean).join('\n').slice(0, 700);
+}
+
+function openSweep() {
+  const queue = sweepPages();
+  if (!queue.length) { toast('All tidy. Nothing to clean up.'); return; }
+  const total = queue.length, done = [];   // done: { n, copy, kind: 'del' | 'keep', keepWas }
+  const bd = el('div', 'backdrop sweep-bd'), box = el('div', 'sweep');
+  const head = el('div', 'sw-head'), count = el('div', 'sw-count'), undo = el('button', 'sw-undo', 'Undo');
+  const listBtn = el('button', 'sw-list', 'List'), closeBtn = el('button', 'sw-x');
+  [undo, listBtn, closeBtn].forEach(b => { b.type = 'button'; });
+  closeBtn.setAttribute('aria-label', 'Close'); closeBtn.append(ui('close', 17));
+  listBtn.title = 'See them as a list';
+  head.append(count, undo, listBtn, closeBtn);
+  const stack = el('div', 'sw-stack'), acts = el('div', 'sw-acts');
+  const delBtn = el('button', 'sw-btn del'), openBtn = el('button', 'sw-btn open', 'Open'), keepBtn = el('button', 'sw-btn keep');
+  [delBtn, openBtn, keepBtn].forEach(b => { b.type = 'button'; });
+  delBtn.append(ui('trash', 18), el('span', null, 'Delete'));
+  keepBtn.append(ui('check', 18), el('span', null, 'Keep'));
+  delBtn.title = 'Delete (←)'; keepBtn.title = 'Keep for 30 days (→)'; openBtn.title = 'Open the page (↵)';
+  acts.append(delBtn, openBtn, keepBtn);
+  const touch = matchMedia('(pointer: coarse)').matches;
+  const hint = el('div', 'sw-hint', touch ? 'Swipe left to delete, right to keep.' : 'Swipe or press ← to delete, → to keep, ↵ to open, ⌘Z to undo.');
+  box.append(head, stack, acts, hint);
+  bd.append(box);
+  document.body.append(bd);
+
+  let busy = false;
+  const close = () => { bd.remove(); document.removeEventListener('keydown', onKey, true); render(); };
+  function card(n, top) {
+    const c = el('div', 'sw-card' + (top ? ' top' : ' next'));
+    const t = el('div', 'sw-title'), ic = el('span', 'sw-ic');
+    ic.append(itemIcon(n, 20));
+    t.append(ic, el('span', 'sw-name', n.name || 'Untitled'));
+    const meta = el('div', 'sw-meta', `${sweepReason(n)} · ${pathOf(n)}`);
+    const text = plainOf(n), words = text ? text.split(' ').length : 0, subs = kids(n.id, 'note').length;
+    const body = el('div', 'sw-body' + (text ? '' : ' empty'), text ? sweepPreview(n) : 'Nothing written on this page.');
+    const foot = el('div', 'sw-foot', [words ? plural(words, 'word') : null,
+      subs ? `${plural(subs, 'subpage')} (move up a level if deleted)` : null,
+      n.updated ? `edited ${shortDate(n.updated)}` : null].filter(Boolean).join(' · '));
+    const stampDel = el('div', 'sw-stamp del', 'Delete'), stampKeep = el('div', 'sw-stamp keep', 'Keep');
+    c.append(stampDel, stampKeep, t, meta, body, foot);
+    if (top) drag(c, stampDel, stampKeep);
+    return c;
+  }
+  function draw() {
+    count.textContent = queue.length ? `${total - queue.length + 1} of ${total}` : `${total} of ${total}`;
+    undo.disabled = !done.length;
+    stack.replaceChildren();
+    if (!queue.length) {
+      const dels = done.filter(d => d.kind === 'del').length, keeps = done.length - dels;
+      const end = el('div', 'sw-card sw-end');
+      end.append(el('div', 'sw-end-t', 'All caught up'),
+        el('div', 'sw-end-s', `Deleted ${plural(dels, 'page')}, kept ${keeps}.` + (dels ? ' Deleted pages can be brought back from Deleted pages.' : '')));
+      const ok = el('button', 'sw-btn keep', 'Done'); ok.type = 'button'; ok.onclick = close;
+      end.append(ok);
+      stack.append(end);
+      acts.hidden = hint.hidden = true;
+      ok.focus();
+      return;
+    }
+    acts.hidden = hint.hidden = false;
+    if (queue[1]) stack.append(card(queue[1], false));
+    stack.append(card(queue[0], true));
+  }
+  function commit(kind) {
+    const n = queue[0];
+    if (!n || busy) return;
+    if (kind === 'del') {
+      done.push({ n, copy: { ...n }, kind });
+      deletePages([n.id]);
+    } else {
+      done.push({ n, kind, keepWas: n.keepUntil });
+      if (db.nodes[n.id]) { db.nodes[n.id].keepUntil = Date.now() + KEEP_FOR; save(); }
+    }
+    queue.shift();
+    draw();
+  }
+  function fling(kind) {
+    const c = stack.querySelector('.sw-card.top');
+    if (!c || busy) return;
+    busy = true;
+    c.classList.add('fly');
+    const dir = kind === 'del' ? -1 : 1;
+    c.style.transform = `translateX(${dir * window.innerWidth}px) rotate(${dir * 18}deg)`;
+    c.querySelector(kind === 'del' ? '.sw-stamp.del' : '.sw-stamp.keep').style.opacity = 1;
+    setTimeout(() => { busy = false; commit(kind); }, 220);
+  }
+  function undoLast() {
+    const d = done.pop();
+    if (!d) return;
+    if (d.kind === 'del') undoDelete(d.copy);
+    else if (db.nodes[d.n.id]) {
+      if (d.keepWas) db.nodes[d.n.id].keepUntil = d.keepWas; else delete db.nodes[d.n.id].keepUntil;
+      save();
+    }
+    queue.unshift(db.nodes[d.n.id] || d.n);
+    draw();
+  }
+  function drag(c, sDel, sKeep) {
+    let x0 = null, y0 = 0, t0 = 0, dx = 0, id = null;
+    c.addEventListener('pointerdown', e => {
+      if (busy || e.button > 0) return;
+      x0 = e.clientX; y0 = e.clientY; t0 = performance.now(); dx = 0; id = e.pointerId;
+      try { c.setPointerCapture(id); } catch (err) {}
+      c.classList.add('drag');
+    });
+    c.addEventListener('pointermove', e => {
+      if (x0 === null || e.pointerId !== id) return;
+      dx = e.clientX - x0;
+      const dy = e.clientY - y0;
+      c.style.transform = `translate(${dx}px, ${dy * 0.15}px) rotate(${dx / 18}deg)`;
+      const p = Math.min(1, Math.abs(dx) / 110);
+      sDel.style.opacity = dx < 0 ? p : 0; sKeep.style.opacity = dx > 0 ? p : 0;
+    });
+    const end = e => {
+      if (x0 === null || e.pointerId !== id) return;
+      x0 = null; c.classList.remove('drag');
+      const v = Math.abs(dx) / Math.max(1, performance.now() - t0);    // px per ms
+      const far = Math.abs(dx) > Math.min(140, c.offsetWidth * 0.32);
+      if (e.type !== 'pointercancel' && (far || (v > 0.6 && Math.abs(dx) > 40))) return fling(dx < 0 ? 'del' : 'keep');
+      c.style.transform = ''; sDel.style.opacity = sKeep.style.opacity = 0;
+    };
+    c.addEventListener('pointerup', end);
+    c.addEventListener('pointercancel', end);
+  }
+  function openTop() {
+    const n = queue[0];
+    if (!n) return;
+    bd.remove(); document.removeEventListener('keydown', onKey, true);
+    open(n.id);
+  }
+  const onKey = e => {
+    const handled = ['Escape', 'ArrowLeft', 'ArrowRight', 'Backspace', 'Delete'].includes(e.key)
+      || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z');
+    if (handled) e.stopPropagation();   // keep the page's own shortcuts (⌘Z, ⌘[) out of it
+    if (e.key === 'Escape') { e.preventDefault(); close(); }
+    else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undoLast(); }
+    else if (!queue.length) return;
+    else if (e.key === 'ArrowLeft' || e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); fling('del'); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); fling('keep'); }
+    else if (e.key === 'Enter' && !e.target.closest('button')) { e.preventDefault(); openTop(); }
+  };
+  document.addEventListener('keydown', onKey, true);
+  bd.onmousedown = e => { if (e.target === bd) close(); };
+  closeBtn.onclick = close;
+  listBtn.onclick = () => { bd.remove(); document.removeEventListener('keydown', onKey, true); openCleanup(); };
+  undo.onclick = undoLast;
+  delBtn.onclick = () => fling('del');
+  keepBtn.onclick = () => fling('keep');
+  openBtn.onclick = openTop;
+  draw();
 }
 
 // ---------- links ----------
