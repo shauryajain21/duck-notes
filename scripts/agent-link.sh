@@ -2,11 +2,11 @@
 # Copies an agent's own connector link to your clipboard (never printed, so the secret stays private).
 # The link always identifies that agent, so its tasks, updates and dashboard are its own.
 #
-#   zsh scripts/agent-link.sh instinct     # also: claude, chatgpt, gemini
+#   zsh scripts/agent-link.sh grok         # also: instinct, quack, claude, chatgpt, gemini
 # Uses the existing secret (run scripts/setup-mcp.sh first if you have none). Works on Railway;
 # elsewhere set NOTES_URL and MCP_TOKEN in your shell.
 AGENT="${1:l}"
-case "$AGENT" in claude|instinct|chatgpt|gemini) ;; *) echo "Usage: zsh scripts/agent-link.sh instinct|claude|chatgpt|gemini"; exit 1 ;; esac
+case "$AGENT" in claude|quack|instinct|grok|chatgpt|gemini) ;; *) echo "Usage: zsh scripts/agent-link.sh grok|instinct|quack|claude|chatgpt|gemini"; exit 1 ;; esac
 cd "${0:a:h}/.." || exit 1
 VARS=$(railway variables --service notes-app --kv 2>/dev/null)
 TOKEN="${MCP_TOKEN:-$(print -r -- "$VARS" | sed -n 's/^MCP_TOKEN=//p')}"
