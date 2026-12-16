@@ -625,6 +625,15 @@
     .set-row { flex-wrap: wrap; }
     .set-keys { grid-template-columns: minmax(0, 1fr); }
   }
+  .copied-hud { position: fixed; top: 58px; left: 50%; transform: translateX(-50%); z-index: 90; display: flex; align-items: center; gap: 10px;
+    max-width: min(420px, calc(100vw - 32px)); padding: 9px 16px 9px 10px; border-radius: 14px; background: var(--card); color: var(--ink);
+    box-shadow: var(--float); animation: hudin .22s cubic-bezier(.2, .8, .2, 1); transition: opacity .3s, transform .3s; }
+  .copied-hud.out { opacity: 0; transform: translateX(-50%) translateY(-6px); }
+  .ch-ic { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: #2f8a5b; color: #fff; }
+  .ch-txt { display: flex; flex-direction: column; min-width: 0; font-size: 13px; line-height: 1.3; }
+  .ch-txt b { font-weight: 650; }
+  .ch-txt span { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @keyframes hudin { from { opacity: 0; transform: translateX(-50%) translateY(-8px) scale(.97); } }
   @keyframes fade { from { opacity: 0; } }
   @keyframes rise { from { transform: translateY(30px); opacity: 0; } }
   @media (min-width: 701px) { .backdrop { align-items: center; } .sheet { border-radius: 14px; padding-bottom: 8px; } }
@@ -1632,7 +1641,8 @@ function pageSwitcher(step) {
 // Long page titles wrap: refit the title box when the window turns or resizes.
 addEventListener('resize', () => { const t = document.getElementById('title'); if (t) { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; } });
 window.notesApp = { newPage: () => newPage(), newSection: () => newSection(), search: () => (pal ? closePalette() : openPalette()),
-  switchPage: step => pageSwitcher(step || 1), copyLink: () => { if (current) copyLink('page', current); },
+  switchPage: step => pageSwitcher(step || 1), copyLink: () => { if (current) copyLink('page', current); else toast('Open a page to copy its link.'); },
+  pageLink: () => (current ? linkTo('page', current) : ''), linkCopied: () => { if (current) linkCopied('page', current); },
   scratchpad: () => openScratchpad(), split: () => { if (splitId) closeSplit(); else if (current) openPalette(splitPicker()); else toast('Open a page first.'); },
   focus: () => (current ? focusMenu() : toast('Open the page you want to focus on first.')), home: () => goHome(), calendar: () => openCalendar(),
   settings: () => openSettings() };
@@ -4708,7 +4718,11 @@ function openSweep() {
 // notes connector understands it too.
 const linkTo = (kind, id) => `${location.origin}/#${kind}=${encodeURIComponent(id)}`;
 async function copyText(text) {
-  try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+  // WebKit can leave writeText waiting forever when there was no click (e.g. a Mac app menu shortcut), so give up after 800 ms.
+  try {
+    const ok = await Promise.race([navigator.clipboard.writeText(text).then(() => true), new Promise(r => setTimeout(() => r(false), 800))]);
+    if (ok) return true;
+  } catch (e) {}
   const ta = el('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
   document.body.append(ta); ta.select();
   let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
@@ -4717,7 +4731,21 @@ async function copyText(text) {
 }
 async function copyLink(kind, id) {
   const ok = await copyText(linkTo(kind, id));
-  toast(ok ? 'Link copied. Paste it to Claude, or open it to jump here.' : "Couldn't copy the link.");
+  if (ok) linkCopied(kind, id); else toast("Couldn't copy the link. Try ⌘K › Copy link to this page.");
+}
+// A clear "copied" badge at the top of the window (the Mac app also calls this after copying natively).
+function linkCopied(kind, id) {
+  document.querySelectorAll('.copied-hud').forEach(x => x.remove());
+  const n = kind === 'page' ? db.nodes[id] : null;
+  const hud = el('div', 'copied-hud');
+  const ic = el('span', 'ch-ic'); ic.append(ui('check', 16));
+  const txt = el('span', 'ch-txt');
+  txt.append(el('b', null, kind === 'page' ? 'Page link copied' : 'Link copied'));
+  if (n) txt.append(el('span', null, n.name || 'Untitled'));
+  hud.append(ic, txt);
+  document.body.append(hud);
+  setTimeout(() => hud.classList.add('out'), 1700);
+  setTimeout(() => hud.remove(), 2100);
 }
 // Open whatever a #thread= / #page= link points to. Returns true if it found something.
 function followLink(hash) {

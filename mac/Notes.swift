@@ -333,7 +333,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     @objc func goBack(_ sender: Any?) { run("history.back()") }
     @objc func goForward(_ sender: Any?) { run("history.forward()") }
     @objc func switchPage(_ sender: Any?) { run("window.notesApp && notesApp.switchPage && notesApp.switchPage(1)") }
-    @objc func copyPageLink(_ sender: Any?) { run("window.notesApp && notesApp.copyLink && notesApp.copyLink()") }
+    // Copy natively: WebKit won't let page JavaScript write the clipboard from a menu shortcut.
+    @objc func copyPageLink(_ sender: Any?) {
+        webView.evaluateJavaScript("window.notesApp && notesApp.pageLink ? notesApp.pageLink() : ''") { [weak self] value, _ in
+            guard let self = self else { return }
+            guard let link = value as? String, !link.isEmpty else {
+                self.run("window.notesApp && notesApp.copyLink && notesApp.copyLink()")
+                return
+            }
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(link, forType: .string)
+            self.run("window.notesApp && notesApp.linkCopied && notesApp.linkCopied()")
+        }
+    }
     @objc func openScratchpad(_ sender: Any?) { run("window.notesApp && notesApp.scratchpad && notesApp.scratchpad()") }
     @objc func toggleSplit(_ sender: Any?) { run("window.notesApp && notesApp.split && notesApp.split()") }
     @objc func focusMenu(_ sender: Any?) { run("window.notesApp && notesApp.focus && notesApp.focus()") }
