@@ -60,6 +60,60 @@ const TEMPLATES = {
       { key: 'request', label: 'Request', type: 'longtext' },
     ],
   },
+  network: {
+    name: 'Network', emoji: '🕸️', color: 'violet', description: 'Your people by tier, and what you have done together over time.',
+    fields: [
+      { key: 'kind', label: 'Kind', type: 'select', options: ['Person', 'Moment'] },
+      { key: 'person', label: 'Person', type: 'person' },
+      { key: 'tier', label: 'Tier', type: 'select', options: ['Tier 1', 'Tier 2', 'Tier 3'] },
+      { key: 'status', label: 'Status', type: 'select', options: ['Confirmed', 'Suggested'] },
+      { key: 'context', label: 'How you know them', type: 'text' },
+      { key: 'location', label: 'Where they are', type: 'text' },
+      { key: 'known_since', label: 'Known since', type: 'date' },
+      { key: 'via', label: 'Connected through', type: 'person' },
+      { key: 'date', label: 'Date', type: 'date' },
+      { key: 'moment', label: 'What happened', type: 'text' },
+      { key: 'notes', label: 'Notes', type: 'longtext' },
+      { key: 'link', label: 'Link', type: 'url' },
+      { key: 'source', label: 'Source', type: 'text' },
+    ],
+    schedule: {
+      cadence: 'manual', agent: 'any',
+      instructions: 'Two kinds of rows, always upserted by external_id so reruns never duplicate. '
+        + 'Person: external_id "person:<first-last>" (lowercase), kind Person, person (full name), tier (Tier 1 = known 1+ year, see often, shared memories; '
+        + 'Tier 2 = know well, talk now and then; Tier 3 = met or connected, light touch), context, location, known_since, via (who links them to the user), link, source, notes. '
+        + 'Moment: external_id "moment:<first-last>:<YYYY-MM-DD>", kind Moment, person (comma-separate several), date, moment (one line), notes, source. '
+        + 'Never change Tier 1 or Confirmed people. Add people you find with status Suggested, saying in notes why and where from; the user confirms them. '
+        + 'Only log moments you can point to (meeting, email, calendar, message); never guess.',
+    },
+  },
+  streaks: {
+    name: 'Weekly streaks', emoji: '🔥', color: 'amber', description: 'Habits you want to keep each week, and how many weeks in a row you hit them.',
+    fields: [
+      { key: 'kind', label: 'Kind', type: 'select', options: ['Habit', 'Check'] },
+      { key: 'habit', label: 'Habit', type: 'text' },
+      { key: 'emoji', label: 'Emoji', type: 'text' },
+      { key: 'target', label: 'Days per week', type: 'number' },
+      { key: 'source', label: 'Tracked by', type: 'select', options: ['You', 'Intention set', 'Intention done', 'Evening reflection', 'LinkedIn'] },
+      { key: 'date', label: 'Date', type: 'date' },
+      { key: 'note', label: 'Note', type: 'text' },
+      { key: 'link', label: 'Link', type: 'url' },
+    ],
+    // Starter habits: three filled in from your daily intention, and LinkedIn posts checked by an agent.
+    seed: [
+      { external_id: 'habit:intention-set', kind: 'Habit', habit: 'Set my intention', emoji: '🎯', target: 6, source: 'Intention set' },
+      { external_id: 'habit:intention-done', kind: 'Habit', habit: 'Hit my intention', emoji: '✅', target: 4, source: 'Intention done' },
+      { external_id: 'habit:reflection', kind: 'Habit', habit: 'Evening reflection', emoji: '🌙', target: 4, source: 'Evening reflection' },
+      { external_id: 'habit:linkedin-post', kind: 'Habit', habit: 'Post on LinkedIn', emoji: '💼', target: 2, source: 'LinkedIn' },
+    ],
+    schedule: {
+      cadence: 'daily', agent: 'claude',
+      instructions: 'Track the user\'s LinkedIn posting. Find their public LinkedIn profile (from the Memory page or their notes; if you cannot find it, say so in the refresh note and stop). '
+        + 'Using web search (no LinkedIn login), find posts they published in the last 10 days. For each day with at least one post, upsert one row: '
+        + 'external_id "check:linkedin-post:<YYYY-MM-DD>", kind Check, habit "Post on LinkedIn", date (the post date), link (the post URL), note (the first few words of the post). '
+        + 'Only add posts you can link to. Never change or delete Habit rows or other check-ins; the user ticks the rest themselves.',
+    },
+  },
   people: {
     name: 'People', emoji: '💬', color: 'violet', description: 'Who you are in touch with, and who to catch up with.',
     fields: [
@@ -150,7 +204,12 @@ function create(pool) {
           'wishTotal', coalesce(sum(nullif(i.data->>'price', '')::numeric) filter (where i.data->>'status' is distinct from 'Bought'), 0),
           'today', coalesce(sum(nullif(i.data->>'amount', '')::numeric) filter (where coalesce(i.data->>'type', 'Spent') = 'Spent' and i.data->>'date' = $1), 0),
           'month', coalesce(sum(nullif(i.data->>'amount', '')::numeric) filter (where coalesce(i.data->>'type', 'Spent') = 'Spent' and i.data->>'date' >= $3 and i.data->>'date' <= $1), 0),
-          'week', count(distinct lower(i.data->>'person')) filter (where i.data->>'person' is not null and i.data->>'date' >= $2 and i.data->>'date' <= $1)
+          'week', count(distinct lower(i.data->>'person')) filter (where i.data->>'person' is not null and i.data->>'date' >= $2 and i.data->>'date' <= $1),
+          'netPeople', count(*) filter (where i.data->>'kind' = 'Person' and i.data->>'status' is distinct from 'Suggested'),
+          'netInner', count(*) filter (where i.data->>'kind' = 'Person' and i.data->>'tier' = 'Tier 1' and i.data->>'status' is distinct from 'Suggested'),
+          'netSuggested', count(*) filter (where i.data->>'kind' = 'Person' and i.data->>'status' = 'Suggested'),
+          'checksWeek', count(*) filter (where i.data->>'kind' = 'Check' and i.data->>'date' >= $2 and i.data->>'date' <= $1),
+          'habits', count(*) filter (where i.data->>'kind' = 'Habit')
         ) from dashboard_items i where i.dashboard_id = d.id) as summary
       from dashboards d order by coalesce((d.data->>'order')::int, 999), d.created_at`, [today, week, month]);
     return rows.map(r => {
@@ -189,12 +248,13 @@ function create(pool) {
       template: t ? input.template : 'custom',
       currency: /^[A-Z]{3}$/.test(input.currency || '') ? input.currency : 'USD',
       fields: cleanFields(input.fields || (t && t.fields) || [{ label: 'Name', type: 'text' }, { label: 'Notes', type: 'longtext' }]),
-      schedule: cleanSchedule(input.schedule),
+      schedule: cleanSchedule(input.schedule || (t && t.schedule)),
       order: Number.isFinite(input.order) ? input.order : 100,
       createdBy: cleanWho(by), lastUpdate: null, refreshRequest: null, lastRun: null,
     };
     const id = uid();
     await pool.query('insert into dashboards (id, data) values ($1, $2)', [id, data]);
+    if (t && t.seed) await addItems(id, t.seed, by);
     return get(id);
   }
   async function update(id, patch, by) {

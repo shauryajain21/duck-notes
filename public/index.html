@@ -557,6 +557,62 @@
   :root[data-theme="claude"] .prose .mention, :root[data-theme="mono"] .prose .mention { background: var(--field); color: var(--ink); }
   :root[data-theme="claude"] .prose span[data-comment][data-assignee="claude"], :root[data-theme="mono"] .prose span[data-comment][data-assignee="claude"] {
     background: linear-gradient(90deg, color-mix(in srgb, var(--ink) 45%, transparent) 55%, transparent 0) 0 100% / 6px 1.5px repeat-x, var(--field); }
+  /* Weekly streaks */
+  .stk-nav { display: flex; align-items: center; gap: 6px; margin: 18px 0 8px; }
+  .stk-week { font-weight: 650; font-size: 14px; min-width: 120px; text-align: center; }
+  .dash-btn.icon:disabled { opacity: .35; cursor: default; }
+  .stk-grid { display: flex; flex-direction: column; gap: 6px; }
+  .stk-row { display: grid; grid-template-columns: minmax(150px, 1fr) auto 76px 56px; align-items: center; gap: 14px; }
+  .stk-item { padding: 10px 12px 8px; border-radius: 14px; background: var(--card); box-shadow: var(--lift); }
+  .stk-headrow { padding: 0 12px; }
+  .stk-name { display: flex; align-items: center; gap: 10px; min-width: 0; border: 0; background: none; padding: 0; text-align: left; color: var(--ink); }
+  button.stk-name:hover { background: none; }
+  button.stk-name:hover .stk-h { text-decoration: underline; text-decoration-color: var(--line); }
+  .stk-emoji { flex: none; width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; font-size: 17px; background: var(--field); }
+  .stk-nt { display: flex; flex-direction: column; min-width: 0; }
+  .stk-h { font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .stk-sub { font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .stk-days { display: grid; grid-template-columns: repeat(7, 30px); gap: 6px; }
+  .stk-dh { text-align: center; font-size: 11px; font-weight: 600; color: var(--muted); }
+  .stk-dh.today { color: var(--ink); }
+  .stk-cell { width: 30px; height: 30px; padding: 0; border: 0; border-radius: 9px; background: var(--field); color: var(--on-accent); display: grid; place-items: center; transition: transform .1s, background .15s; }
+  .stk-cell:hover:not(:disabled) { background: rgba(var(--shade), .1); transform: scale(1.06); }
+  .stk-cell.on, .stk-cell.on:hover:not(:disabled) { background: var(--accent); }
+  .stk-cell.today { box-shadow: inset 0 0 0 1.5px var(--accent); }
+  .stk-cell.future { opacity: .35; cursor: default; }
+  .stk-cell.auto { cursor: default; }
+  .stk-cell.auto.on { background: color-mix(in srgb, var(--accent) 70%, var(--card)); }
+  .stk-count { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-variant-numeric: tabular-nums; }
+  .stk-count b { font-weight: 650; }
+  .stk-count.hit b { color: #2f8a5b; }
+  .stk-bar { display: block; height: 4px; border-radius: 2px; background: var(--field); overflow: hidden; }
+  .stk-bar i { display: block; height: 100%; background: var(--accent); border-radius: 2px; }
+  .stk-count.hit .stk-bar i { background: #2f8a5b; }
+  .stk-fire { font-size: 13px; font-weight: 650; color: var(--muted); text-align: right; white-space: nowrap; }
+  .stk-fire.on { color: #c2410c; }
+  .stk-hist { display: flex; gap: 4px; margin: 8px 0 0 42px; }
+  .stk-hist i { width: 14px; height: 4px; border-radius: 2px; background: var(--field); }
+  .stk-hist i.on { background: #2f8a5b; }
+  .stk-hist i.now { background: rgba(var(--shade), .14); }
+  .stk-foot { margin-top: 14px; font-size: 12px; color: var(--muted); }
+  .habit-sheet { max-width: 420px; padding: 16px 18px 14px; }
+  .habit-row { display: flex; gap: 8px; margin: 10px 0 14px; }
+  .habit-emoji { width: 52px; text-align: center; font-size: 20px; }
+  .habit-name { flex: 1; min-width: 0; font-size: 15px; }
+  .habit-row input { height: 42px; border: 0; border-radius: 10px; background: var(--field); color: var(--ink); padding: 0 12px; outline: none; }
+  .habit-row input:focus { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent); }
+  .habit-label { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+  .habit-seg button { min-width: 36px; justify-content: center; }
+  .habit-note { margin-top: 10px; font-size: 12.5px; color: var(--muted); }
+  .habit-acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+  .habit-acts .danger { margin-right: auto; color: #c2410c; }
+  @media (max-width: 700px) {
+    .stk-row { grid-template-columns: minmax(0, 1fr) 64px 44px; gap: 8px; }
+    .stk-row .stk-days { grid-column: 1 / -1; grid-row: 2; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+    .stk-cell { width: 100%; }
+    .stk-headrow { display: none; }
+    .stk-hist { margin-left: 0; }
+  }
   /* Home sections */
   .home-tabs { display: flex; gap: 2px; margin: 26px 0 4px; padding: 3px; border-radius: 11px; background: var(--field); width: fit-content; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
   .home-tabs::-webkit-scrollbar { display: none; }
@@ -1317,6 +1373,29 @@
   .person-when { font-size: 12px; color: var(--muted); margin-top: 1px; }
   .person-sum { font-size: 13px; margin-top: 6px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .person-follow { font-size: 12.5px; margin-top: 5px; color: color-mix(in srgb, var(--dc) 70%, var(--ink)); font-weight: 550; }
+  /* network */
+  .net-rings { width: 100%; max-width: 360px; display: block; margin: 0 auto; }
+  .net-rings .nr-ring { fill: none; stroke: var(--line); stroke-width: 1.2; stroke-dasharray: 3 4; }
+  .net-rings .nr-you { fill: color-mix(in srgb, var(--dc) 22%, var(--card)); stroke: var(--dc); stroke-width: 1.5; }
+  .net-rings .nr-you-t { fill: var(--ink); font-size: 10px; font-weight: 700; text-anchor: middle; }
+  .net-rings .nr-dot { cursor: pointer; }
+  .net-rings .nr-dot circle { stroke-width: 1.5; transition: transform .15s; transform-box: fill-box; transform-origin: center; }
+  .net-rings .nr-dot:hover circle { transform: scale(1.15); }
+  .net-rings .nr-dot.warm circle { stroke: #22c55e !important; stroke-width: 3; }
+  .net-rings .nr-dot.mild circle { stroke: #f59e0b !important; stroke-width: 2.5; }
+  .net-rings .nr-t { font-size: 11px; font-weight: 700; text-anchor: middle; pointer-events: none; }
+  .net-rings .nr-t.sm { font-size: 8px; }
+  .net-date { width: 38px; flex: none; display: flex; flex-direction: column; align-items: center; line-height: 1.05; padding: 3px 0; border-radius: 9px;
+    background: color-mix(in srgb, var(--dc) 12%, var(--card)); }
+  .net-date .d { font-weight: 750; font-size: 15px; font-variant-numeric: tabular-nums; }
+  .net-date .m { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .net-acts { display: flex; gap: 6px; margin-top: 8px; }
+  .dash-sheet-h .net-acts { margin-top: 0; }
+  .net-facts { font-size: 13px; color: var(--muted); margin: -4px 0 8px; }
+  .net-notes { font-size: 13.5px; line-height: 1.45; white-space: pre-wrap; margin-bottom: 8px; }
+  .net-link { font-size: 13px; display: inline-block; margin-bottom: 6px; }
+  .net-none { margin-bottom: 6px; }
+  .net-more { margin-top: 10px; }
   /* custom */
   .dash-table { --cols: 3; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
   .dt-row { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 12px; padding: 11px 16px; border-top: 1px solid var(--line); font-size: 13.5px; cursor: pointer; }
@@ -3055,6 +3134,7 @@ function commands() {
   }
   cmd(intentionFor(today()) ? 'Change today’s intention' : 'Set today’s intention', 'idea', 'intention goal focus today daily morning plan', { quick: !intentionFor(today()), run: () => intentionPrompt(true) });
   cmd('Add a calendar event', 'calendar', 'event meeting schedule google calendar add appointment', { run: () => { goHome(); setTimeout(() => { const i = document.querySelector('.up-input'); if (i) { i.focus(); i.scrollIntoView({ block: 'center' }); } }, 80); } });
+  cmd('Weekly streaks', 'dash', 'weekly streaks habits habit tracker streak linkedin gym routine week fire', { quick: true, run: openStreaks });
   cmd('Settings', 'settings', 'settings preferences theme appearance dark light mode color accent font size width claude white paper', { quick: true, hint: '⌘,', run: openSettings });
   cmd('Scratchpad', 'pencil', 'scratchpad jot quick capture inbox thoughts tasks todo brain dump', { quick: true, hint: '⌘J', run: openScratchpad });
   cmd('Calendar', 'calendar', 'schedule dates month agenda plan week upcoming', { quick: true, run: () => openCalendar() });
@@ -5424,6 +5504,8 @@ function dashSummary(d) {
   if (d.template === 'shopping') return s.wish ? `${s.wish} on the wishlist · ${money(s.wishTotal, d.currency)}` : 'Wishlist is empty';
   if (d.template === 'money') return `${money(s.today, d.currency)} spent today · ${money(s.month, d.currency)} this month`;
   if (d.template === 'people') return s.week ? `${s.week} ${s.week === 1 ? 'person' : 'people'} this week` : 'No conversations this week';
+  if (d.template === 'streaks') return `${plural(s.habits || 0, 'habit')}` + (s.checksWeek ? ` · ${plural(s.checksWeek, 'tick')} this week` : '') + ' · open to see streaks';
+  if (d.template === 'network') return `${s.netInner || 0} in Tier 1 · ${plural(s.netPeople || 0, 'person')}` + (s.netSuggested ? ` · ${s.netSuggested} to review` : '');
   return plural(d.count || 0, 'item');
 }
 
@@ -5489,8 +5571,8 @@ function drawDash(wrap, d, items) {
     } catch (e) { toast(e.message); }
   };
   const add = el('button', 'dash-btn primary'); add.type = 'button';
-  add.append(ui('plus', 15), el('span', null, d.template === 'people' ? 'Log a chat' : 'Add'));
-  add.onclick = () => openItemForm(d, null, d.template === 'shopping' ? { status: dashState.tab[d.id] === 'Bought' ? 'Bought' : 'Wishlist' } : {});
+  add.append(ui('plus', 15), el('span', null, d.template === 'people' ? 'Log a chat' : d.template === 'network' ? 'Add person' : d.template === 'streaks' ? 'Add habit' : 'Add'));
+  add.onclick = () => (d.template === 'streaks' ? habitForm(d, null) : d.template === 'network' ? netPersonForm(d, null) : openItemForm(d, null, d.template === 'shopping' ? { status: dashState.tab[d.id] === 'Bought' ? 'Bought' : 'Wishlist' } : {}));
   const more = el('button', 'dash-btn icon'); more.type = 'button'; more.setAttribute('aria-label', 'Dashboard settings'); more.append(ui('more', 16));
   more.onclick = () => openDashSettings(d);
   acts.append(refresh, add, more);
@@ -5518,7 +5600,7 @@ function drawDash(wrap, d, items) {
 
   const body = el('div', 'dash-body');
   wrap.append(body);
-  ({ shopping: drawShopping, money: drawMoney, people: drawPeople }[d.template] || drawCustom)(body, d, items);
+  ({ shopping: drawShopping, money: drawMoney, people: drawPeople, network: drawNetwork, streaks: drawStreaks }[d.template] || drawCustom)(body, d, items);
 }
 
 function stats(list) {
@@ -5828,15 +5910,399 @@ function drawCustom(body, d, items) {
   body.append(table);
 }
 
+// ----- Network -----
+// One dashboard, two kinds of rows: Person (who, which tier, how you know them) and Moment (something you did together, on a date).
+const NET_TIERS = [
+  ['Tier 1', 'Inner circle', 'Known 1+ year, see often, shared memories'],
+  ['Tier 2', 'Close network', 'Know well, talk now and then'],
+  ['Tier 3', 'Wider network', 'Met or connected, light touch'],
+];
+const NET_PERSON_KEYS = ['person', 'tier', 'context', 'location', 'known_since', 'via', 'link', 'notes', 'status', 'source'];
+const NET_MOMENT_KEYS = ['person', 'date', 'moment', 'notes', 'source'];
+const netSlug = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const netNames = s => String(s || '').split(/\s*[,;]\s*|\s+&\s+/).map(x => x.trim()).filter(Boolean);
+function netModel(items) {
+  const dateOf = i => i.date || String(i._at || '').slice(0, 10);
+  const people = {}, moments = [];
+  items.forEach(i => {
+    const kind = i.kind || (i.moment ? 'Moment' : 'Person');
+    if (kind === 'Moment') { moments.push({ ...i, _date: dateOf(i), _names: netNames(i.person) }); return; }
+    const name = String(i.person || '').trim();
+    if (!name) return;
+    people[name.toLowerCase()] = { name, item: i, tier: NET_TIERS.some(t => t[0] === i.tier) ? i.tier : null, suggested: i.status === 'Suggested', moments: [], last: '' };
+  });
+  moments.sort((a, b) => b._date.localeCompare(a._date) || String(b._at).localeCompare(String(a._at)));
+  moments.forEach(m => m._names.forEach(n => {
+    const p = people[n.toLowerCase()] ||= { name: n, item: null, tier: null, suggested: false, moments: [], last: '' };
+    p.moments.push(m);
+    if (m._date > p.last) p.last = m._date;
+  }));
+  return { people: Object.values(people), moments };
+}
+function netPersonForm(d, p, defaults = {}) {
+  const item = p && p.item;
+  openItemForm(d, item, { kind: 'Person', status: 'Confirmed', known_since: '', ...(p && !item ? { person: p.name } : {}), ...defaults }, {
+    keys: NET_PERSON_KEYS, title: item ? `Edit ${p.name}` : 'Add a person',
+    extra: data => (data.person ? { external_id: 'person:' + netSlug(data.person) } : {}),
+  });
+}
+function netMomentForm(d, m, defaults = {}) {
+  openItemForm(d, m, { kind: 'Moment', date: today(), ...defaults }, { keys: NET_MOMENT_KEYS, title: m ? 'Edit moment' : 'Log a moment' });
+}
+// ---------- weekly streaks ----------
+// Habits (Habit rows) and the days you did them (Check rows, external_id "check:<habit>:<date>"). Three habits fill
+// themselves in from your daily intention; LinkedIn posts are ticked by Claude's daily refresh; you tick the rest.
+// A week counts when you hit the habit's target; the 🔥 number is weeks in a row.
+const habitKey = h => String(h || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'habit';
+const AUTO_HABITS = {
+  'Intention set': day => !!intentionFor(day),
+  'Intention done': day => { const x = intentionFor(day); if (!x) return false; if (x.items && x.items.length) return x.items.every(i => i.done) || x.done === 'yes'; return x.done === 'yes'; },
+  'Evening reflection': day => { const x = intentionFor(day); return !!(x && x.reflection && x.reflection.summary); },
+};
+const HABIT_SOURCE_NOTE = { 'Intention set': 'From your daily intention', 'Intention done': 'From your daily intention', 'Evening reflection': 'From your evening reflection', LinkedIn: 'Claude checks your posts daily · tick it yourself too' };
+let streakWeekOffset = 0;
+function streakData(items) {
+  const habits = [], checks = {};
+  (items || []).forEach(it => {
+    const v = it.data || it;
+    if (v.kind === 'Habit') habits.push({ id: it.id, ext: it.externalId || it.external_id, ...v });
+    else if (v.kind === 'Check' && v.date) {
+      const k = habitKey(v.habit);
+      (checks[k] = checks[k] || {})[v.date] = { id: it.id, by: it.updatedBy || it.updated_by || it.createdBy || it.created_by, link: v.link, note: v.note };
+    }
+  });
+  habits.sort((a, b) => (Object.keys(AUTO_HABITS).includes(a.source) ? 0 : 1) - (Object.keys(AUTO_HABITS).includes(b.source) ? 0 : 1));
+  return { habits, checks };
+}
+function habitDone(h, checks, day) {
+  if (AUTO_HABITS[h.source]) return AUTO_HABITS[h.source](day);
+  return !!((checks[habitKey(h.habit)] || {})[day]);
+}
+const weekDays = start => Array.from({ length: 7 }, (_, i) => addDays(start, i));
+function habitWeekCount(h, checks, start) { return weekDays(start).filter(d => d <= today() && habitDone(h, checks, d)).length; }
+// Weeks in a row the target was hit: this week counts once it's hit; otherwise the run ending last week.
+function habitStreak(h, checks) {
+  const target = Math.max(1, Math.min(7, Number(h.target) || 1));
+  let start = weekStart(today()), k = 0;
+  if (habitWeekCount(h, checks, start) >= target) k = 1;
+  start = addDays(start, -7);
+  for (let i = 0; i < 104 && habitWeekCount(h, checks, start) >= target; i++) { k++; start = addDays(start, -7); }
+  return k;
+}
+function drawStreaks(body, d, items) {
+  const { habits, checks } = streakData(items);
+  const start = addDays(weekStart(today()), -7 * streakWeekOffset), days = weekDays(start), t = today();
+  if (!habits.length) { body.append(emptyState(d, 'No habits yet. Add one you want to keep each week.')); return; }
+  const onTrack = habits.filter(h => habitWeekCount(h, checks, start) >= (Number(h.target) || 1)).length;
+  const best = Math.max(0, ...habits.map(h => habitStreak(h, checks)));
+  const ticks = habits.reduce((n, h) => n + habitWeekCount(h, checks, start), 0);
+  body.append(stats([[streakWeekOffset ? 'Hit that week' : 'Hit this week', `${onTrack}/${habits.length}`, 'habits at target'], ['Ticks', String(ticks), streakWeekOffset ? 'that week' : 'this week'], ['Best streak', best ? `🔥 ${best}` : '—', best === 1 ? 'week' : 'weeks in a row']]));
+
+  // Week switcher.
+  const nav = el('div', 'stk-nav');
+  const prev = el('button', 'dash-btn icon'); prev.type = 'button'; prev.setAttribute('aria-label', 'Previous week'); prev.append(ui('back', 16));
+  prev.onclick = () => { streakWeekOffset++; redrawDash(); };
+  const next = el('button', 'dash-btn icon flip'); next.type = 'button'; next.setAttribute('aria-label', 'Next week'); next.append(ui('right', 16)); next.disabled = !streakWeekOffset;
+  next.onclick = () => { streakWeekOffset = Math.max(0, streakWeekOffset - 1); redrawDash(); };
+  const label = streakWeekOffset === 0 ? 'This week' : streakWeekOffset === 1 ? 'Last week' : `Week of ${parseDay(start).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`;
+  nav.append(prev, el('span', 'stk-week', label), next);
+  body.append(nav);
+
+  const grid = el('div', 'stk-grid');
+  const headRow = el('div', 'stk-row stk-headrow');
+  headRow.append(el('div', 'stk-name'));
+  const dayCells = el('div', 'stk-days');
+  days.forEach(day => { const c = el('div', 'stk-dh' + (day === t ? ' today' : ''), parseDay(day).toLocaleDateString(undefined, { weekday: 'narrow' })); c.title = parseDay(day).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' }); dayCells.append(c); });
+  headRow.append(dayCells, el('div', 'stk-count'), el('div', 'stk-fire'));
+  grid.append(headRow);
+
+  habits.forEach(h => {
+    const target = Math.max(1, Math.min(7, Number(h.target) || 1));
+    const row = el('div', 'stk-row');
+    const name = el('button', 'stk-name'); name.type = 'button'; name.title = 'Edit habit';
+    name.append(el('span', 'stk-emoji', h.emoji || '•'));
+    const nt = el('span', 'stk-nt'); nt.append(el('span', 'stk-h', h.habit || 'Habit'), el('span', 'stk-sub', `${target}× a week` + (HABIT_SOURCE_NOTE[h.source] ? ` · ${HABIT_SOURCE_NOTE[h.source]}` : '')));
+    name.append(nt);
+    name.onclick = () => habitForm(d, h);
+    const cells = el('div', 'stk-days');
+    const auto = !!AUTO_HABITS[h.source];
+    days.forEach(day => {
+      const done = habitDone(h, checks, day), future = day > t;
+      const c = el('button', 'stk-cell' + (done ? ' on' : '') + (day === t ? ' today' : '') + (future ? ' future' : '') + (auto ? ' auto' : ''));
+      c.type = 'button';
+      const chk = (checks[habitKey(h.habit)] || {})[day];
+      c.title = parseDay(day).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' }) + (auto ? ' · filled from your intention' : chk && chk.note ? ` · ${chk.note}` : '');
+      c.disabled = future || auto;
+      if (done) c.append(ui('check', 14));
+      if (!auto && !future) c.onclick = () => toggleHabitDay(d, h, day, chk);
+      cells.append(c);
+    });
+    const n = habitWeekCount(h, checks, start);
+    const cnt = el('div', 'stk-count' + (n >= target ? ' hit' : ''));
+    cnt.append(el('b', null, `${n}/${target}`));
+    const bar = el('i'); bar.style.width = Math.min(100, Math.round(100 * n / target)) + '%'; const track = el('span', 'stk-bar'); track.append(bar); cnt.append(track);
+    const k = habitStreak(h, checks);
+    const fire = el('div', 'stk-fire' + (k ? ' on' : ''), k ? `🔥 ${k}` : '—');
+    fire.title = k ? `${plural(k, 'week')} in a row at ${target}× a week` : 'Hit the target this week to start a streak';
+    // Last 8 weeks, oldest first: a dot per week, filled when the target was hit.
+    const hist = el('div', 'stk-hist');
+    for (let w = 7; w >= 0; w--) { const ws = addDays(weekStart(today()), -7 * w); const ok = habitWeekCount(h, checks, ws) >= target; const dot = el('i', ok ? 'on' : (w === 0 ? 'now' : '')); dot.title = `Week of ${parseDay(ws).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}: ${habitWeekCount(h, checks, ws)}/${target}`; hist.append(dot); }
+    row.append(name, cells, cnt, fire);
+    const wrapRow = el('div', 'stk-item'); wrapRow.append(row, hist);
+    grid.append(wrapRow);
+  });
+  body.append(grid);
+  body.append(el('div', 'stk-foot', 'Tick a day to log it. Intention habits fill themselves in; LinkedIn posts are ticked by Claude each day. The 🔥 number counts weeks in a row at target.'));
+}
+async function toggleHabitDay(d, h, day, chk) {
+  try {
+    if (chk) await dashApi(`/${d.id}/items/${encodeURIComponent(chk.id)}`, { method: 'DELETE' });
+    else await dashApi(`/${d.id}/items`, { method: 'POST', body: { external_id: `check:${habitKey(h.habit)}:${day}`, kind: 'Check', habit: h.habit, date: day } });
+    await loadItems(d.id); redrawDash();
+    if (!chk) {
+      const { checks } = streakData(dashState.items[d.id]);
+      const target = Number(h.target) || 1, n = habitWeekCount(h, checks, weekStart(day));
+      if (weekStart(day) === weekStart(today()) && n === target) toast(`${h.emoji || '🔥'} ${h.habit}: target hit this week. Streak: ${habitStreak(h, checks)}.`);
+    }
+  } catch (e) { toast(e.message); }
+}
+function habitForm(d, h) {
+  const bd = el('div', 'backdrop'), box = el('div', 'sheet dash-sheet habit-sheet');
+  const close = () => bd.remove();
+  bd.onmousedown = e => { if (e.target === bd) close(); };
+  box.append(el('div', 'dash-sheet-h', h ? 'Edit habit' : 'New habit'));
+  const row = el('div', 'habit-row');
+  const emo = el('input', 'habit-emoji'); emo.value = h ? (h.emoji || '') : '⭐'; emo.maxLength = 4; emo.setAttribute('aria-label', 'Emoji');
+  const name = el('input', 'habit-name'); name.value = h ? h.habit || '' : ''; name.placeholder = 'e.g. Gym, Read 20 pages, No sugar'; name.setAttribute('aria-label', 'Habit');
+  row.append(emo, name);
+  box.append(row);
+  const tl = el('div', 'habit-label', 'Days per week');
+  let target = h ? Math.max(1, Math.min(7, Number(h.target) || 1)) : 3;
+  const seg = el('div', 'set-seg habit-seg');
+  const drawSeg = () => { seg.replaceChildren(); for (let i = 1; i <= 7; i++) { const b = el('button', i === target ? 'on' : '', String(i)); b.type = 'button'; b.onclick = () => { target = i; drawSeg(); }; seg.append(b); } };
+  drawSeg();
+  box.append(tl, seg);
+  if (h && HABIT_SOURCE_NOTE[h.source]) box.append(el('div', 'habit-note', HABIT_SOURCE_NOTE[h.source] + '.'));
+  const acts = el('div', 'habit-acts');
+  if (h) {
+    const del = el('button', 'dash-btn danger', 'Delete'); del.type = 'button';
+    del.onclick = async () => { if (!confirm(`Delete "${h.habit}"? Its ticks stay in the dashboard data.`)) return; try { await dashApi(`/${d.id}/items/${encodeURIComponent(h.id)}`, { method: 'DELETE' }); close(); await loadItems(d.id); redrawDash(); } catch (e) { toast(e.message); } };
+    acts.append(del);
+  }
+  const cancel = el('button', 'dash-btn', 'Cancel'); cancel.type = 'button'; cancel.onclick = close;
+  const ok = el('button', 'dash-btn primary', h ? 'Save' : 'Add habit'); ok.type = 'button';
+  ok.onclick = async () => {
+    const habit = name.value.trim().slice(0, 60);
+    if (!habit) { name.focus(); return; }
+    try {
+      if (h) await dashApi(`/${d.id}/items/${encodeURIComponent(h.id)}`, { method: 'PUT', body: { habit, emoji: emo.value.trim(), target } });
+      else await dashApi(`/${d.id}/items`, { method: 'POST', body: { external_id: `habit:${habitKey(habit)}`, kind: 'Habit', habit, emoji: emo.value.trim() || '⭐', target, source: 'You' } });
+      close(); await loadItems(d.id); redrawDash();
+    } catch (e) { toast(e.message); }
+  };
+  name.onkeydown = e => { if (e.key === 'Enter') ok.click(); if (e.key === 'Escape') close(); };
+  acts.append(cancel, ok);
+  box.append(acts);
+  bd.append(box); document.body.append(bd);
+  setTimeout(() => name.focus(), 30);
+}
+async function openStreaks() {
+  try {
+    if (!dashState.list) await loadDashboards();
+    let d = (dashState.list || []).find(x => x.template === 'streaks');
+    if (!d) { d = await dashApi('', { method: 'POST', body: { template: 'streaks', order: 5 } }); await loadDashboards(); toast('Made your Weekly streaks dashboard, with four starter habits.'); }
+    streakWeekOffset = 0;
+    openDash(d.id);
+  } catch (e) { toast(e.message); }
+}
+function drawNetwork(body, d, items) {
+  const t = today();
+  const { people, moments } = netModel(items);
+  const placed = people.filter(p => p.tier && !p.suggested);
+  const review = people.filter(p => p.suggested);
+  const unplaced = people.filter(p => !p.tier && !p.suggested);
+  const inTier = k => placed.filter(p => p.tier === k);
+  const year = t.slice(0, 4);
+  body.append(stats([
+    ...NET_TIERS.map(([k, label]) => [k, String(inTier(k).length), label.toLowerCase()]),
+    ['Moments', String(moments.length), `${moments.filter(m => m._date.startsWith(year)).length} in ${year}`],
+    ['To review', String(review.length), review.length ? 'suggested by agents' : 'nothing waiting'],
+  ]));
+  if (!items.length) { body.append(emptyState(d, 'No one here yet. Add your inner circle, then let agents fill in the rest as suggestions.', 'Add a person')); return; }
+
+  // Rings + recent moments.
+  const ringCard = el('div', 'dash-card');
+  const rh = el('div', 'dash-card-h'); rh.append(el('span', null, 'Your circles'), el('span', 'sub', 'closer = inner ring · ring colour = last moment'));
+  ringCard.append(rh, netRings(d, placed));
+  const recent = el('div', 'dash-card');
+  const mh = el('div', 'dash-card-h'); mh.append(el('span', null, 'Recent moments'), el('span', 'sub', plural(moments.length, 'moment')));
+  recent.append(mh);
+  if (!moments.length) recent.append(el('div', 'dash-none', 'No moments yet. Open someone and log one.'));
+  moments.slice(0, 6).forEach(m => recent.append(netMomentRow(d, m)));
+  const two = el('div', 'dash-two'); two.append(ringCard, recent);
+  body.append(two);
+
+  const tab = dashState.tab[d.id] || 'tiers';
+  const bar = el('div', 'dash-toolbar');
+  bar.append(segmented([['tiers', 'Tiers'], ['timeline', `Timeline · ${moments.length}`], ['review', `To review · ${review.length}`]], tab, v => { dashState.tab[d.id] = v; redrawDash(); }));
+  body.append(bar);
+
+  if (tab === 'timeline') {
+    if (!moments.length) { body.append(el('div', 'dash-none', 'Nothing logged yet.')); return; }
+    const card = el('div', 'dash-card');
+    let month = '';
+    moments.forEach(m => {
+      const mk = m._date.slice(0, 7);
+      if (mk !== month) {
+        month = mk;
+        const n = moments.filter(x => x._date.startsWith(mk)).length;
+        const h = el('div', 'tx-day'); h.append(el('span', null, parseDay(mk + '-01').toLocaleDateString(undefined, { month: 'long', year: 'numeric' })), el('span', null, plural(n, 'moment')));
+        card.append(h);
+      }
+      card.append(netMomentRow(d, m, true));
+    });
+    body.append(card);
+    return;
+  }
+  if (tab === 'review') {
+    if (!review.length) { body.append(el('div', 'dash-none', 'Nothing to review. People agents find for Tier 2 and 3 land here first.')); return; }
+    const grid = el('div', 'people-grid');
+    review.forEach(p => grid.append(netCard(d, p, true)));
+    body.append(grid);
+    return;
+  }
+  NET_TIERS.forEach(([k, label, sub]) => {
+    const list = inTier(k).sort((a, b) => (b.last || '').localeCompare(a.last || '') || a.name.localeCompare(b.name));
+    const h = el('div', 'dash-group'); h.append(el('span', 'n', `${k} · ${label}`), el('span', 'c', `${sub} · ${list.length}`));
+    body.append(h);
+    if (!list.length) { body.append(el('div', 'dash-none net-none', k === 'Tier 1' ? 'Add the people closest to you.' : 'Empty for now. Agents add people here as suggestions for you to confirm.')); return; }
+    const more = dashState.filter[d.id + ':' + k];
+    const grid = el('div', 'people-grid');
+    list.slice(0, more ? list.length : 24).forEach(p => grid.append(netCard(d, p)));
+    body.append(grid);
+    if (!more && list.length > 24) {
+      const b = el('button', 'dash-btn net-more', `Show all ${list.length}`); b.type = 'button';
+      b.onclick = () => { dashState.filter[d.id + ':' + k] = 1; redrawDash(); };
+      body.append(b);
+    }
+  });
+  if (unplaced.length) {
+    const h = el('div', 'dash-group'); h.append(el('span', 'n', 'Not in a tier yet'), el('span', 'c', 'in moments, but not added as a person'));
+    body.append(h);
+    const grid = el('div', 'people-grid');
+    unplaced.forEach(p => grid.append(netCard(d, p)));
+    body.append(grid);
+  }
+}
+function netWarmth(p) {
+  const n = p.last ? dayDiff(p.last, today()) : 999;
+  return { n, cls: n <= 30 ? ' warm' : n <= 90 ? ' mild' : ' cold' };
+}
+function netRings(d, placed) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svgEl = document.createElementNS(NS, 'svg');
+  svgEl.setAttribute('viewBox', '0 0 340 340'); svgEl.setAttribute('class', 'net-rings');
+  const mk = (tag, attrs, parent = svgEl) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.append(e); return e; };
+  const C = 170, R = { 'Tier 1': 58, 'Tier 2': 108, 'Tier 3': 152 }, DOT = { 'Tier 1': 17, 'Tier 2': 12, 'Tier 3': 7 }, CAP = { 'Tier 1': 12, 'Tier 2': 26, 'Tier 3': 64 };
+  Object.values(R).forEach(r => mk('circle', { cx: C, cy: C, r, class: 'nr-ring' }));
+  mk('circle', { cx: C, cy: C, r: 18, class: 'nr-you' });
+  mk('text', { x: C, y: C + 4, class: 'nr-you-t' }).textContent = 'You';
+  NET_TIERS.forEach(([k], ti) => {
+    const list = placed.filter(p => p.tier === k).sort((a, b) => a.name.localeCompare(b.name)).slice(0, CAP[k]);
+    list.forEach((p, i) => {
+      const a = (i / list.length) * Math.PI * 2 - Math.PI / 2 + ti * 0.35;
+      const x = C + R[k] * Math.cos(a), y = C + R[k] * Math.sin(a);
+      const g = mk('g', { class: 'nr-dot' + netWarmth(p).cls });
+      mk('circle', { cx: x, cy: y, r: DOT[k], style: `fill: hsl(${hue(p.name)} 60% 86%); stroke: hsl(${hue(p.name)} 45% 45%)` }, g);
+      if (k !== 'Tier 3') { const tx = mk('text', { x, y: y + (k === 'Tier 1' ? 4 : 3), class: 'nr-t' + (k === 'Tier 2' ? ' sm' : ''), style: `fill: hsl(${hue(p.name)} 45% 28%)` }, g); tx.textContent = initials(p.name); }
+      const tt = document.createElementNS(NS, 'title'); tt.textContent = `${p.name} · ${k}${p.last ? ' · last moment ' + dayLabelShort(p.last) : ''}`; g.append(tt);
+      g.addEventListener('click', () => openNetPerson(d, p));
+    });
+  });
+  return svgEl;
+}
+function netCard(d, p, reviewing) {
+  const i = p.item || {};
+  const c = el('div', 'person-card net-card');
+  const { n, cls } = netWarmth(p);
+  const av = el('div', 'person-av' + (p.moments.length ? cls : ''), initials(p.name));
+  av.style.background = `hsl(${hue(p.name)} 60% 90%)`; av.style.color = `hsl(${hue(p.name)} 45% 32%)`;
+  const b = el('div', 'person-body');
+  const top = el('div', 'person-top'); top.append(el('span', 'person-name', p.name));
+  if (p.tier) top.append(el('span', 'person-rel', p.tier));
+  b.append(top);
+  const known = i.known_since ? dayDiff(i.known_since, today()) : null;
+  const sub = [i.context, i.location, known != null && known >= 0 ? (known >= 365 ? `known ${Math.floor(known / 365)}+ yr` : `known ${Math.max(1, Math.round(known / 30))} mo`) : ''].filter(Boolean).join(' · ');
+  if (sub) b.append(el('div', 'person-when', sub));
+  const last = p.moments[0];
+  if (last) b.append(el('div', 'person-sum', `${n === 0 ? 'Today' : n === 1 ? 'Yesterday' : n < 0 ? dayLabelShort(last._date) : `${n} days ago`} — ${last.moment || last.notes || 'moment'}`));
+  else if (i.notes) b.append(el('div', 'person-sum', i.notes));
+  if (i.via) b.append(el('div', 'person-follow', 'via ' + i.via));
+  if (reviewing) {
+    const why = [i.source && `from ${i.source}`, i._by && i._by !== 'you' ? `suggested by ${whoName(i._by)}` : ''].filter(Boolean).join(' · ');
+    if (why) b.append(el('div', 'person-when', why));
+    const acts = el('div', 'net-acts');
+    const ok = el('button', 'dash-btn primary', 'Confirm'); ok.type = 'button';
+    ok.onclick = async e => { e.stopPropagation(); try { await dashApi(`/${d.id}/items/${i.id}`, { method: 'PUT', body: { status: 'Confirmed' } }); toast(`Added ${p.name} to ${p.tier || 'your network'}.`); await reloadDash(d.id); } catch (err) { toast(err.message); } };
+    const no = el('button', 'dash-btn', 'Dismiss'); no.type = 'button';
+    no.onclick = async e => { e.stopPropagation(); if (!confirm(`Remove the suggestion for ${p.name}?`)) return; try { await dashApi(`/${d.id}/items/${i.id}`, { method: 'DELETE' }); await reloadDash(d.id); } catch (err) { toast(err.message); } };
+    acts.append(ok, no);
+    b.append(acts);
+  }
+  c.append(av, b);
+  c.onclick = () => openNetPerson(d, p);
+  return c;
+}
+function netMomentRow(d, m, long) {
+  const r = el('div', 'tx-row net-moment');
+  const date = el('div', 'net-date');
+  const dt = parseDay(m._date);
+  date.append(el('span', 'd', String(dt.getDate())), el('span', 'm', dt.toLocaleDateString(undefined, { month: 'short' })));
+  const main = el('div', 'tx-main');
+  main.append(el('div', 'tx-t', m.moment || m.notes || 'Moment'),
+    el('div', 'tx-s', [m._names.join(', '), long && m.notes && m.moment ? m.notes : '', m._by && m._by !== 'you' ? `via ${whoName(m._by)}` : ''].filter(Boolean).join(' · ')));
+  r.append(date, main);
+  r.onclick = () => netMomentForm(d, m);
+  return r;
+}
+function openNetPerson(d, p) {
+  const i = p.item || {};
+  const bd = el('div', 'backdrop'), box = el('div', 'sheet dash-sheet');
+  const close = () => bd.remove();
+  bd.onmousedown = e => { if (e.target === bd) close(); };
+  const head = el('div', 'dash-sheet-h');
+  head.append(el('span', null, p.name));
+  const btns = el('span', 'net-acts');
+  const edit = el('button', 'dash-btn', p.item ? 'Edit' : 'Add to a tier'); edit.type = 'button';
+  edit.onclick = () => { close(); netPersonForm(d, p); };
+  const log = el('button', 'dash-btn primary', 'Log a moment'); log.type = 'button';
+  log.onclick = () => { close(); netMomentForm(d, null, { person: p.name }); };
+  btns.append(edit, log);
+  head.append(btns);
+  box.append(head);
+  const facts = [p.tier && `${p.tier}${p.suggested ? ' (suggested)' : ''}`, i.context, i.location, i.known_since && `known since ${parseDay(i.known_since).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}`, i.via && `via ${i.via}`].filter(Boolean);
+  if (facts.length) box.append(el('div', 'net-facts', facts.join(' · ')));
+  if (i.notes) box.append(el('div', 'net-notes', i.notes));
+  if (i.link) { const a = el('a', 'net-link', i.link.replace(/^https?:\/\/(www\.)?/, '')); a.href = i.link; a.target = '_blank'; a.rel = 'noopener'; box.append(a); }
+  const h = el('div', 'dash-group'); h.append(el('span', 'n', 'Moments'), el('span', 'c', plural(p.moments.length, 'moment')));
+  box.append(h);
+  if (!p.moments.length) box.append(el('div', 'dash-none', 'Nothing logged yet.'));
+  p.moments.forEach(m => { const r = netMomentRow(d, m, true); r.onclick = () => { close(); netMomentForm(d, m); }; box.append(r); });
+  bd.append(box); document.body.append(bd);
+}
+
 // ----- add / edit form -----
-function openItemForm(d, item, defaults = {}) {
+// opts.keys: only show these fields (others in defaults are still saved); opts.title; opts.extra(data): more to send on create.
+function openItemForm(d, item, defaults = {}, opts = {}) {
   const bd = el('div', 'backdrop'), box = el('form', 'sheet dash-sheet dash-form');
   const close = () => bd.remove();
   bd.onmousedown = e => { if (e.target === bd) close(); };
-  box.append(el('div', 'dash-sheet-h', item ? 'Edit' : d.template === 'people' ? 'Log a conversation' : `Add to ${d.name}`));
+  box.append(el('div', 'dash-sheet-h', opts.title || (item ? 'Edit' : d.template === 'people' ? 'Log a conversation' : `Add to ${d.name}`)));
   const inputs = {};
   const existing = dashState.items[d.id] || [];
+  const hidden = {};
   d.fields.forEach(f => {
+    if (opts.keys && !opts.keys.includes(f.key)) { if (!item && defaults[f.key] != null) hidden[f.key] = defaults[f.key]; return; }
     const row = el('label', 'df-row');
     row.append(el('span', 'df-label', f.label + (f.type === 'money' ? ` (${d.currency})` : '')));
     let inp;
@@ -5854,7 +6320,7 @@ function openItemForm(d, item, defaults = {}) {
       }
     }
     if (val != null) inp.value = val;
-    else if (!item && f.type === 'date' && (d.template !== 'shopping')) inp.value = today();
+    else if (!item && f.type === 'date' && d.template !== 'shopping' && !(d.template === 'network' && f.key !== 'date')) inp.value = today();
     if (f.type === 'url') inp.placeholder = d.template === 'shopping' ? 'Paste a shopping link to fill this in' : 'https://…';
     inputs[f.key] = inp;
     row.append(inp);
@@ -5894,12 +6360,12 @@ function openItemForm(d, item, defaults = {}) {
   box.append(foot);
   box.onsubmit = async e => {
     e.preventDefault();
-    const data = {};
+    const data = { ...hidden };
     for (const [k, inp] of Object.entries(inputs)) data[k] = inp.value.trim() === '' ? null : inp.value.trim();
     save.disabled = true;
     try {
       if (item) await dashApi(`/${d.id}/items/${item.id}`, { method: 'PUT', body: data });
-      else await dashApi(`/${d.id}/items`, { method: 'POST', body: data });
+      else await dashApi(`/${d.id}/items`, { method: 'POST', body: { ...data, ...(opts.extra ? opts.extra(data) : {}) } });
       close(); await reloadDash(d.id);
     } catch (err) { toast(err.message); save.disabled = false; }
   };
@@ -5984,7 +6450,7 @@ function newDashboard() {
   box.append(el('div', 'dash-sheet-h', 'New dashboard'));
   const grid = el('div', 'tpl-grid');
   [['shopping', '🛍️', 'Shopping', 'Wishlist and purchases by category'], ['money', '💸', 'Money', 'Daily spending, income, balances'],
-    ['people', '💬', 'People', 'Who you talk to, who to catch up with'], ['custom', '📊', 'Blank', 'Your own fields: anything you track']].forEach(([t, em, label, sub]) => {
+    ['people', '💬', 'People', 'Who you talk to, who to catch up with'], ['network', '🕸️', 'Network', 'Your people by tier, and moments over time'], ['streaks', '🔥', 'Weekly streaks', 'Habits per week, and weeks in a row'], ['custom', '📊', 'Blank', 'Your own fields: anything you track']].forEach(([t, em, label, sub]) => {
     const b = el('button', 'tpl'); b.type = 'button';
     b.append(el('span', 'em', em), el('span', 'n', label), el('span', 's', sub));
     b.onclick = async () => {

@@ -949,11 +949,11 @@ function buildServer(pool, whoIsConnected) {
 
   server.registerTool('create_dashboard', {
     title: 'Create a dashboard',
-    description: 'Create a new dashboard. Use template "shopping", "money", "people" or "calendar" for the built-in layouts, or give fields '
+    description: 'Create a new dashboard. Use template "shopping", "money", "people", "calendar", "network" (people by tier, plus moments over time) or "streaks" (weekly habits: Habit rows and dated Check rows) for the built-in layouts, or give fields '
       + `(each { label, type, options? } with type one of ${dashboards.FIELD_TYPES.join(', ')}) for a custom one.`,
     inputSchema: {
       name: z.string().min(1).max(60),
-      template: z.enum(['shopping', 'money', 'people', 'calendar', 'custom']).optional(),
+      template: z.enum(['shopping', 'money', 'people', 'calendar', 'network', 'streaks', 'custom']).optional(),
       emoji: z.string().max(8).optional(),
       description: z.string().max(200).optional(),
       fields: z.array(z.object({ label: z.string(), type: z.string(), options: z.array(z.string()).optional() })).optional(),
