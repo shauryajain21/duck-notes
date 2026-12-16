@@ -557,6 +557,57 @@
   :root[data-theme="claude"] .prose .mention, :root[data-theme="mono"] .prose .mention { background: var(--field); color: var(--ink); }
   :root[data-theme="claude"] .prose span[data-comment][data-assignee="claude"], :root[data-theme="mono"] .prose span[data-comment][data-assignee="claude"] {
     background: linear-gradient(90deg, color-mix(in srgb, var(--ink) 45%, transparent) 55%, transparent 0) 0 100% / 6px 1.5px repeat-x, var(--field); }
+  /* Money */
+  .mn-nav { display: flex; align-items: center; gap: 6px; margin: 4px 0 12px; }
+  .mn-month { font-weight: 650; font-size: 15px; min-width: 130px; text-align: center; }
+  .mn-hero { display: flex; align-items: stretch; justify-content: space-between; gap: 18px; flex-wrap: wrap; padding: 20px 22px; border-radius: 18px;
+    background: var(--card); box-shadow: var(--lift); margin-bottom: 14px; }
+  .mn-hero-main { min-width: 0; }
+  .mn-k { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+  .mn-big { font-size: 40px; font-weight: 750; letter-spacing: -.035em; line-height: 1.1; margin: 4px 0 6px; font-variant-numeric: tabular-nums; }
+  .mn-cmp { font-size: 12.5px; color: var(--muted); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .mn-pill { font-weight: 650; font-size: 12px; padding: 2px 8px; border-radius: 10px; }
+  .mn-pill.up { background: color-mix(in srgb, #c2410c 12%, transparent); color: #c2410c; }
+  .mn-pill.down { background: color-mix(in srgb, #2f8a5b 12%, transparent); color: #2f8a5b; }
+  .mn-hero-side { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, auto)); gap: 10px 22px; align-content: center; }
+  .mn-mini { display: flex; flex-direction: column; gap: 2px; }
+  .mn-mini span { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+  .mn-mini b { font-size: 16px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .mn-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 14px; }
+  .mn-card { background: var(--card); box-shadow: var(--lift); border-radius: 16px; padding: 16px 16px 10px; margin-bottom: 14px; min-width: 0; }
+  .mn-card-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; font-weight: 650; font-size: 14.5px; }
+  .mn-sub { font-size: 12px; color: var(--muted); font-weight: 500; }
+  .mn-clear { border: 0; background: var(--field); border-radius: 8px; font-size: 12px; height: 26px; padding: 0 10px; color: var(--ink); }
+  .mn-stack { display: flex; height: 10px; border-radius: 6px; overflow: hidden; gap: 2px; margin-bottom: 10px; background: var(--field); }
+  .mn-stack i { display: block; height: 100%; min-width: 3px; }
+  .mn-cat, .mn-place, .mn-tx { display: flex; align-items: center; gap: 11px; width: 100%; padding: 7px 6px; margin: 0 -6px; width: calc(100% + 12px); border: 0; border-radius: 10px;
+    background: none; text-align: left; color: var(--ink); font: inherit; }
+  button.mn-cat:hover, button.mn-tx:hover { background: var(--rowhover); }
+  .mn-cat.on { background: var(--field); }
+  .mn-cat.dim { opacity: .45; }
+  .mn-ic { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 16px; }
+  .mn-cat-n { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  .mn-cat-n > span { font-size: 14px; font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mn-cat-n small { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mn-amt { flex: none; font-weight: 650; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .mn-amt.in { color: #2f8a5b; }
+  .mn-none { color: var(--muted); font-size: 13px; padding: 6px 0 10px; }
+  .mn-bars { display: flex; align-items: flex-end; gap: 3px; height: 110px; padding-top: 6px; }
+  .mn-bar { flex: 1; height: 100%; display: flex; align-items: flex-end; border-radius: 4px; background: var(--field); overflow: hidden; }
+  .mn-bar i { display: block; width: 100%; background: color-mix(in srgb, var(--accent) 55%, transparent); border-radius: 4px; }
+  .mn-bar:hover i, .mn-bar.today i { background: var(--accent); }
+  .mn-bar.future { opacity: .35; }
+  .mn-axis { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); margin: 6px 0 4px; }
+  .mn-list-h { position: sticky; top: 0; }
+  .mn-search { width: 180px; height: 30px; border: 0; border-radius: 8px; background: var(--field); color: var(--ink); padding: 0 10px; font-size: 13px; outline: none; }
+  .mn-search:focus { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent); }
+  .mn-day { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); padding: 12px 0 4px; }
+  @media (max-width: 700px) {
+    .mn-grid { grid-template-columns: minmax(0, 1fr); }
+    .mn-big { font-size: 34px; }
+    .mn-hero { padding: 16px; }
+    .mn-search { width: 130px; }
+  }
   /* Weekly streaks */
   .stk-nav { display: flex; align-items: center; gap: 6px; margin: 18px 0 8px; }
   .stk-week { font-weight: 650; font-size: 14px; min-width: 120px; text-align: center; }
@@ -5704,89 +5755,177 @@ function shopRow(d, i, showStatus) {
   return r;
 }
 // ----- Money -----
+// Money: one clear number for the month (with last month to compare), where it went by category, the places you
+// spend most, the month day by day, and every transaction, searchable and filterable by category.
+const CAT_STYLE = {
+  Food: ['☕', '#d08a4e'], Groceries: ['🛒', '#6b9e5a'], Transport: ['🚕', '#4f86c6'], Shopping: ['🛍️', '#c0679a'],
+  Bills: ['🧾', '#8a7fc8'], Rent: ['🏠', '#a0785a'], Fun: ['🎉', '#d4a72c'], Health: ['💊', '#3fa59a'], Travel: ['✈️', '#5aa0d8'],
+  Subscriptions: ['🔁', '#7d8aa3'], Salary: ['💼', '#2f8a5b'], Other: ['•', '#9a968f'],
+};
+const catStyle = c => CAT_STYLE[c] || [String(c || '•').slice(0, 1).toUpperCase(), `hsl(${hue(c || 'Other')} 40% 58%)`];
+let moneyMonthOffset = 0, moneyCat = '', moneyQuery = '';
 function drawMoney(body, d, items) {
+  const cur = d.currency;
+  const fmt = v => money(v, cur);
   const type = i => i.type || 'Spent';
-  const t = today(), ws = dashWeekStart(), ms = t.slice(0, 8) + '01';
   const dateOf = i => i.date || String(i._at || '').slice(0, 10);
-  const spent = items.filter(i => type(i) === 'Spent'), income = items.filter(i => type(i) === 'Income');
-  const inRange = (list, from) => list.filter(i => dateOf(i) >= from && dateOf(i) <= t);
-  const spentMonth = inRange(spent, ms), incomeMonth = inRange(income, ms);
+  const t = today();
+  const monthStart = k => { const [y, m] = t.split('-').map(Number); const dt = new Date(Date.UTC(y, m - 1 - k, 1)); return dt.toISOString().slice(0, 10); };
+  const ms = monthStart(moneyMonthOffset), me = addDays(monthStart(moneyMonthOffset - 1), -1);
+  const pms = monthStart(moneyMonthOffset + 1), pme = addDays(ms, -1);
+  const isNow = moneyMonthOffset === 0;
+  const end = isNow ? t : me;
+  const inMonth = (list, a, b) => list.filter(i => dateOf(i) >= a && dateOf(i) <= b);
+  const spentAll = items.filter(i => type(i) === 'Spent'), incomeAll = items.filter(i => type(i) === 'Income');
+  const spent = inMonth(spentAll, ms, end), income = inMonth(incomeAll, ms, end);
+  const total = sum(spent, 'amount'), totalIn = sum(income, 'amount');
+  // Same point in the previous month, so the comparison is fair mid-month.
+  const dayN = Number(end.slice(8, 10));
+  const prevCut = isNow ? addDays(pms, Math.min(dayN, Number(pme.slice(8, 10))) - 1) : pme;
+  const prevTotal = sum(inMonth(spentAll, pms, prevCut), 'amount');
+  const monthName = parseDay(ms).toLocaleDateString(undefined, { month: 'long', year: ms.slice(0, 4) === t.slice(0, 4) ? undefined : 'numeric' });
+
+  if (!items.length) { body.append(emptyState(d, 'No transactions yet. Log what you spend, or let an agent sync your receipts and accounts.', 'Add a transaction')); return; }
+
+  // Month switcher.
+  const nav = el('div', 'mn-nav');
+  const prev = el('button', 'dash-btn icon'); prev.type = 'button'; prev.setAttribute('aria-label', 'Previous month'); prev.append(ui('back', 16));
+  prev.onclick = () => { moneyMonthOffset++; moneyCat = ''; redrawDash(); };
+  const next = el('button', 'dash-btn icon'); next.type = 'button'; next.setAttribute('aria-label', 'Next month'); next.append(ui('right', 16)); next.disabled = isNow;
+  next.onclick = () => { moneyMonthOffset = Math.max(0, moneyMonthOffset - 1); moneyCat = ''; redrawDash(); };
+  nav.append(prev, el('span', 'mn-month', monthName), next);
+  body.append(nav);
+
+  // Hero: the month's spending, and how it compares.
+  const hero = el('div', 'mn-hero');
+  const left = el('div', 'mn-hero-main');
+  left.append(el('div', 'mn-k', isNow ? 'Spent this month' : `Spent in ${monthName}`), el('div', 'mn-big', fmt(total)));
+  const cmp = el('div', 'mn-cmp');
+  if (prevTotal > 0) {
+    // Dollars, not percent: with a thin month to compare against, a percentage reads as nonsense ("↑ 2008%").
+    const diff = total - prevTotal;
+    const pill = el('span', 'mn-pill ' + (diff > 0 ? 'up' : 'down'), `${diff > 0 ? '↑' : '↓'} ${fmt(Math.abs(diff))}`);
+    cmp.append(pill, document.createTextNode(`${diff > 0 ? 'more' : 'less'} than ${isNow ? 'this point last month' : 'in ' + parseDay(pms).toLocaleDateString(undefined, { month: 'long' })} (${fmt(prevTotal)})`));
+  } else cmp.append(document.createTextNode(`${plural(spent.length, 'purchase')}`));
+  left.append(cmp);
+  const side = el('div', 'mn-hero-side');
+  const mini = (k, v) => { const x = el('div', 'mn-mini'); x.append(el('span', null, k), el('b', null, v)); side.append(x); };
+  if (isNow) {
+    mini('Today', fmt(sum(inMonth(spentAll, t, t), 'amount')));
+    mini('This week', fmt(sum(inMonth(spentAll, dashWeekStart(), t), 'amount')));
+  }
+  mini('Per day', fmt(total / Math.max(1, dayN)));
+  if (totalIn) { mini('Money in', fmt(totalIn)); mini('Net', (totalIn - total >= 0 ? '+' : '−') + fmt(Math.abs(totalIn - total))); }
   const balances = {};
   items.filter(i => type(i) === 'Balance').forEach(i => { const a = i.account || 'Account'; if (!balances[a] || dateOf(i) >= dateOf(balances[a])) balances[a] = i; });
-  const cards = [
-    ['Today', money(sum(inRange(spent, t), 'amount'), d.currency), 'spent'],
-    ['This week', money(sum(inRange(spent, ws), 'amount'), d.currency), 'spent'],
-    ['This month', money(sum(spentMonth, 'amount'), d.currency), `${money(sum(incomeMonth, 'amount'), d.currency)} in`],
-    ['Net this month', money(sum(incomeMonth, 'amount') - sum(spentMonth, 'amount'), d.currency), 'income minus spending'],
-  ];
-  if (Object.keys(balances).length) cards.push(['Balances', money(Object.values(balances).reduce((s, i) => s + num(i.amount), 0), d.currency), plural(Object.keys(balances).length, 'account')]);
-  body.append(stats(cards));
-  if (!items.length) { body.append(emptyState(d, 'No transactions yet. Log what you spend, or connect your accounts and let an agent sync them.', 'Add a transaction')); return; }
+  if (Object.keys(balances).length) mini('Balances', fmt(Object.values(balances).reduce((a, i) => a + num(i.amount), 0)));
+  hero.append(left, side);
+  body.append(hero);
 
-  // Last 30 days of spending.
-  const days = Array.from({ length: 30 }, (_, k) => addDays(t, k - 29));
+  // Where it went: one stacked bar, then the categories (click one to filter the list).
+  const cats = {};
+  spent.forEach(i => { const c = i.category || 'Other'; (cats[c] = cats[c] || { v: 0, n: 0 }); cats[c].v += num(i.amount); cats[c].n++; });
+  const entries = Object.entries(cats).sort((a, b) => b[1].v - a[1].v);
+  const grid = el('div', 'mn-grid');
+  const catCard = el('div', 'mn-card');
+  const cch = el('div', 'mn-card-h'); cch.append(el('span', null, 'Where it went'));
+  if (moneyCat) { const clr = el('button', 'mn-clear', 'Show all'); clr.type = 'button'; clr.onclick = () => { moneyCat = ''; redrawDash(); }; cch.append(clr); }
+  catCard.append(cch);
+  if (!entries.length) catCard.append(el('div', 'mn-none', `Nothing spent in ${monthName} yet.`));
+  else {
+    const stack = el('div', 'mn-stack');
+    entries.forEach(([c, x]) => { const seg = el('i'); seg.style.width = (x.v / total * 100) + '%'; seg.style.background = catStyle(c)[1]; seg.title = `${c}: ${fmt(x.v)}`; stack.append(seg); });
+    catCard.append(stack);
+    entries.forEach(([c, x]) => {
+      const [em, col] = catStyle(c);
+      const r = el('button', 'mn-cat' + (moneyCat === c ? ' on' : '') + (moneyCat && moneyCat !== c ? ' dim' : '')); r.type = 'button';
+      const ic = el('span', 'mn-ic', em); ic.style.background = `color-mix(in srgb, ${col} 16%, transparent)`;
+      const nm = el('span', 'mn-cat-n'); nm.append(el('span', null, c), el('small', null, `${plural(x.n, 'purchase')} · ${Math.round(x.v / total * 100)}%`));
+      r.append(ic, nm, el('span', 'mn-amt', fmt(x.v)));
+      r.onclick = () => { moneyCat = moneyCat === c ? '' : c; redrawDash(); };
+      catCard.append(r);
+    });
+  }
+  // Where you spend most.
+  const placeCard = el('div', 'mn-card');
+  const pch = el('div', 'mn-card-h'); pch.append(el('span', null, 'Top places'));
+  placeCard.append(pch);
+  const places = {};
+  spent.forEach(i => { const k = (i.merchant || i.description || 'Unknown').replace(/\s+(at|@)\s+.*$/i, '').trim(); (places[k] = places[k] || { v: 0, n: 0, c: i.category }); places[k].v += num(i.amount); places[k].n++; });
+  const top = Object.entries(places).sort((a, b) => b[1].v - a[1].v).slice(0, 6);
+  if (!top.length) placeCard.append(el('div', 'mn-none', 'No purchases yet.'));
+  top.forEach(([k, x]) => {
+    const r = el('div', 'mn-place');
+    const [em, col] = catStyle(x.c || 'Other');
+    const ic = el('span', 'mn-ic', em); ic.style.background = `color-mix(in srgb, ${col} 16%, transparent)`;
+    const nm = el('span', 'mn-cat-n'); nm.append(el('span', null, k), el('small', null, x.n > 1 ? `${x.n} visits · ${fmt(x.v / x.n)} avg` : '1 visit'));
+    r.append(ic, nm, el('span', 'mn-amt', fmt(x.v)));
+    placeCard.append(r);
+  });
+  grid.append(catCard, placeCard);
+  body.append(grid);
+
+  // The month, day by day.
+  const days = [];
+  for (let day = ms; day <= me; day = addDays(day, 1)) days.push(day);
   const perDay = days.map(day => sum(spent.filter(i => dateOf(i) === day), 'amount'));
   const max = Math.max(1, ...perDay);
-  const chart = el('div', 'dash-card');
-  const ch = el('div', 'dash-card-h');
-  ch.append(el('span', null, 'Daily spending'), el('span', 'sub', `last 30 days · avg ${money(perDay.reduce((a, b) => a + b, 0) / 30, d.currency)}/day`));
+  const chart = el('div', 'mn-card');
+  const ch = el('div', 'mn-card-h'); ch.append(el('span', null, 'Day by day'), el('span', 'mn-sub', `avg ${fmt(total / Math.max(1, dayN))} a day`));
   chart.append(ch);
-  const NS = 'http://www.w3.org/2000/svg';
-  const svgEl = document.createElementNS(NS, 'svg');
-  svgEl.setAttribute('viewBox', '0 0 600 140'); svgEl.setAttribute('class', 'money-chart'); svgEl.setAttribute('preserveAspectRatio', 'none');
-  perDay.forEach((v, k) => {
-    const h = v ? Math.max(3, (v / max) * 118) : 2;
-    const r = document.createElementNS(NS, 'rect');
-    r.setAttribute('x', k * 20 + 3); r.setAttribute('y', 128 - h); r.setAttribute('width', 14); r.setAttribute('height', h); r.setAttribute('rx', 4);
-    r.setAttribute('class', days[k] === t ? 'mc-today' : v ? 'mc-bar' : 'mc-zero');
-    const tt = document.createElementNS(NS, 'title'); tt.textContent = `${dayLabelShort(days[k])}: ${money(v, d.currency)}`; r.append(tt);
-    svgEl.append(r);
+  const bars = el('div', 'mn-bars');
+  days.forEach((day, k) => {
+    const v = perDay[k], b = el('div', 'mn-bar' + (day === t ? ' today' : '') + (day > t ? ' future' : ''));
+    const fill = el('i'); fill.style.height = v ? Math.max(6, v / max * 100) + '%' : '0';
+    b.append(fill); b.title = `${dayLabelShort(day)}: ${fmt(v)}`;
+    bars.append(b);
   });
-  chart.append(svgEl);
-  const axis = el('div', 'money-axis'); axis.append(el('span', null, dayLabelShort(days[0])), el('span', null, 'Today'));
+  chart.append(bars);
+  const axis = el('div', 'mn-axis');
+  [days[0], days[Math.floor(days.length / 2)], days[days.length - 1]].forEach(day => axis.append(el('span', null, parseDay(day).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }))));
   chart.append(axis);
+  body.append(chart);
 
-  // Where it went this month.
-  const cats = {};
-  spentMonth.forEach(i => { const c = i.category || 'Other'; cats[c] = (cats[c] || 0) + num(i.amount); });
-  const catCard = el('div', 'dash-card');
-  const cch = el('div', 'dash-card-h'); cch.append(el('span', null, 'Where it went'), el('span', 'sub', 'this month'));
-  catCard.append(cch);
-  const entries = Object.entries(cats).sort((a, b) => b[1] - a[1]);
-  const top = entries.length ? entries[0][1] : 1;
-  if (!entries.length) catCard.append(el('div', 'dash-none', 'No spending logged this month.'));
-  entries.forEach(([c, v]) => {
-    const r = el('div', 'cat-row');
-    const barEl = el('div', 'cat-bar'); const fill = el('span'); fill.style.width = Math.max(4, (v / top) * 100) + '%'; barEl.append(fill);
-    r.append(el('span', 'cat-name', c), barEl, el('span', 'cat-v', money(v, d.currency)));
-    catCard.append(r);
-  });
-  const two = el('div', 'dash-two'); two.append(chart, catCard);
-  body.append(two);
-
-  // Recent transactions by day.
-  const recent = [...items].filter(i => type(i) !== 'Balance').sort((a, b) => dateOf(b).localeCompare(dateOf(a)) || String(b._at).localeCompare(String(a._at))).slice(0, 60);
-  const list = el('div', 'dash-card');
-  const lh = el('div', 'dash-card-h'); lh.append(el('span', null, 'Recent'), el('span', 'sub', `${items.length} entries`));
+  // Every transaction this month: search, category filter, grouped by day.
+  const list = el('div', 'mn-card');
+  const lh = el('div', 'mn-card-h mn-list-h');
+  lh.append(el('span', null, moneyCat ? `${moneyCat} in ${monthName}` : 'Transactions'));
+  const search = el('input', 'mn-search'); search.type = 'search'; search.placeholder = 'Search'; search.value = moneyQuery; search.setAttribute('aria-label', 'Search transactions');
+  lh.append(search);
   list.append(lh);
-  let lastDay = '';
-  recent.forEach(i => {
-    const day = dateOf(i);
-    if (day !== lastDay) {
-      const total = sum(spent.filter(x => dateOf(x) === day), 'amount');
-      const dh = el('div', 'tx-day'); dh.append(el('span', null, day === t ? 'Today' : day === addDays(t, -1) ? 'Yesterday' : dayLabelShort(day)), el('span', null, total ? money(total, d.currency) : ''));
-      list.append(dh); lastDay = day;
-    }
-    const r = el('div', 'tx-row');
-    const dot = el('span', 'tx-dot'); dot.style.background = `hsl(${hue(i.category || 'Other')} 55% 62%)`;
-    const main = el('div', 'tx-main');
-    main.append(el('div', 'tx-t', i.description || i.merchant || i.category || 'Transaction'),
-      el('div', 'tx-s', [i.category, i.account, i._by && i._by !== 'you' ? `via ${whoName(i._by)}` : ''].filter(Boolean).join(' · ')));
-    const amtEl = el('div', 'tx-a' + (type(i) === 'Income' ? ' in' : ''), (type(i) === 'Income' ? '+' : '−') + money(Math.abs(num(i.amount)), d.currency));
-    r.append(dot, main, amtEl);
-    r.onclick = () => openItemForm(d, i);
-    list.append(r);
-  });
+  const rowsBox = el('div');
+  list.append(rowsBox);
+  const drawRows = () => {
+    rowsBox.replaceChildren();
+    const q = moneyQuery.trim().toLowerCase();
+    const shown = inMonth(items.filter(i => type(i) !== 'Balance'), ms, me)
+      .filter(i => !moneyCat || (i.category || 'Other') === moneyCat)
+      .filter(i => !q || [i.description, i.merchant, i.category, i.account, i.notes].join(' ').toLowerCase().includes(q))
+      .sort((a, b) => dateOf(b).localeCompare(dateOf(a)) || String(b._at).localeCompare(String(a._at)));
+    if (!shown.length) { rowsBox.append(el('div', 'mn-none', q ? 'No matches.' : 'Nothing here this month.')); return; }
+    let lastDay = '';
+    shown.forEach(i => {
+      const day = dateOf(i);
+      if (day !== lastDay) {
+        const sameDay = shown.filter(x => dateOf(x) === day && type(x) === 'Spent');
+        const dayTotal = sameDay.length > 1 ? sum(sameDay, 'amount') : 0;   // a single purchase already shows its amount
+        const dh = el('div', 'mn-day'); dh.append(el('span', null, day === t ? 'Today' : day === addDays(t, -1) ? 'Yesterday' : dayLabelShort(day)), el('span', null, dayTotal ? fmt(dayTotal) : ''));
+        rowsBox.append(dh); lastDay = day;
+      }
+      const [em, col] = catStyle(i.category || 'Other');
+      const r = el('button', 'mn-tx'); r.type = 'button';
+      const ic = el('span', 'mn-ic', em); ic.style.background = `color-mix(in srgb, ${col} 16%, transparent)`;
+      const main = el('span', 'mn-cat-n');
+      const card = String(i.account || '').replace(/^.*?(\d{4})\s*$/, '•• $1');
+      main.append(el('span', null, i.description || i.merchant || i.category || 'Transaction'), el('small', null, [i.category || 'Other', card].filter(Boolean).join(' · ')));
+      const inc = type(i) === 'Income';
+      r.append(ic, main, el('span', 'mn-amt' + (inc ? ' in' : ''), (inc ? '+' : '') + fmt(Math.abs(num(i.amount)))));
+      r.onclick = () => openItemForm(d, i);
+      rowsBox.append(r);
+    });
+  };
+  search.oninput = () => { moneyQuery = search.value; drawRows(); };
+  drawRows();
   body.append(list);
 }
 
