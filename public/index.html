@@ -3784,12 +3784,27 @@ function setIntention(raw, day = today()) {
   const parsed = parseIntention(raw);
   // Keep ticks on items that are still there.
   const old = new Map((prev.items || []).map(i => [i.group + '|' + i.text.toLowerCase(), i.done]));
-  const items = parsed.length > 1 || parsed.some(i => i.group) ? parsed.map(i => ({ ...i, done: i.done || !!old.get(i.group + '|' + i.text.toLowerCase()) })) : null;
+  const oldText = new Map((prev.items || []).filter(i => i.done).map(i => [i.text.toLowerCase(), true]));
+  const items = parsed.length > 1 || parsed.some(i => i.group) ? parsed.map(i => ({ ...i, done: i.done || !!old.get(i.group + '|' + i.text.toLowerCase()) || !!oldText.get(i.text.toLowerCase()) })) : null;
   const entry = { ...prev, text: items ? intentionText(items) : raw.trim().slice(0, 280), at: Date.now() };
   if (items) entry.items = items; else delete entry.items;
   n.days = { ...n.days, [day]: entry };
   n.updated = Date.now();
   save();
+  // Typed or dictated as prose, or a list without Work / Life headings: Claude tidies it into grouped items
+  // in the background. The text is saved first, so nothing is lost if that fails.
+  if (!parsed.some(i => i.group) && raw.trim().length > 3) formatIntention(raw, day, entry.at);
+}
+function formatIntention(raw, day, at) {
+  fetch('/api/intention/format', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: raw }) })
+    .then(r => (r.ok ? r.json() : null)).then(j => {
+      const cur = intentionFor(day);
+      if (!j || !j.groups || !j.groups.length || !cur || cur.at !== at) return; // changed meanwhile: leave it
+      const src = j.groups.map(g => g.group + '\n' + g.items.map((t, k) => `${k + 1}. ${t}`).join('\n')).join('\n');
+      if (!parseIntention(src).length) return;
+      setIntention(src, day);
+      if (!current && !calView && !board && !dashId) renderEditor();
+    }).catch(() => {});
 }
 function checkIntention(done, day = today()) {
   const n = intentionsNode(true), cur = n.days[day];
@@ -3823,7 +3838,7 @@ function intentionPrompt(edit) {
   const hr = new Date().getHours();
   box.append(el('div', 'intent-emoji', hr < 12 ? '🌅' : hr < 18 ? '☀️' : '🌙'),
     el('div', 'sheet-title', edit && cur ? 'Today’s intention' : 'What’s your intention for today?'),
-    el('div', 'intent-sub', 'One line, or a list. Put headings like Work and Life above groups.'));
+    el('div', 'intent-sub', 'Write it however you like. Claude tidies it into a Work and Life list.'));
   const yest = intentionFor(addDays(today(), -1));
   if (!edit && yest && yest.text && !yest.done) {
     const y = el('div', 'intent-yest');
