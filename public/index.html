@@ -2413,8 +2413,14 @@ function exportBackup() {
 }
 
 // ---------- navigation ----------
+// ⌥-click a page anywhere (sidebar, Home, folders, subpage blocks, ⌘K), or ⌥↵ in ⌘K, to open it in split view.
+const wantsBeside = () => {
+  const e = window.event;
+  return !!e && e.altKey && !e.metaKey && !e.ctrlKey && (e.type === 'click' || (e.type === 'keydown' && e.key === 'Enter'));
+};
 function open(id, focus) {
   if (!db.nodes[id]) return;
+  if (current && id !== current && db.nodes[id].type === 'note' && wantsBeside() && canSplit()) { closePalette(); openSplit(id); return; }
   if (id !== current && !focusAllows(() => open(id, focus))) return;
   closePalette();
   if (current !== id) {
@@ -2638,7 +2644,7 @@ function openSettings() {
 
     const kb = section('Shortcuts');
     const keys = el('div', 'set-keys');
-    [['⌘K', 'Search & commands'], ['⌘N', 'New page'], ['⌘J', 'Scratchpad'], ['⌘\\', 'Split view'], ['⌘[ ⌘]', 'Back / forward'], ['⌃Tab', 'Recent pages'], ['⌘⇧C', 'Copy page link'], ['⌘,', 'Settings']].forEach(([k, d]) => { const r = el('div', 'set-key'); r.append(el('kbd', null, k), el('span', null, d)); keys.append(r); });
+    [['⌘K', 'Search & commands'], ['⌘N', 'New page'], ['⌘J', 'Scratchpad'], ['⌘\\', 'Split view'], ['⌥-click', 'Open a page beside'], ['⌘[ ⌘]', 'Back / forward'], ['⌃Tab', 'Recent pages'], ['⌘⇧C', 'Copy page link'], ['⌘,', 'Settings']].forEach(([k, d]) => { const r = el('div', 'set-key'); r.append(el('kbd', null, k), el('span', null, d)); keys.append(r); });
     kb.append(keys);
     body.scrollTop = keep;
   };
@@ -2951,7 +2957,7 @@ function showView() {
   const chips = typeof v.chips === 'function' ? v.chips() : (v.chips || []);
   pal.chips.replaceChildren(...chips.map(c => el('span', 'pal-chip', c)));
   const keys = v.foot || (v.text ? [['↵', 'Save'], ['esc', 'Cancel']]
-    : [['↑↓', 'Move'], ['↵', 'Open'], ...(pal.stack.length > 1 ? [['⌫', 'Back']] : []), ['esc', 'Close']]);
+    : [['↑↓', 'Move'], ['↵', 'Open'], ...(current && canSplit() ? [['⌥↵', 'Open beside']] : []), ...(pal.stack.length > 1 ? [['⌫', 'Back']] : []), ['esc', 'Close']]);
   pal.foot.replaceChildren(...keys.map(([k, t]) => { const s = el('span'); s.append(el('kbd', null, k), document.createTextNode(t)); return s; }));
   draw(true);
   pal.input.focus();
@@ -3214,7 +3220,7 @@ const newPageRow = (q, run) => ({ s: -1, icon: () => ui('plus', 16), title: `New
 function rootView() {
   return {
     placeholder: 'Search pages, jump to a section, or type a command…',
-    foot: [['↑↓', 'Move'], ['↵', 'Open'], ['⌘↵', 'New page'], ['esc', 'Close']],
+    foot: [['↑↓', 'Move'], ['↵', 'Open'], ...(current && canSplit() ? [['⌥↵', 'Beside']] : []), ['⌘↵', 'New page'], ['esc', 'Close']],
     alt: q => placePicker(newPageOptions(q)),
     build(q, tokens) {
       if (q.startsWith('>')) {
@@ -4255,21 +4261,39 @@ function upcomingList() {
   document.body.append(grip);
   let hover = null, moving = null;  // hover: { pos, node, dom } of the block under the mouse; moving: { from, to }
   const hide = () => { grip.classList.remove('on'); hover = null; };
-  // Top-level blocks of the page with their positions and DOM.
+  // Top-level blocks of the page with their positions and DOM; children(b) lists the blocks inside a callout.
+  const BOXES = ['userCallout', 'agentCallout'];
+  const isBox = b => BOXES.includes(b.node.type.name);
+  const boxBody = b => b.dom.querySelector(':scope > .callout-body');
   const blocks = () => {
     const out = []; if (!ed) return out;
     ed.state.doc.forEach((node, pos) => { const dom = ed.view.nodeDOM(pos); if (dom && dom.nodeType === 1) out.push({ pos, node, dom }); });
     return out;
   };
+  const children = b => {
+    const out = [];
+    b.node.forEach((node, off) => { const pos = b.pos + 1 + off, dom = ed.view.nodeDOM(pos); if (dom && dom.nodeType === 1) out.push({ pos, node, dom, parent: b }); });
+    return out;
+  };
+  const rowAt = (list, y) => list.find(x => { const r = x.dom.getBoundingClientRect(); return y >= r.top - 3 && y <= r.bottom + 3; });
   editor.addEventListener('mousemove', e => {
     if (moving || e.buttons || !ed || !current || !ed.isEditable || e.target.closest('.cpanel, .scratch-box')) return;
     const r0 = ed.view.dom.getBoundingClientRect();
     if (e.clientX < r0.left - 60 || e.clientX > r0.right + 20) { hide(); return; }
-    const b = blocks().find(x => { const r = x.dom.getBoundingClientRect(); return e.clientY >= r.top - 3 && e.clientY <= r.bottom + 3; });
+    let b = rowAt(blocks(), e.clientY);
     if (!b) { hide(); return; }
+    // Inside a callout, the line under the mouse gets its own grip just left of its text; the callout's
+    // own grip (to move the whole box) stays in the page margin, shown when the mouse is left of its text.
+    for (let body; isBox(b) && (body = boxBody(b));) {
+      const br = body.getBoundingClientRect();
+      if (e.clientX < br.left - 18 || e.clientY < br.top - 3 || e.clientY > br.bottom + 3) break;
+      const c = rowAt(children(b), e.clientY);
+      if (!c) break;
+      b = c;
+    }
     hover = b;
     const r = b.dom.getBoundingClientRect(), lh = parseFloat(getComputedStyle(b.dom).lineHeight) || 24;
-    grip.style.left = Math.max(2, r0.left - 26) + 'px';
+    grip.style.left = (b.parent ? Math.max(2, r.left - 18) : Math.max(2, r0.left - 26)) + 'px';
     grip.style.top = (r.top + Math.max(0, Math.min(lh, r.height) / 2 - 12) + (parseFloat(getComputedStyle(b.dom).paddingTop) || 0)) + 'px';
     grip.classList.add('on');
   });
@@ -4278,12 +4302,14 @@ function upcomingList() {
   addEventListener('keydown', () => { if (!moving) hide(); });
 
   // The blocks to move: the hovered one, grown to cover the selection when the selection touches it.
+  // Inside a callout it grows only among the callout's own lines; taking all of them moves the whole callout.
   const rangeFor = b => {
     let from = b.pos, to = b.pos + b.node.nodeSize;
     const sel = ed.state.selection;
     if (!sel.empty && sel.from < to && sel.to > from) {
-      blocks().forEach(x => { const xe = x.pos + x.node.nodeSize; if (sel.from < xe && sel.to > x.pos) { from = Math.min(from, x.pos); to = Math.max(to, xe); } });
+      (b.parent ? children(b.parent) : blocks()).forEach(x => { const xe = x.pos + x.node.nodeSize; if (sel.from < xe && sel.to > x.pos) { from = Math.min(from, x.pos); to = Math.max(to, xe); } });
     }
+    if (b.parent && from <= b.parent.pos + 1 && to >= b.parent.pos + b.parent.node.nodeSize - 1) return rangeFor(b.parent);
     return { from, to };
   };
   grip.addEventListener('click', () => {
@@ -4305,19 +4331,27 @@ function upcomingList() {
   });
   const stop = () => { moving = null; if (ed && ed.view.dragging && !ed.view.dragging.node) ed.view.dragging = null; hide(); };
   grip.addEventListener('dragend', stop);
-  // Where a drop at height y lands: the gap between blocks nearest to it.
-  const gapAt = y => {
-    const bs = blocks();
-    for (const b of bs) { const r = b.dom.getBoundingClientRect(); if (y < r.top + r.height / 2) return b.pos; }
-    return ed.state.doc.content.size;
+  // Where a drop at height y lands: the gap between blocks nearest to it. Over a callout's text it lands
+  // between the callout's own lines; over its top or bottom edge, before or after the callout.
+  const gapIn = (list, end, y) => {
+    for (const b of list) {
+      const r = b.dom.getBoundingClientRect(), body = isBox(b) && boxBody(b);
+      if (body && !(moving && b.pos >= moving.from && b.pos < moving.to)) {
+        const br = body.getBoundingClientRect();
+        if (y >= br.top && y <= br.bottom) return gapIn(children(b), b.pos + b.node.nodeSize - 1, y);
+      }
+      if (y < r.top + r.height / 2) return b.pos;
+    }
+    return end;
   };
+  const gapAt = y => gapIn(blocks(), ed.state.doc.content.size, y);
   editor.addEventListener('dragover', e => { if (moving) e.preventDefault(); }, true);
   editor.addEventListener('drop', e => {
     if (!moving || !ed) return;
     e.preventDefault(); e.stopPropagation();  // ours: don't let the editor paste a copy as well
     const { from, to } = moving, at = gapAt(e.clientY);
     stop();
-    if (at >= from && at <= to) return;  // dropped back where it was
+    if (at >= from && at <= to) return;  // dropped back where it was (or inside itself)
     const content = ed.state.doc.slice(from, to).content, tr = ed.state.tr;
     if (at > to) { tr.insert(at, content); tr.delete(from, to); } else { tr.delete(from, to); tr.insert(at, content); }
     ed.view.dispatch(tr.scrollIntoView());
