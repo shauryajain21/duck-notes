@@ -557,6 +557,34 @@
   :root[data-theme="claude"] .prose .mention, :root[data-theme="mono"] .prose .mention { background: var(--field); color: var(--ink); }
   :root[data-theme="claude"] .prose span[data-comment][data-assignee="claude"], :root[data-theme="mono"] .prose span[data-comment][data-assignee="claude"] {
     background: linear-gradient(90deg, color-mix(in srgb, var(--ink) 45%, transparent) 55%, transparent 0) 0 100% / 6px 1.5px repeat-x, var(--field); }
+  /* Pinned pages */
+  .pins { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; margin: 16px 0 2px; }
+  .pin-card { display: flex; align-items: center; gap: 11px; min-width: 0; padding: 12px 14px; border: 0; border-radius: 14px; background: var(--card);
+    box-shadow: var(--lift); text-align: left; color: var(--ink); transition: box-shadow .15s, transform .15s; }
+  .pin-card:hover { background: var(--card); box-shadow: var(--lift-hover); transform: translateY(-1px); }
+  .pin-ic { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--field); color: var(--muted); }
+  .pin-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  .pin-n { font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pin-s { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pin-big { flex: none; font-size: 24px; font-weight: 750; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  .fixbtn.pinchip.set { color: var(--ink); background: var(--field); }
+  /* Countdown block */
+  .prose .countdown { display: flex; align-items: center; gap: 18px; margin: 10px 0 16px; padding: 18px 22px; border-radius: 18px; cursor: pointer;
+    background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 7%, var(--card)), var(--card)); box-shadow: var(--lift); user-select: none; }
+  .prose .countdown:hover { box-shadow: var(--lift-hover); }
+  .prose .countdown.ProseMirror-selectednode { box-shadow: var(--lift), 0 0 0 2px color-mix(in srgb, var(--accent) 40%, transparent); }
+  .countdown .cd-num { font-size: 52px; font-weight: 800; letter-spacing: -.045em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .countdown .cd-txt { min-width: 0; }
+  .countdown .cd-cap { font-size: 18px; font-weight: 650; line-height: 1.3; }
+  .countdown .cd-sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .countdown.past .cd-num { color: var(--muted); }
+  .countdown.editing { cursor: default; }
+  .countdown .cd-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: 100%; }
+  .countdown .cd-form-h { width: 100%; font-weight: 650; font-size: 14px; margin-bottom: 2px; }
+  .countdown .cd-form input { height: 36px; border: 0; border-radius: 9px; background: var(--field); color: var(--ink); padding: 0 10px; font: inherit; font-size: 14px; outline: none; }
+  .countdown .cd-label { flex: 1; min-width: 160px; }
+  .countdown .cd-ok { height: 36px; border: 0; border-radius: 9px; padding: 0 14px; background: var(--accent); color: var(--on-accent); font-weight: 600; }
+  @media (max-width: 700px) { .countdown .cd-num { font-size: 42px; } .prose .countdown { padding: 14px 16px; gap: 14px; } }
   /* Money */
   .mn-nav { display: flex; align-items: center; gap: 6px; margin: 4px 0 12px; }
   .mn-month { font-weight: 650; font-size: 15px; min-width: 130px; text-align: center; }
@@ -2651,10 +2679,58 @@ function openSettings() {
   draw();
   bd.append(box); document.body.append(bd);
 }
+// ---------- pinned pages ----------
+// node.pinned = when you pinned it. Pinned pages sit at the top of Home and of ⌘K, oldest pin first.
+const pinnedPages = () => notes().filter(n => n.pinned).sort((a, b) => a.pinned - b.pinned);
+function togglePin(id) {
+  const n = db.nodes[id];
+  if (!n) return;
+  if (n.pinned) delete n.pinned; else n.pinned = Date.now();
+  save();
+  toast(n.pinned ? `Pinned “${n.name || 'Untitled'}” to Home.` : 'Unpinned.');
+  refreshPinChip();
+  if (!current) renderEditor();
+}
+let pinChip = null;
+function refreshPinChip() {
+  const n = db.nodes[current];
+  if (!pinChip || !n) return;
+  pinChip.replaceChildren(ui(n.pinned ? 'pin' : 'pin', 14), document.createTextNode(n.pinned ? 'Pinned' : 'Pin'));
+  pinChip.classList.toggle('set', !!n.pinned);
+  pinChip.title = n.pinned ? 'Unpin from Home' : 'Pin to the top of Home';
+}
+// The first countdown block on a page, if any: { date, label }.
+function pageCountdown(n) {
+  const m = String(n.body || '').match(/<div data-type="countdown" data-date="(\d{4}-\d{2}-\d{2})" data-label="([^"]*)"/);
+  return m ? { date: m[1], label: m[2].replace(/&quot;/g, '"').replace(/&amp;/g, '&') } : null;
+}
+function pinnedRow() {
+  const list = pinnedPages();
+  if (!list.length) return null;
+  const wrap = el('div', 'pins');
+  list.forEach(n => {
+    const c = el('button', 'pin-card'); c.type = 'button';
+    const ic = el('span', 'pin-ic'); ic.append(itemIcon(n, 18));
+    const txt = el('span', 'pin-txt');
+    txt.append(el('span', 'pin-n', n.name || 'Untitled'));
+    const cd = pageCountdown(n);
+    if (cd && window.NotesEditor && NotesEditor.daysUntil) {
+      const d = NotesEditor.daysUntil(cd.date), what = cd.label || parseDay(cd.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+      txt.append(el('span', 'pin-s', d > 0 ? `${d} ${d === 1 ? 'day' : 'days'} until ${what}` : d === 0 ? `${what} is today 🎉` : `${-d} days since ${what}`));
+      if (d >= 0) { const big = el('span', 'pin-big', d === 0 ? '🎉' : String(d)); c.append(ic, txt, big); }
+      else c.append(ic, txt);
+    } else { txt.append(el('span', 'pin-s', `Edited ${ago(n.updated)}`)); c.append(ic, txt); }
+    c.onclick = e => (e.altKey && canSplit() ? openSplit(n.id) : open(n.id));
+    c.oncontextmenu = e => { e.preventDefault(); sheet(n.name || 'Untitled', [['Open', () => open(n.id)], ['Unpin', () => togglePin(n.id)]]); };
+    wrap.append(c);
+  });
+  return wrap;
+}
 function moreMenu() {
   const n = db.nodes[current], items = [];
   items.push(['Settings', openSettings], ['Dashboards', () => openPalette(dashboardsView())], ['Log a bug or feature', () => openBacklog('bug')]);
   if (n && canSplit()) items.push([splitId ? 'Close split view' : 'Open a page beside this one', () => (splitId ? closeSplit() : openPalette(splitPicker()))]);
+  if (n) items.push([n.pinned ? 'Unpin from Home' : 'Pin to Home', () => togglePin(n.id)]);
   if (n) items.push(['Prioritize with medals', () => setPriorityMode(true)], ['Copy link to this page', () => copyLink('page', n.id)], ['Comments & tasks', toggleComments], ['Set dates…', () => datePicker(n.id)], ['Version history', openHistory], ['Move page to…', () => openPalette(movePicker(n.id))],
     ['New subpage', () => addSubpage(n.id)]);
   items.push(['Scratchpad (⌘J)', openScratchpad], ['Calendar', () => openCalendar()], ["Claude's tasks", () => openBoard('claude')], ["Quack's tasks", () => openBoard('quack')], ["Instinct's tasks", () => openBoard('instinct')], ['Review unused pages', openCleanup], ['New section', newSection], ['Deleted pages', openDeleted], ['Refresh notes', async () => { await refresh(); toast('Up to date.'); }], ['Export a backup', exportBackup],
@@ -2694,6 +2770,7 @@ function renderHome() {
     h.append(tip);
   }
 
+  { const pr = pinnedRow(); if (pr) h.append(pr); }
   h.append(intentionCard());
 
   // Below the intention: sections instead of one long scroll. The last one you picked stays picked.
@@ -3196,6 +3273,7 @@ function commands() {
   cmd('Scratchpad', 'pencil', 'scratchpad jot quick capture inbox thoughts tasks todo brain dump', { quick: true, hint: '⌘J', run: openScratchpad });
   cmd('Calendar', 'calendar', 'schedule dates month agenda plan week upcoming', { quick: true, run: () => openCalendar() });
   AGENTS.forEach(([w, label]) => cmd(`${label}'s tasks`, 'tasks', `${w} agent dashboard board assigned todo status`, { quick: true, run: () => openBoard(w) }));
+  if (n) cmd(n.pinned ? 'Unpin this page' : 'Pin this page to Home', 'pin', 'pin unpin favourite favorite star keep top home', { page: true, run: () => togglePin(n.id) });
   if (n) cmd('Copy link to this page', 'link', 'share url copy paste claude', { page: true, run: () => copyLink('page', n.id) });
   if (n) cmd('Prioritize with medals', 'medal', 'priority rank order medal gold silver bronze 1 2 3', { page: true, hint: '⌥⌘P', run: () => setPriorityMode(true) });
   if (n) cmd('Comments & tasks', 'comment', 'comment discuss threads replies resolve', { page: true, run: () => { if (!commentsOpen) toggleComments(); } });
@@ -3239,7 +3317,8 @@ function rootView() {
       if (!q) {
         const cmds = commands();
         return [
-          { title: 'Recent', items: notes().filter(n => n.id !== current).sort(byEdited).slice(0, 6).map(pageItem) },
+          ...(pinnedPages().length ? [{ title: 'Pinned', items: pinnedPages().filter(n => n.id !== current).map(pageItem) }] : []),
+          { title: 'Recent', items: notes().filter(n => n.id !== current && !n.pinned).sort(byEdited).slice(0, 6).map(pageItem) },
           { title: 'Sections', items: [...kids(null, 'section'), ...(hasUnsorted() ? [ROOT] : [])].map(placeItem) },
           ...(allTags().length ? [{ title: 'Tags', items: allTags().slice(0, 5).map(tagItem) }] : []),
           { title: 'This page', items: cmds.filter(x => x.page) },
@@ -6752,6 +6831,11 @@ function renderEditor() {
   dateChip.onclick = () => datePicker(id);
   meta.append(dateChip);
   refreshDateChip();
+  pinChip = el('button', 'fixbtn pinchip');
+  pinChip.type = 'button';
+  pinChip.onclick = () => togglePin(id);
+  meta.append(pinChip);
+  refreshPinChip();
   const hist = el('button', 'fixbtn');
   hist.type = 'button'; hist.title = 'See and restore earlier versions';
   hist.append(ui('history', 14), document.createTextNode('History'));

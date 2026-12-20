@@ -377,6 +377,18 @@ function buildServer(pool, whoIsConnected) {
     return tags.length ? `"${n.name}" is tagged ${tags.map(t => '#' + t).join(' ')}.` : `"${n.name}" has no tags now.`;
   })));
 
+  server.registerTool('pin_note', {
+    title: 'Pin a note',
+    description: 'Pin a page to the top of the user\'s Home (and ⌘K), or unpin it. Only when the user asks.',
+    inputSchema: { note: z.string().min(1).describe('Note id or title'), pinned: z.boolean().optional().describe('false to unpin (default true)') },
+    annotations: writes,
+  }, wrap(async ({ note, pinned = true }) => mutate(pool, data => {
+    const n = findNote(data.nodes, note);
+    if (pinned) n.pinned = n.pinned || Date.now(); else delete n.pinned;
+    n.updated = Date.now();
+    return pinned ? `Pinned "${n.name}" to Home.` : `Unpinned "${n.name}".`;
+  })));
+
   server.registerTool('read_memory', {
     title: 'Read memory',
     description: 'What agents have learned about the user over time (preferences, people, projects, routines), from their Memory page. '

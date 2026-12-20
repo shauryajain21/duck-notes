@@ -4,7 +4,7 @@
 import { TextSelection } from '@tiptap/pm/state';
 import {
   Bold, Italic, Strikethrough, Code, Highlighter, Link, ChevronDown, Check, Type, Heading1, Heading2,
-  Heading3, List, ListOrdered, ListTodo, ListCollapse, TextQuote, SquareCode, Minus, FileText, Baseline,
+  Heading3, List, ListOrdered, ListTodo, ListCollapse, TextQuote, SquareCode, Minus, FileText, Hourglass, Baseline,
   MessageSquarePlus, UserRoundCheck, Orbit, Eraser, Undo2, ArrowRight, Lightbulb, Table2, ImagePlus, ChartBar,
 } from 'lucide';
 import { SPACE, priority } from './space.js';
@@ -44,6 +44,7 @@ export const BLOCKS = [
   { id: 'table', label: 'Table', hint: '3 × 3', icon: Table2, keys: 'table grid rows columns spreadsheet', insertOnly: true },
   { id: 'hr', label: 'Divider', hint: '---', icon: Minus, keys: 'divider line hr separator rule', insertOnly: true },
   { id: 'page', label: 'Page', hint: 'Subpage', icon: FileText, keys: 'page subpage child nested embed doc', insertOnly: true },
+  { id: 'countdown', label: 'Countdown', hint: 'Days until', icon: Hourglass, keys: 'countdown days until left deadline timer date widget event launch', insertOnly: true },
 ];
 
 export function currentBlock(editor) {
@@ -62,6 +63,14 @@ export function currentBlock(editor) {
 // Convert the block under the cursor: unwrap lists/quotes/code first, then apply the new type.
 export function turnInto(editor, id) {
   if (id === 'hr') { editor.chain().focus().setHorizontalRule().run(); return; }
+  if (id === 'countdown') {
+    const { $from } = editor.state.selection;
+    const empty = $from.parent.isTextblock && $from.parent.content.size === 0 && $from.depth >= 1;
+    const block = { type: 'countdown', attrs: { date: '', label: '' } };
+    if (empty) editor.chain().focus().insertContentAt({ from: $from.before(), to: $from.after() }, block).run();
+    else editor.chain().focus().insertContentAt($from.after(), block).run();
+    return;
+  }
   if (id === 'image') { editor.chain().focus().pickImage().run(); return; }
   if (id === 'table') { editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(); return; }
   if (id === 'page') {

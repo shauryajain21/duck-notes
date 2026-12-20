@@ -21,6 +21,7 @@ import { BLOCKS, turnInto, currentBlock, attachSelectionToolbar, attachTouchTool
 import { AgentCallout, UserCallout, agentLogo, agentLabel, agentName } from './callout.js';
 import { CommentMark, commentHooks, commentRanges, addCommentMark, removeCommentMark, anchorByQuote, focusComment } from './comments.js';
 import { Subpage, pageHooks } from './subpage.js';
+import { Countdown, daysUntil } from './countdown.js';
 
 const URL_RE = /^https?:\/\/[^\s<>"]+$/i;
 const safeUrl = u => (/^https?:\/\//i.test(u || '') ? u : '');
@@ -295,6 +296,7 @@ const SlashKeys = Extension.create({
 });
 
 window.NotesEditor = {
+  daysUntil,
   BLOCKS: BLOCKS.map(({ id, label, insertOnly }) => ({ id, label, insertOnly: !!insertOnly })),
   turnInto,
   currentBlock,
@@ -316,6 +318,7 @@ window.NotesEditor = {
         AgentCallout,
         UserCallout,
         Subpage,
+        Countdown,
         Highlight,
         RedText,
         GreyText,
