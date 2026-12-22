@@ -70,6 +70,11 @@ const AGENT_NAMES = { claude: 'Claude', quack: 'Quack', instinct: 'Instinct', gr
 // Agent text added to an existing note goes in a callout: ::: agent <who> <time> … :::
 const CALLOUT_LINE = /^:::(?:\s*agent\b.*)?\s*$/gm;
 const stripCallouts = md => String(md || '').replace(CALLOUT_LINE, '').replace(/\n{3,}/g, '\n\n').trim();
+// A new page may use the plain callout box (::: callout 💸 … :::): keep complete ones, strip every other fence.
+function keepUserCallouts(md) {
+  return String(md || '').split(/^(::: callout[^\S\n]+\S{1,8}[^\S\n]*\n(?:(?!:::).*\n)+:::[^\S\n]*)$/m)
+    .map((part, i) => (i % 2 ? part.trim() : stripCallouts(part))).filter(Boolean).join('\n\n');
+}
 const callout = (agent, md) => `::: agent ${agent} ${new Date().toISOString()}\n${stripCallouts(md)}\n:::`;
 
 // ---------- dates ----------
@@ -514,6 +519,7 @@ function buildServer(pool, whoIsConnected) {
     description: `Create a new page, in a folder or as a subpage inside another page. Content is Markdown (# headings, - lists, - [ ] to-dos, **bold**), at most ${PAGE_LIMIT} words: `
       + 'brief and precise, a one-line summary first, then short sections or bullets. '
       + 'Folder can be a folder name, a section name, "Section / Folder", or "Unsorted" (the default). '
+      + 'For one thing that should stand out, use a callout box: a line "::: callout 💸", the text, then a line ":::". '
       + 'The page is shown as written by you. Give start_date (and end_date) to put it on the calendar. '
       + `Give tags to tag it (e.g. ["work"]). A daily brief tagged "brief" may be up to ${BRIEF_LIMIT} words.`,
     inputSchema: {
@@ -538,7 +544,7 @@ function buildServer(pool, whoIsConnected) {
       host.updated = t;
       host.collapsed = false;
     }
-    data.nodes[id] = { id, type: 'note', name: title.trim(), parent, body: stripCallouts(content), created: t, updated: t,
+    data.nodes[id] = { id, type: 'note', name: title.trim(), parent, body: keepUserCallouts(content), created: t, updated: t,
       agent: { name: agent(), at: new Date(t).toISOString(), action: 'created' }, ...(dates ? { dates } : {}), ...(tagList.length ? { tags: tagList } : {}) };
     if (parent && data.nodes[parent]) data.nodes[parent].collapsed = false;
     return `Created "${title.trim()}" in ${pathOf(data.nodes, data.nodes[id])} (id ${id})${dates ? `, on the calendar ${datesLabel(dates)}` : ''}.`;
