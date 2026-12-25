@@ -9,7 +9,7 @@ import {
   ChartLine, Scale, Shirt, Baby, Map, Hammer, Brain, Bike, Mountain, Globe, Newspaper, Receipt,
   Building2, Plus, FolderPlus, Pencil, Trash2, ArrowRightLeft, ChevronLeft, Ellipsis, WandSparkles, Type, History, RotateCcw, X, Search, ChevronDown, Download, Upload, SquarePen,
   Library, Inbox, CornerDownLeft, ChevronRight, FilePlus2, FolderInput,
-  MessageSquare, ListChecks, CircleCheck, Medal, Link2, Bug, LayoutDashboard, RefreshCw, Tag, Hash, ArrowUp, Timer, LockKeyhole, Settings2, LayoutGrid, Pin, PinOff, FileSpreadsheet,
+  MessageSquare, ListChecks, CircleCheck, Medal, Link2, Bug, LayoutDashboard, RefreshCw, Tag, Hash, ArrowUp, Timer, LockKeyhole, Settings2, LayoutGrid, Pin, PinOff, FileSpreadsheet, Maximize2,
 } from 'lucide';
 import * as SET from './icon-set.js';
 
@@ -81,7 +81,7 @@ const UI = { plus: Plus, folderPlus: FolderPlus, pencil: Pencil, trash: Trash2, 
   back: ChevronLeft, more: Ellipsis, wand: WandSparkles, type: Type, history: History, restore: RotateCcw, close: X,
   search: Search, sparkle: Sparkles, chevron: ChevronDown, download: Download, upload: Upload, newPage: SquarePen,
   section: Library, inbox: Inbox, enter: CornerDownLeft, right: ChevronRight, filePlus: FilePlus2, folderInput: FolderInput,
-  home: House, calendar: CalendarDays, comment: MessageSquare, tasks: ListChecks, check: CircleCheck, medal: Medal, link: Link2, bug: Bug, idea: Lightbulb, dash: LayoutDashboard, refresh: RefreshCw, tag: Tag, hash: Hash, newspaper: Newspaper, send: ArrowUp, timer: Timer, lock: LockKeyhole, settings: Settings2, grid: LayoutGrid, pin: Pin, unpin: PinOff, csv: FileSpreadsheet };
+  home: House, calendar: CalendarDays, comment: MessageSquare, tasks: ListChecks, check: CircleCheck, medal: Medal, link: Link2, bug: Bug, idea: Lightbulb, dash: LayoutDashboard, refresh: RefreshCw, tag: Tag, hash: Hash, newspaper: Newspaper, send: ArrowUp, timer: Timer, lock: LockKeyhole, settings: Settings2, grid: LayoutGrid, pin: Pin, unpin: PinOff, csv: FileSpreadsheet, expand: Maximize2 };
 
 function build(node, size, strokeWidth) {
   const NS = 'http://www.w3.org/2000/svg';

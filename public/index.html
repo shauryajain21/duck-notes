@@ -582,6 +582,66 @@
   .pin-s { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pin-big { flex: none; font-size: 24px; font-weight: 750; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
   .fixbtn.pinchip.set { color: var(--ink); background: var(--field); }
+  /* Scratchpad sidebar */
+  .scratchpane { position: fixed; top: 46px; right: 0; bottom: 0; width: 360px; z-index: 32; display: flex; flex-direction: column; background: var(--bg);
+    box-shadow: -1px 0 0 var(--line); animation: spin-in .2s cubic-bezier(.2, .8, .2, 1); }
+  @keyframes spin-in { from { transform: translateX(24px); opacity: 0; } }
+  body.scratch-open:not(.split-open) main { padding-right: 360px; }
+  body.scratch-open.comments-margin main { padding-right: 690px; }
+  .sp-head { flex: none; display: flex; align-items: center; gap: 2px; padding: 12px 12px 6px 20px; }
+  .sp-title { flex: 1; font-size: 16px; font-weight: 650; letter-spacing: -.01em; }
+  .sp-ic { width: 30px; height: 30px; padding: 0; border: 0; border-radius: 8px; display: grid; place-items: center; background: none; color: var(--muted); }
+  .sp-ic:hover { background: var(--rowhover); color: var(--ink); }
+  .sp-input { flex: none; margin: 4px 20px 8px; min-height: 40px; resize: none; border: 0; border-radius: 10px; background: var(--field); color: var(--ink); padding: 10px 12px;
+    font: inherit; font-size: 14px; line-height: 20px; outline: none; }
+  .sp-input::placeholder { color: var(--muted); }
+  .sp-input:focus { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 28%, transparent); }
+  .sp-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 12px 28px; }
+  .sp-h { padding: 18px 8px 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
+  .sp-row { position: relative; display: flex; align-items: flex-start; gap: 10px; padding: 6px 8px; border-radius: 8px; }
+  .sp-row:hover, .sp-row.editing { background: var(--rowhover); }
+  .sp-row.fresh { animation: sp-fresh 1.6s ease-out; }
+  @keyframes sp-fresh { from { background: color-mix(in srgb, var(--accent) 16%, transparent); } }
+  .sp-check, .sp-dot { flex: none; width: 17px; height: 17px; margin-top: 2px; }
+  .sp-check { position: relative; padding: 0; border: 1.5px solid color-mix(in srgb, var(--muted) 70%, transparent); border-radius: 50%; background: none; }
+  .sp-check::before { content: ''; position: absolute; inset: -8px; }
+  .sp-check:hover { border-color: var(--accent); background: none; }
+  .sp-check[aria-checked="true"] { background: var(--accent); border-color: var(--accent); }
+  .sp-check[aria-checked="true"]::after { content: ''; position: absolute; left: 4px; top: 4px; width: 7px; height: 3.5px; border: 1.8px solid var(--on-accent); border-top: 0; border-right: 0; transform: rotate(-45deg); }
+  .sp-dot::before { content: ''; display: block; width: 5px; height: 5px; margin: 6px; border-radius: 50%; background: var(--muted); }
+  .sp-main { flex: 1; min-width: 0; }
+  .sp-text { font-size: 14px; line-height: 21px; overflow-wrap: anywhere; cursor: text; }
+  .sp-text a { color: inherit; text-decoration: underline; text-decoration-color: var(--muted); text-underline-offset: 2px; }
+  .sp-row.done .sp-text { color: var(--muted); text-decoration: line-through; }
+  .sp-notes { padding: 0; border: 0; background: none; font-size: 12px; line-height: 18px; color: var(--muted); }
+  .sp-notes:hover { background: none; color: var(--ink); text-decoration: underline; }
+  .sp-sub { font-size: 12.5px; line-height: 18px; color: var(--muted); overflow-wrap: anywhere; } .sp-sub ul { margin: 2px 0; padding-left: 16px; }
+  .sp-due { flex: none; font-size: 12px; line-height: 21px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .sp-due.now { color: var(--ink); font-weight: 600; } .sp-due.late { color: #c2410c; font-weight: 600; }
+  :root[data-dark] .sp-due.late { color: #ff8a5c; }
+  .sp-agent { flex: none; padding: 0; border: 0; background: none; height: 21px; display: grid; place-items: center; }
+  .sp-agent:hover { background: none; } .sp-agent.blocked { box-shadow: 0 0 0 2px color-mix(in srgb, #c2410c 50%, transparent); border-radius: 50%; height: 16px; margin-top: 2px; }
+  .sp-more { position: absolute; right: 4px; top: 4px; width: 26px; height: 25px; padding: 0; border: 0; border-radius: 7px; display: grid; place-items: center; color: var(--muted); background: var(--bg); box-shadow: var(--ring); opacity: 0; }
+  .sp-row:hover .sp-more, .sp-more:focus-visible { opacity: 1; } .sp-row.editing .sp-more { display: none; }
+  .sp-more:hover { color: var(--ink); background: var(--bg); }
+  .sp-edit { display: block; width: 100%; padding: 0; border: 0; outline: none; resize: none; overflow: hidden; background: none; color: var(--ink); font: inherit; font-size: 14px; line-height: 21px; }
+  .sp-empty { padding: 26px 8px; font-size: 13.5px; color: var(--muted); }
+  .sp-done { margin: 16px 8px 4px; padding: 4px 0; border: 0; background: none; font-size: 12.5px; color: var(--muted); }
+  .sp-done:hover { background: none; color: var(--ink); text-decoration: underline; }
+  .sp-menu { position: fixed; z-index: 60; width: 236px; padding: 5px; border-radius: 12px; background: var(--card); box-shadow: var(--float); }
+  .sp-menu button, .sp-pick { display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 10px; border: 0; border-radius: 8px; background: none; color: var(--ink); font-size: 13px; text-align: left; }
+  .sp-menu button:hover, .sp-menu button:focus-visible, .sp-pick:hover { background: var(--rowhover); outline: none; } .sp-menu button.on { font-weight: 650; } .sp-menu .danger { color: #c2410c; }
+  .sp-pick span { white-space: nowrap; } :root[data-dark] .sp-pick input { color-scheme: dark; } :root[data-dark] .sp-menu .danger { color: #ff8a5c; }
+  .sp-pick input { margin-left: auto; width: 118px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 12px; }
+  .sp-menu hr { border: 0; height: 1px; margin: 4px 6px; background: var(--line); }
+  @media (max-width: 1099px) { body.scratch-open:not(.split-open) main { padding-right: 0; } .scratchpane { box-shadow: var(--float); } }
+  @media (hover: none) { .sp-more { position: static; opacity: 1; background: none; box-shadow: none; height: 21px; } }
+  @media (max-width: 700px) {
+    body.scratch-open:not(.split-open) main { padding-right: 0; }
+    .scratchpane { width: 100%; top: 0; bottom: auto; height: var(--vvh, 100dvh); z-index: 45; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+    .sp-input { font-size: 16px; } .sp-edit { font-size: 16px; } .sp-text { font-size: 15px; line-height: 22px; } .sp-row { padding: 9px 8px; } .sp-ic { width: 40px; height: 40px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .scratchpane, .sp-row.fresh { animation: none; } }
   /* CSV tables */
   .prose .csvb { margin: 10px 0 16px; border-radius: 14px; background: var(--card); box-shadow: var(--lift); overflow: hidden; font-family: var(--ui-font); }
   .prose .csvb.ProseMirror-selectednode { box-shadow: var(--lift), 0 0 0 2px color-mix(in srgb, var(--accent) 40%, transparent); }
@@ -1136,14 +1196,6 @@
   .intent-btns button { flex: 1; height: 40px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; }
   .intent-skip { border: 1px solid var(--line); background: var(--bg); color: var(--muted); }
   .intent-ok { border: 0; background: var(--ink); color: var(--bg); }
-  .scratch-box { margin: 10px 0 16px; padding: 10px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); box-shadow: 0 2px 10px rgba(var(--shade), .05); }
-  .scratch-row { display: flex; align-items: center; gap: 8px; }
-  .scratch-input { flex: 1; min-width: 0; height: 38px; border: 0; background: none; font: inherit; font-size: 16px; color: var(--ink); outline: none; padding: 0 4px; }
-  .scratch-go { flex: none; width: 32px; height: 32px; border-radius: 50%; border: 0; display: flex; align-items: center; justify-content: center; background: var(--ink); color: var(--bg); cursor: pointer; }
-  .scratch-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-  .scratch-chip { height: 26px; padding: 0 10px; border-radius: 13px; border: 1px solid var(--line); background: var(--bg); color: var(--muted); font-size: 12.5px; cursor: pointer; }
-  .scratch-chip.on { background: var(--sel); color: var(--accent); border-color: transparent; font-weight: 600; }
-  .scratch-status { display: block; min-height: 16px; margin-top: 6px; font-size: 12px; color: var(--muted); }
   .focus-pill { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px; margin: 0 2px; border-radius: 14px; border: 0;
     background: color-mix(in srgb, var(--accent) 14%, var(--card)); color: var(--accent); font-weight: 650; font-size: 12.5px; font-variant-numeric: tabular-nums; cursor: pointer; }
   .focus-pill.locked { background: rgba(194, 65, 12, .12); color: #c2410c; }
@@ -1699,16 +1751,16 @@
 
   /* ===== Soft edges: cards lift on shadows, popovers float, fields are soft fills (no hard 1px borders) ===== */
   .home-search, .place, .dash-home-card, .cleanup-card, .install-tip, .intent-card, .board-card, .task-card, .cp-thread, .cp-draft,
-  .person-card, .shop-shelf, .dash-stat, .dash-card, .pcard, .scratch-box, .cal-grid, .board-col, .dash-table, .agent-card {
+  .person-card, .shop-shelf, .dash-stat, .dash-card, .pcard, .cal-grid, .board-col, .dash-table, .agent-card {
     border-color: transparent !important; box-shadow: var(--lift); }
   .home-search:hover, .place:hover, .dash-home-card:hover, .cleanup-card:hover, .task-card:hover, .person-card:hover, .pcard:hover { box-shadow: var(--lift-hover); }
   .intent-card.empty { box-shadow: none; border: 1.5px dashed color-mix(in srgb, var(--accent) 30%, transparent) !important; }
   .cp-thread.focus { box-shadow: var(--lift-hover), 0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent); }
   .pal, .fmtbar, .blockmenu.floating, .sheet, .fetchbox, .tagpop, .switcher, .bl-pop, .sublist-choice, .toast, .iconpick, .datepick {
     border-color: transparent !important; box-shadow: var(--float); }
-  .fixbtn, .searchpill, .dash-btn, .scratch-chip, .intent-chip, .intent-skip, .focus-ask-btns button, .fb-btns button, .cal-today, .dash-pill, .tag-opt {
+  .fixbtn, .searchpill, .dash-btn, .intent-chip, .intent-skip, .focus-ask-btns button, .fb-btns button, .cal-today, .dash-pill, .tag-opt {
     border-color: transparent !important; background: var(--field); box-shadow: none; }
-  .fixbtn:hover, .searchpill:hover, .dash-btn:hover, .scratch-chip:hover, .intent-chip:hover, .cal-today:hover { background: var(--hover); }
+  .fixbtn:hover, .searchpill:hover, .dash-btn:hover, .intent-chip:hover, .cal-today:hover { background: var(--hover); }
   .fb-btns button.on, .focus-ask-btns button.primary { background: var(--ink); }
   .tag-input, .intent-input, .bl-input, .cp-compose, .up-add, .cp-draft textarea, .dash-form input, .dash-form textarea, .dash-form select, .iconpick input {
     border-color: transparent !important; border-style: solid !important; background: var(--field); box-shadow: none; }
@@ -2560,6 +2612,7 @@ function render() {
   if (!db.nodes[current] && editor.querySelector('.home')) { const y = editor.scrollTop; editor.replaceChildren(); renderHome(); editor.scrollTop = y; }
   if (!db.nodes[current] && editor.querySelector('.board')) { const y = editor.scrollTop; editor.replaceChildren(); renderBoard(board); editor.scrollTop = y; }
   if (db.nodes[current]) renderComments();
+  drawScratch();
   if (!db.nodes[current] && editor.querySelector('.cal')) { const y = editor.scrollTop; editor.replaceChildren(); renderCalendar(); editor.scrollTop = y; }
 }
 
@@ -2634,7 +2687,8 @@ function renderBar() {
   const cal = barButton('desk-only' + (calView && !n ? ' on' : ''), 'calendar', 'Calendar', () => (calView && !n ? goHome() : openCalendar()));
   const bug = barButton('', 'bug', 'Log a bug or feature', () => openBacklog('bug', bug));
   const dash = barButton('desk-only' + (dashId && !n ? ' on' : ''), 'dash', 'Dashboards', () => openPalette(dashboardsView()));
-  const scratch = barButton('desk-only' + (n && n.scratch ? ' on' : ''), 'pencil', 'Scratchpad (⌘J)', openScratchpad);
+  const scratch = barButton('desk-only' + (scratchPanel ? ' on' : ''), 'pencil', 'Scratchpad (⌘J)', openScratchpad);
+  scratch.setAttribute('aria-expanded', String(!!scratchPanel));
   bar.append(search, searchPhone, scratch, dash, bug, cal, plus, more);
 }
 // ---------- settings ----------
@@ -3990,7 +4044,7 @@ function drawSplit() {
   body.append(el('div', 'split-name', n.name || 'Untitled'), prose);
   splitPane.append(head, body);
   if (window.NotesEditor) {
-    splitEd = NotesEditor.create(prose, n.body || '', md => { const m = db.nodes[splitId]; if (!m) return; m.body = md; m.updated = Date.now(); saveSoon(); });
+    splitEd = NotesEditor.create(prose, n.body || '', md => { const m = db.nodes[splitId]; if (!m) return; m.body = md; m.updated = Date.now(); saveSoon(); if (m.scratch) drawScratch(); });
     splitEd.splitPane = true;
   }
 }
@@ -4448,7 +4502,7 @@ function upcomingList() {
   const blocksIn = r => (ed ? [...ed.view.dom.children] : []).filter(b => { const q = b.getBoundingClientRect(); return q.bottom > r.top && q.top < r.bottom && q.right > r.left && q.left < r.right; });
   const clearMarks = () => { marks.forEach(m => m.remove()); marks = []; };
   editor.addEventListener('mousedown', e => {
-    if (e.button !== 0 || !ed || !current || e.target.closest('.ProseMirror, input, textarea, button, a, #title, .scratch-box, .cpanel')) return;
+    if (e.button !== 0 || !ed || !current || e.target.closest('.ProseMirror, input, textarea, button, a, #title, .cpanel')) return;
     start = { x: e.clientX, y: e.clientY }; picked = [];
     e.preventDefault();  // no native text selection from the margin; the box does the selecting
   });
@@ -4529,7 +4583,7 @@ function upcomingList() {
   };
   const rowAt = (list, y) => list.find(x => { const r = x.dom.getBoundingClientRect(); return y >= r.top - 3 && y <= r.bottom + 3; });
   editor.addEventListener('mousemove', e => {
-    if (moving || e.buttons || !ed || !current || !ed.isEditable || e.target.closest('.cpanel, .scratch-box')) return;
+    if (moving || e.buttons || !ed || !current || !ed.isEditable || e.target.closest('.cpanel')) return;
     const r0 = ed.view.dom.getBoundingClientRect();
     if (e.clientX < r0.left - 60 || e.clientX > r0.right + 20) { hide(); return; }
     let b = rowAt(blocks(), e.clientY);
@@ -4628,82 +4682,266 @@ function upcomingList() {
 })();
 
 // ---------- scratchpad ----------
-// A page for whatever comes to mind. Jot a task or thought in the box; Claude files it under the right
-// section (## Work, ## Ideas…), as a to-do with its deadline or "someday", or as a thought. Everything else
-// on the page works as usual: tick to-dos, @Claude a line, Assign, edit freely.
-function scratchPage() {
-  const n = notes().find(x => x.scratch) || notes().find(x => (x.name || '').trim().toLowerCase() === 'scratchpad');
+// A sidebar for whatever comes to mind, opened from anywhere with the pencil or ⌘J. Type a task or a thought; Claude
+// files it under the right section with its deadline. The list is the "Scratchpad" page itself (## sections of "- [ ]"
+// to-dos and "+ 💭" thoughts), so agents and the daily brief read the same thing, and the full page is one click away.
+// Every change edits one line of that page; anything the sidebar doesn't understand is left exactly as it is.
+const SCRATCH_HINT = 'Jot anything in the box above. Claude sorts it into sections; tick to-dos when done, or type @Claude on a line to hand it over.';
+let scratchPanel = null, scratchDone = false, scratchFresh = '', scratchBack = null;   // scratchBack: what had the cursor before
+function scratchPage(create) {
+  let n = notes().find(x => x.scratch) || notes().find(x => (x.name || '').trim().toLowerCase() === 'scratchpad');
   if (n && !n.scratch) { n.scratch = true; save(); }
+  if (!n && create) {
+    const parent = (Object.values(db.nodes).find(x => x.type === 'section' && /projects/i.test(x.name)) || {}).id || null, t = Date.now(), id = uid();
+    n = db.nodes[id] = { id, type: 'note', parent, name: 'Scratchpad', scratch: true, body: '', created: t, updated: t, icon: 'NotebookPen', iconManual: true, iconFor: 'Scratchpad' };
+    save();
+  }
   return n || null;
 }
-function openScratchpad() {
-  let n = scratchPage();
-  if (!n) {
-    const parent = (Object.values(db.nodes).find(x => x.type === 'section' && /projects/i.test(x.name)) || {}).id || null;
-    const id = add('note', parent, 'Scratchpad', { scratch: true });
-    n = db.nodes[id];
-    if (!n) return;
-    n.body = 'Jot anything in the box above. Claude sorts it into sections; tick to-dos when done, or type @Claude on a line to hand it over.';
-    n.icon = 'NotebookPen'; n.iconManual = true; n.iconFor = n.name;
-    freshPages.delete(id); save(); renderEditor();
-    return;
-  }
-  open(n.id);
-}
 const dueLabel = d => {
-  if (!d || d === 'someday') return 'someday';
-  const t = today(), diff = dayDiff(t, d);
-  if (diff === 0) return 'today'; if (diff === 1) return 'tomorrow'; if (diff < 0) return `overdue (${shortDate(parseDay(d))})`;
-  if (diff < 7) return parseDay(d).toLocaleDateString(undefined, { weekday: 'long' });
-  return shortDate(parseDay(d));
+  if (!d || d === 'someday') return '';
+  const diff = dayDiff(today(), d);
+  if (diff === 0) return 'Today'; if (diff === 1) return 'Tomorrow'; if (diff === -1) return 'Yesterday';
+  if (diff > 1 && diff < 7) return parseDay(d).toLocaleDateString(undefined, { weekday: 'short' });
+  return parseDay(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 };
-function scratchCapture(n) {
-  const box = el('div', 'scratch-box');
-  const row = el('div', 'scratch-row');
-  const input = el('input', 'scratch-input');
-  input.placeholder = 'Jot a task or a thought, then press Enter…';
-  input.setAttribute('aria-label', 'Add to scratchpad');
-  let due = '';
-  const chips = el('div', 'scratch-chips');
-  const DUE = [['', 'No date'], [today(), 'Today'], [addDays(today(), 1), 'Tomorrow'], [addDays(today(), 7), 'Next week'], ['someday', 'Someday']];
-  const drawChips = () => {
-    chips.replaceChildren(...DUE.map(([v, label]) => {
-      const b = el('button', 'scratch-chip' + (due === v ? ' on' : ''), label); b.type = 'button';
-      b.onclick = () => { due = v; drawChips(); input.focus(); };
-      return b;
-    }));
+// One line of the page -> { at, raw, kind, done, text, due, agent, thread, notes, section }.
+function scratchItems(body) {
+  const out = [], lines = String(body || '').split('\n');
+  let section = '', last = null, fence = false;
+  lines.forEach((raw, at) => {
+    if (/^\s*```/.test(raw)) { fence = !fence; return; }
+    if (fence || !raw.trim() || /^:::/.test(raw) || raw.trim() === SCRATCH_HINT) return;
+    const h = raw.match(/^#{1,6}\s+(.+)$/);
+    if (h) { section = h[1].trim(); last = null; return; }
+    const m = raw.match(/^(\s*)(?:[-*+]|\d+\.)\s+(?:\[([ xX])\]\s+)?(.*)$/);
+    if (m && m[1].length >= 2 && last) { last.notes.push(m[3]); return; }
+    if (!m) { if (last && /^\s{2,}/.test(raw)) last.notes.push(raw.trim()); else last = null; return; }
+    const it = { at, raw, section, notes: [], done: /x/i.test(m[2] || ''), kind: m[2] === undefined ? 'thought' : 'task', due: '' };
+    let t = m[3];
+    const due = t.match(/\s·\s(?:📅\s*)?(\d{4}-\d{2}-\d{2}|someday)\s*$/);
+    if (due) { it.due = due[1] === 'someday' ? '' : due[1]; t = t.slice(0, due.index); }
+    const c = t.match(/<span data-comment="([^"]+)" data-assignee="([^"]+)"/);
+    if (c) { it.thread = c[1]; it.agent = c[2]; }
+    const men = t.match(/<span data-mention="([a-z]+)"(?: data-task="([^"]*)")?/);
+    if (men && !it.agent) { it.agent = men[1]; it.thread = men[2] || ''; }
+    it.rich = /<(?!https?:)[^>]+>/.test(t);   // highlights, comments…: edited on the full page so they aren't lost
+    it.text = t.replace(/^💭\s*/, '').replace(/<(https?:\/\/[^>\s]+)>/g, (_, u) => `[${hostOf(u)}](${u})`).replace(/<[^>]+>/g, '').trim();
+    it.edit = t.replace(/^💭\s*/, '').trim();
+    if (it.text || it.agent) { out.push(it); last = it; }
+  });
+  return out;
+}
+const hostOf = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return u; } };
+const scratchLine = ({ kind, done, text, due }) => (kind === 'thought' ? `+ 💭 ${text}` : `- [${done ? 'x' : ' '}] ${text}${due && due !== 'someday' ? ` · 📅 ${due}` : ''}`);
+// Save the page and keep the open editor (if it's showing this page) in step.
+function scratchWrite(n, body) {
+  if (body === n.body) return;
+  n.body = body; n.updated = Date.now();
+  save();
+  if (current === n.id && ed) ed.commands.setContent(body);
+  refreshSplit();
+  drawScratch();
+}
+// Change one line; the page may have moved on since it was drawn, so find the line again first.
+function scratchEdit(it, line) {
+  const n = scratchPage(); if (!n) return false;
+  const lines = String(n.body || '').split('\n');
+  const at = lines[it.at] === it.raw ? it.at : lines.indexOf(it.raw);
+  if (at < 0) { drawScratch(); toast('That line just changed. Try again.'); return false; }
+  if (line === null) {
+    let end = at + 1;
+    while (end < lines.length && /^\s{2,}\S/.test(lines[end])) end++;   // its indented notes go with it
+    lines.splice(at, end - at);
+  } else lines[at] = line;
+  scratchWrite(n, lines.join('\n'));
+  return true;
+}
+function scratchDelete(it) {
+  const n = scratchPage(), before = n && n.body;
+  if (!n || !scratchEdit(it, null)) return;
+  const after = n.body;
+  toast('Deleted.', 'Undo', () => { const m = scratchPage(); if (m && m.body === after) scratchWrite(m, before); else toast('The page changed since. Bring it back from its History.'); });
+}
+const scratchDue = (it, due) => scratchEdit(it, it.raw.replace(/\s·\s(?:📅\s*)?(\d{4}-\d{2}-\d{2}|someday)\s*$/, '') + (due ? ` · 📅 ${due}` : ''));
+// Hand a line to an agent: the same task thread as @Claude or Assign on the page.
+function scratchAssign(it, agent, ask) {
+  const n = scratchPage(); if (!n) return;
+  const m = it.raw.match(/^(\s*(?:[-*+]|\d+\.)\s+(?:\[[ xX]\]\s+)?(?:💭\s*)?)(.*?)(\s·\s(?:📅\s*)?(?:\d{4}-\d{2}-\d{2}|someday)\s*)?$/);
+  if (!m || !m[2].trim()) return;
+  const c = { id: 'c' + uid().slice(0, 10), quote: plainMd(it.text).slice(0, 500), by: 'you', text: (ask || plainMd(it.text)).slice(0, 2000), at: Date.now(), replies: [], assignee: agent, status: 'todo' };
+  n.comments = [...(n.comments || []), c];
+  if (scratchEdit(it, `${m[1]}<span data-comment="${c.id}" data-assignee="${agent}">${m[2]}</span>${m[3] || ''}`)) toast(`Sent to ${whoName(agent)}.`);
+  else n.comments = n.comments.filter(x => x.id !== c.id);
+}
+function openScratchThread(id) {
+  const n = scratchPage(); if (!n) return;
+  if (innerWidth < 1100) closeScratchpad();
+  open(n.id);
+  if (current === n.id && (n.comments || []).some(c => c.id === id)) openThread(id);
+}
+
+// Add what was typed: it's saved right away under Inbox, then moved once Claude has picked a section and date.
+async function scratchAdd(text) {
+  const n = scratchPage(true);
+  const who = text.match(new RegExp(`(^|\\s)@(${AGENTS.map(a => a[0]).join('|')})\\b[:,]?`, 'i'));
+  const agent = who ? who[2].toLowerCase() : '';
+  const words = (who ? text.replace(who[0], ' ') : text).replace(/\s+/g, ' ').trim();
+  if (!words) { toast(`Say what ${whoName(agent)} should do.`); return; }
+  const sections = [...String(n.body || '').matchAll(/^##\s+(.+)$/gm)].map(x => x[1].trim());
+  const had = sections.some(s => /^inbox$/i.test(s)), first = scratchLine({ kind: 'task', text: words });
+  scratchFresh = first;
+  scratchWrite(n, addUnder(n.body, 'Inbox', first));
+  let item = null;
+  try {
+    const r = await fetch('/api/scratch/sort', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ items: [{ text: words }], sections, today: today() }) });
+    item = r.ok ? ((await r.json()).items || [])[0] : null;
+  } catch (e) {}
+  const m = scratchPage(); if (!m) return;
+  let line = first;
+  if (item && !/^inbox$/i.test(item.section)) {
+    const lines = String(m.body || '').split('\n'), at = lines.lastIndexOf(first);
+    if (at >= 0) {   // still there and unchanged: move it
+      lines.splice(at, 1);
+      line = scratchLine({ ...item, kind: agent ? 'task' : item.kind });
+      let body = lines.join('\n');
+      if (!had) body = body.replace(/(^|\n)## Inbox[ \t]*(?:\n[ \t]*)*(?=\n#|$)/, '$1').replace(/\n{3,}/g, '\n\n').trimEnd();
+      scratchFresh = line;
+      scratchWrite(m, addUnder(body, item.section, line));
+    }
+  }
+  if (agent) { const it = scratchItems(m.body).reverse().find(x => x.raw === line); if (it) scratchAssign(it, agent, words); }
+}
+
+function openScratchpad() {
+  if (scratchPanel) { closeScratchpad(); return; }
+  const n = scratchPage(true);
+  // Older versions wrote a help line and "· someday" on every item. No date already means someday, so tidy those away.
+  const tidy = String(n.body || '').replace(SCRATCH_HINT, '').replace(/^(\s*[-*+] .*?)\s·\ssomeday\s*$/gm, '$1').replace(/^\n+/, '');
+  if (commentsOpen && !marginMode()) { commentsOpen = false; }
+  scratchDone = false; scratchFresh = ''; scratchBack = innerWidth > 700 ? document.activeElement : null;
+  scratchPanel = el('aside', 'scratchpane');
+  scratchPanel.setAttribute('aria-label', 'Scratchpad');
+  const head = el('div', 'sp-head');
+  const full = el('button', 'sp-ic'); full.type = 'button'; full.title = 'Open as a page'; full.setAttribute('aria-label', 'Open as a page'); full.append(ui('expand', 15));
+  full.onclick = () => { closeScratchpad(); open(scratchPage(true).id); };
+  const x = el('button', 'sp-ic'); x.type = 'button'; x.title = 'Close (⌘J)'; x.setAttribute('aria-label', 'Close scratchpad'); x.append(ui('close', 16));
+  x.onclick = closeScratchpad;
+  head.append(el('div', 'sp-title', 'Scratchpad'), full, x);
+  const input = el('textarea', 'sp-input'); input.rows = 1;
+  input.placeholder = 'Add a task or thought'; input.setAttribute('aria-label', 'Add a task or thought');
+  const grow = () => { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 160) + 'px'; };
+  input.oninput = grow;
+  input.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); const v = input.value.trim(); if (!v) return; input.value = ''; grow(); scratchAdd(v); } };
+  scratchPanel.append(head, input, el('div', 'sp-list'));
+  scratchPanel.onkeydown = e => { if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); e.stopPropagation(); closeScratchpad(); } };
+  document.body.append(scratchPanel);
+  document.body.classList.add('scratch-open');
+  placeScratch();
+  if (tidy !== n.body) scratchWrite(n, tidy); else drawScratch();
+  renderBar(); renderComments();
+  input.focus({ preventScroll: true });
+}
+function closeScratchpad() {
+  if (!scratchPanel) return;
+  document.querySelectorAll('.sp-menu').forEach(m => m.remove());
+  scratchPanel.remove(); scratchPanel = null;
+  document.body.classList.remove('scratch-open');
+  renderBar(); renderComments();
+  if (scratchBack && scratchBack.isConnected) scratchBack.focus({ preventScroll: true });
+}
+function placeScratch() { if (scratchPanel) scratchPanel.style.top = innerWidth > 700 ? bar.getBoundingClientRect().bottom + 'px' : '0'; }
+window.addEventListener('resize', placeScratch);
+
+function drawScratch() {
+  if (!scratchPanel) return;
+  const list = scratchPanel.querySelector('.sp-list'), n = scratchPage();
+  if (list.querySelector('.sp-edit')) return;   // you're editing a line: redraw when that's finished
+  const keep = list.scrollTop, items = scratchItems(n && n.body), t = today();
+  list.replaceChildren();
+  const open = items.filter(i => !i.done), done = items.filter(i => i.done);
+  const soon = open.filter(i => i.due && i.due <= addDays(t, 1)).sort((a, b) => a.due.localeCompare(b.due));
+  const group = (name, rows) => { if (!rows.length) return; if (name) list.append(el('div', 'sp-h', name)); rows.forEach(i => list.append(scratchRow(i, n))); };
+  group('Due', soon);
+  const rest = open.filter(i => !soon.includes(i));
+  const names = [...new Set(rest.map(i => i.section))].sort((a, b) => (/^inbox$/i.test(b) ? 1 : 0) - (/^inbox$/i.test(a) ? 1 : 0));   // Inbox first, then page order
+  names.forEach(s => group(s, rest.filter(i => i.section === s)));
+  if (!open.length) list.append(el('div', 'sp-empty', done.length ? 'All done.' : 'Nothing here yet. Type above; Claude files it for you.'));
+  if (done.length) {
+    const b = el('button', 'sp-done', `${scratchDone ? 'Hide' : 'Show'} ${done.length} done`); b.type = 'button'; b.setAttribute('aria-expanded', String(scratchDone));
+    b.onclick = () => { scratchDone = !scratchDone; drawScratch(); };
+    list.append(b);
+    if (scratchDone) done.forEach(i => list.append(scratchRow(i, n)));
+  }
+  list.scrollTop = keep;
+  const fresh = list.querySelector('.sp-row.fresh');
+  if (fresh) { fresh.scrollIntoView({ block: 'nearest' }); scratchFresh = ''; }
+}
+function scratchRow(it, n) {
+  const row = el('div', 'sp-row' + (it.done ? ' done' : '') + (it.raw === scratchFresh ? ' fresh' : ''));
+  if (it.kind === 'task') {
+    const c = el('button', 'sp-check'); c.type = 'button'; c.setAttribute('role', 'checkbox'); c.setAttribute('aria-checked', String(it.done)); c.setAttribute('aria-label', plainMd(it.text));
+    c.onclick = () => scratchEdit(it, it.raw.replace(/\[[ xX]\]/, it.done ? '[ ]' : '[x]'));
+    row.append(c);
+  } else row.append(el('span', 'sp-dot'));
+  const main = el('div', 'sp-main'), text = miniMd(it.text, 'sp-text');
+  text.title = it.rich ? 'Click to edit on the page' : 'Click to edit';
+  text.onclick = e => { if (e.target.closest('a')) return; if (it.rich) { closeScratchpad(); open(n.id); } else scratchEditor(it, row, main); };
+  main.append(text);
+  if (it.notes.length) {
+    const more = el('button', 'sp-notes', plural(it.notes.length, 'note')); more.type = 'button'; more.setAttribute('aria-expanded', 'false');
+    more.onclick = () => { const o = main.querySelector('.sp-sub'); if (o) o.remove(); else main.append(miniMd(it.notes.map(x => '- ' + x.replace(/<[^>]+>/g, '')).join('\n'), 'sp-sub')); more.setAttribute('aria-expanded', String(!o)); };
+    main.append(more);
+  }
+  row.append(main);
+  if (it.agent) {
+    const c = (n.comments || []).find(x => x.id === it.thread), a = el('button', 'sp-agent' + (c && c.status === 'blocked' ? ' blocked' : '')); a.type = 'button';
+    a.title = `${whoName(it.agent)}: ${c ? statusName(c.status || 'todo') : 'mentioned'}`; a.setAttribute('aria-label', a.title);
+    a.append(whoMark(it.agent, 16)); if (it.thread) a.onclick = () => openScratchThread(it.thread); row.append(a);
+  }
+  if (it.due && !it.done) row.append(el('span', 'sp-due' + (it.due < today() ? ' late' : it.due === today() ? ' now' : ''), dueLabel(it.due)));
+  const m = el('button', 'sp-more'); m.type = 'button'; m.setAttribute('aria-label', 'More'); m.append(ui('more', 15)); m.onclick = () => scratchMenu(it, m);
+  row.append(m);
+  return row;
+}
+function scratchEditor(it, row, main) {
+  const ta = el('textarea', 'sp-edit'); ta.value = it.edit; ta.rows = 1; ta.setAttribute('aria-label', 'Edit');
+  const grow = () => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; };
+  let over = false;
+  const finish = keep => {
+    if (over) return; over = true;
+    const v = ta.value.replace(/\s+/g, ' ').trim();
+    ta.remove();
+    if (keep && !v) scratchDelete(it);
+    else if (keep && v !== it.edit) scratchEdit(it, it.raw.replace(it.edit, () => v));
+    else drawScratch();
   };
-  drawChips();
-  const status = el('span', 'scratch-status');
-  const submit = async () => {
-    const text = input.value.trim();
-    if (!text) return;
-    input.value = ''; status.textContent = 'Sorting…';
-    const m = db.nodes[n.id]; if (!m) return;
-    const sections = [...String(m.body || '').matchAll(/^##\s+(.+)$/gm)].map(x => x[1].trim());
-    let item = { kind: 'task', section: 'Inbox', due: due || 'someday', text };
-    try {
-      const r = await fetch('/api/scratch/sort', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ items: [{ text, due: due || undefined }], sections, today: today() }) });
-      const j = await r.json();
-      if (j.items && j.items[0]) item = j.items[0];
-    } catch (e) {}
-    const cur = db.nodes[n.id]; if (!cur) return;
-    const line = item.kind === 'thought' ? `- 💭 ${item.text}` : `- [ ] ${item.text}${item.due ? ` · ${item.due === 'someday' ? 'someday' : '📅 ' + item.due}` : ''}`;
-    cur.body = addUnder(cur.body, item.section, line);
-    cur.updated = Date.now();
-    save();
-    if (current === n.id && ed) { const keep = document.activeElement === input; ed.commands.setContent(cur.body); if (keep) input.focus(); }
-    status.textContent = `Added to ${item.section}${item.kind === 'task' ? ` · ${dueLabel(item.due)}` : ' · thought'}`;
-    setTimeout(() => { if (status.textContent.startsWith('Added')) status.textContent = ''; }, 4000);
-    due = ''; drawChips();
-  };
-  input.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); submit(); } };
-  const go = el('button', 'scratch-go'); go.type = 'button'; go.title = 'Add'; go.setAttribute('aria-label', 'Add'); go.append(ui('send', 15));
-  go.onclick = submit;
-  row.append(input, go);
-  box.append(row, chips, status);
-  return box;
+  ta.oninput = grow; ta.onblur = () => finish(true);
+  ta.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); finish(true); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(false); } };
+  main.replaceChildren(ta); row.classList.add('editing'); grow(); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+}
+function scratchMenu(it, anchor) {
+  const was = document.querySelector('.sp-menu'); if (was) { was.remove(); if (was.dataset.for === it.raw) return; }
+  const m = el('div', 'sp-menu'); m.dataset.for = it.raw;
+  const close = () => { m.remove(); document.removeEventListener('mousedown', away, true); };
+  const away = e => { if (!m.contains(e.target) && !anchor.contains(e.target)) close(); };
+  const act = (label, fn, cls) => { const b = el('button', cls || '', label); b.type = 'button'; b.onclick = () => { close(); fn(); }; m.append(b); return b; };
+  if (it.kind === 'task' && !it.done) {
+    [['Today', today()], ['Tomorrow', addDays(today(), 1)], ['Next week', addDays(today(), 7)]].forEach(([l, d]) => act(l, () => scratchDue(it, d), it.due === d ? 'on' : ''));
+    const pick = el('label', 'sp-pick'), di = el('input'); di.type = 'date'; di.value = it.due; di.onchange = () => { if (di.value) { close(); scratchDue(it, di.value); } };
+    pick.append(el('span', null, 'Pick a date'), di); m.append(pick);
+    if (it.due) act('No date', () => scratchDue(it, ''));
+    m.append(el('hr'));
+  }
+  if (!it.agent && !it.done) { [['claude', 'Claude'], ['quack', 'Quack']].forEach(([w, l]) => act(`Give to ${l}`, () => scratchAssign(it, w)).prepend(whoMark(w, 15))); m.append(el('hr')); }
+  act('Delete', () => scratchDelete(it), 'danger');
+  m.onkeydown = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); anchor.focus(); } };
+  document.body.append(m);
+  const r = anchor.getBoundingClientRect();
+  m.style.left = Math.max(8, r.right - m.offsetWidth) + 'px';
+  m.style.top = (r.bottom + 4 + m.offsetHeight > innerHeight - 8 ? Math.max(8, r.top - m.offsetHeight - 4) : r.bottom + 4) + 'px';
+  document.addEventListener('mousedown', away, true);
+  m.querySelector('button').focus({ preventScroll: true });
 }
 
 // ---------- tags ----------
@@ -5336,8 +5574,9 @@ function shortTime(t) {
 // with its highlighted text, and moves with the page as you scroll; the one you're on opens up into the full chat,
 // the rest stay compact. On narrow windows and phones they're a list in a sheet. Settings can turn the margin off.
 let commentsHidden = false;   // you closed the margin on this page
-const marginMode = () => pref('marginComments') && !splitId && matchMedia('(min-width: 1180px)').matches;
+const marginMode = () => pref('marginComments') && !splitId && innerWidth - (scratchPanel ? 360 : 0) >= 1180;   // the scratchpad sidebar takes 360px
 function renderComments() {
+  if (scratchPanel && (commentsOpen || commentDraft) && !marginMode()) { closeScratchpad(); return; }   // one side panel at a time (this draws again)
   const n = db.nodes[current];
   const margin = marginMode();
   const openThreads = n ? (n.comments || []).filter(isOpenThread) : [];
@@ -5438,7 +5677,7 @@ function layoutMargin() {
   if (!cpanel || !cpanel.classList.contains('margin') || !ed) return;
   // Sit just right of the text column, not at the far edge of the window.
   const pg = editor.querySelector('.page');
-  if (pg) { const right = pg.getBoundingClientRect().right; cpanel.style.left = Math.max(0, Math.min(right - 24, innerWidth - 340)) + 'px'; cpanel.style.right = 'auto'; }
+  if (pg) { const right = pg.getBoundingClientRect().right; cpanel.style.left = Math.max(0, Math.min(right - 24, innerWidth - 340 - (scratchPanel ? 360 : 0))) + 'px'; cpanel.style.right = 'auto'; }
   const box = cpanel.getBoundingClientRect();
   const headH = (cpanel.querySelector('.cp-head') || { offsetHeight: 0 }).offsetHeight + 8;
   const cards = [...cpanel.querySelectorAll('.cp-card, .cp-thread, .cp-draft')];
@@ -7028,12 +7267,11 @@ function renderEditor() {
     // The icon follows the title as you type.
     pageIcon.replaceChildren(itemIcon(m, 34, 1.5));
   };
-  const setBody = md => { const m = node(); if (!m) return; m.body = md; m.updated = Date.now(); stamp(); saveSoon(); };
+  const setBody = md => { const m = node(); if (!m) return; m.body = md; m.updated = Date.now(); stamp(); saveSoon(); if (m.scratch) drawScratch(); };
   let focusBody;
   if (window.NotesEditor) {
     const prose = el('div', 'prose');
     page.append(pageIcon, title, meta);
-    if (n.scratch) page.append(scratchCapture(n));
     page.append(prose);
     editor.append(page);
     ed = NotesEditor.create(prose, n.body || '', setBody);
