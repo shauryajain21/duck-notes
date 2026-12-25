@@ -7,7 +7,7 @@ const { McpServer } = require('@modelcontextprotocol/sdk/server/mcp.js');
 const { StreamableHTTPServerTransport } = require('@modelcontextprotocol/sdk/server/streamableHttp.js');
 const { isInitializeRequest } = require('@modelcontextprotocol/sdk/types.js');
 const { z } = require('zod');
-const { parseCsv, csvCell } = require('./csvparse');
+const mcpCsv = require('./mcpcsv');
 const versions = require('./versions');
 const dashboards = require('./dashboards');
 
@@ -326,6 +326,8 @@ function buildServer(pool, whoIsConnected) {
       + 'Memory: call read_memory before working on a task, for what agents already know about the user. When you learn a lasting fact '
       + '(a preference, a person and their role, an ongoing project, a routine) that is not there yet, save it with remember: one short sentence. '
       + 'Never save secrets or one-off details.\n'
+      + 'CSV files: the user keeps raw data in the "Data dump" section, as tables. Use list_csvs and read_csv to look things up there, add_csv to save a new file '
+      + '(any table too big for a page), and edit_csv to add rows or fix cells.\n'
       + 'Dashboards are live boards (Shopping, Money, People, and custom ones) made of items with typed fields. Use list_dashboards to see them '
       + 'and which are due a refresh, read_dashboard for items, add_dashboard_items to add or sync many at once (give each an external_id '
       + 'from its source, e.g. a transaction id, so re-syncing updates instead of duplicating), update_dashboard_item / delete_dashboard_item '
@@ -516,39 +518,8 @@ function buildServer(pool, whoIsConnected) {
     return `# ${n.name}\n(id ${n.id} · in ${pathOf(nodes, n)}${dates}${tagLabel(n, ' · tags ')} · last edited ${when})${subList}\n\n${readable(n.body, nodes) || '(empty)'}${threads}`;
   }));
 
-  server.registerTool('read_csv', {
-    title: 'Read a CSV file',
-    description: 'Read rows of a CSV file kept in a note (read_note shows them as "[CSV file: … (id …)]"). Returns the columns, how many rows there are, '
-      + 'and up to 200 rows at a time as CSV. Filter with words that must appear in a row, or page with offset.',
-    inputSchema: {
-      csv: z.string().min(1).describe('The file id, its name, or the note it is in (id or title)'),
-      query: z.string().optional().describe('Only rows containing all these words'),
-      offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(200).optional().describe('Default 100'),
-    },
-    annotations: readOnly,
-  }, wrap(async ({ csv, query = '', offset = 0, limit = 100 }) => {
-    const nodes = await load(pool), ref = csv.trim(), found = [];
-    for (const n of Object.values(nodes)) {
-      if (n.type !== 'note') continue;
-      for (const m of String(n.body || '').matchAll(/<div data-type="csv" data-id="([^"]*)" data-name="([^"]*)">/g)) found.push({ id: m[1], name: m[2].replace(/&quot;/g, '"').replace(/&amp;/g, '&'), note: n });
-    }
-    let hits = found.filter(f => f.id === ref);
-    if (!hits.length) hits = found.filter(f => f.name.toLowerCase() === ref.toLowerCase());
-    if (!hits.length) { const n = findNote(nodes, ref); hits = found.filter(f => f.note.id === n.id); }
-    const list = l => l.map(f => `"${f.name}" (id ${f.id}, in "${f.note.name}")`).join('; ');
-    if (!hits.length) throw new UserError(found.length ? `That note has no CSV file. Files: ${list(found.slice(0, 30))}.` : 'There are no CSV files in the notes yet.');
-    if (new Set(hits.map(f => f.id)).size > 1) throw new UserError(`Several files match: ${list(hits)}. Use the id.`);
-    const row = (await pool.query('select data from files where id = $1', [hits[0].id])).rows[0];
-    if (!row) throw new UserError('That file is gone from the server.');
-    const t = parseCsv(row.data.toString('utf8')), words = query.toLowerCase().split(/\s+/).filter(Boolean);
-    const rows = words.length ? t.rows.filter(r => { const s = r.join(' ').toLowerCase(); return words.every(w => s.includes(w)); }) : t.rows;
-    const out = [];
-    let size = 0;
-    for (const r of rows.slice(offset, offset + limit)) { const line = r.map(csvCell).join(','); size += line.length; if (size > 60000 && out.length) break; out.push(line); }
-    const end = offset + out.length;
-    return `${hits[0].name} (id ${hits[0].id}, in "${hits[0].note.name}") · ${t.rows.length} rows, ${t.head.length} columns`
-      + (words.length ? ` · ${rows.length} match "${query}"` : '') + `\nRows ${out.length ? offset + 1 : 0}–${end}${end < rows.length ? ` (more: offset ${end})` : ''}\n\n${t.head.map(csvCell).join(',')}\n${out.join('\n')}`;
-  }));
+  // CSV files (list, read, add, edit): mcpcsv.js
+  mcpCsv.register(server, { pool, wrap, mutate, load, findNote, findPlace, pathOf, uid, agent, UserError, readOnly, writes });
 
   server.registerTool('create_note', {
     title: 'Create a note',

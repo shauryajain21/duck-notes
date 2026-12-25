@@ -9,19 +9,23 @@ create table if not exists files (
   data bytea not null,
   created_at timestamptz not null default now()
 );`;
-const MAX = '15mb';
+const MAX_BYTES = 15 * 1024 * 1024;
 const cleanName = s => String(s || '').replace(/[<>"\r\n\\/]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160) || 'data.csv';
 
+async function saveFile(pool, name, data) {
+  const id = crypto.randomBytes(12).toString('base64url');
+  await pool.query('insert into files (id, name, mime, data) values ($1, $2, $3, $4)', [id, name, 'text/csv', data]);
+  return id;
+}
+
 function routes(app, pool, express) {
-  app.post('/api/files', express.raw({ type: 'text/csv', limit: MAX }), async (req, res, next) => {
+  app.post('/api/files', express.raw({ type: 'text/csv', limit: MAX_BYTES }), async (req, res, next) => {
     try {
       if (!Buffer.isBuffer(req.body) || !req.body.length) return res.status(415).json({ error: 'Send a CSV file with something in it.' });
       if (req.body.includes(0)) return res.status(415).json({ error: 'That doesn’t look like a CSV. If it’s an Excel file, save it as CSV first.' });
       let name = 'data.csv';
       try { name = cleanName(decodeURIComponent(String(req.query.name || ''))); } catch (e) {}
-      const id = crypto.randomBytes(12).toString('base64url');
-      await pool.query('insert into files (id, name, mime, data) values ($1, $2, $3, $4)', [id, name, 'text/csv', req.body]);
-      res.json({ id, name });
+      res.json({ id: await saveFile(pool, name, req.body), name });
     } catch (e) { next(e); }
   });
   app.get('/api/files/:id', async (req, res, next) => {
@@ -34,4 +38,4 @@ function routes(app, pool, express) {
   });
   app.use('/api/files', (err, req, res, next) => (err && err.type === 'entity.too.large' ? res.status(413).json({ error: 'That file is over 15 MB.' }) : next(err)));
 }
-module.exports = { SCHEMA, routes };
+module.exports = { SCHEMA, MAX_BYTES, cleanName, saveFile, routes };
