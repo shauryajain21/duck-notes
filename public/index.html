@@ -181,6 +181,20 @@
   .place .c { color: var(--muted); font-size: 12px; }
   .place .f { color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; margin-top: 4px; }
   .home-empty { color: var(--muted); padding: 10px 0; }
+  /* One section or folder, slid in over Home */
+  .home-ghost { position: fixed; z-index: 5; overflow: hidden; pointer-events: none; }
+  .place-back { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; color: var(--muted); font-size: 13.5px;
+    height: 32px; padding: 0 10px 0 6px; margin: 0 0 14px -6px; border-radius: 8px; }
+  .place-back:hover { color: var(--ink); background: var(--rowhover); }
+  .place-top { display: flex; align-items: center; gap: 14px; }
+  .place-top .ic { display: flex; flex: none; color: var(--accent); }
+  .place-top .txt { min-width: 0; }
+  .place-top .home-hi { margin: 0; overflow-wrap: anywhere; }
+  .place-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+  .place-acts button { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 13px; border: 0; border-radius: 9px;
+    background: var(--field); color: var(--ink); font-size: 13.5px; font-weight: 500; }
+  .place-acts button:hover { background: var(--rowhover); }
+  .place-acts .place-new, .place-acts .place-new:hover { background: var(--accent); color: var(--on-accent); }
 
   /* Command palette (⌘K) and the place picker (⌘N) */
   .pal-bd { position: fixed; inset: 0; z-index: 70; display: flex; justify-content: center; align-items: flex-start;
@@ -1814,12 +1828,15 @@ window.addEventListener('popstate', e => {
     return;
   }
   closePalette();
-  const id = e.state && e.state.note;
-  current = id && db.nodes[id] ? id : null;
-  calView = !!(e.state && e.state.cal);
-  board = (e.state && e.state.board) || null;
-  dashId = (e.state && e.state.dash) || null;
-  rememberOpen(); renderEditor();
+  const st = e.state || {}, wasHome = onHome(), from = placeDepth(homePlace);
+  const place = st.place === 'unsorted' ? null : st.place && db.nodes[st.place] ? st.place : undefined;
+  const go = () => {
+    current = st.note && db.nodes[st.note] ? st.note : null;
+    calView = !!st.cal; board = st.board || null; dashId = st.dash || null; homePlace = place;
+    rememberOpen();
+  };
+  if (wasHome && !st.note && !st.cal && !st.board && !st.dash && place !== homePlace) slideHome(placeDepth(place) < from ? -1 : 1, go);
+  else { go(); renderEditor(); if (onHome()) editor.scrollTop = homeScroll.get(homePlace) || 0; }
 });
 editor.addEventListener('scroll', () => bar.classList.toggle('scrolled', editor.scrollTop > 4), { passive: true });
 
@@ -2456,6 +2473,7 @@ function open(id, focus) {
     commentDraft = null; commentFocus = null; commentsHidden = false;
     commentsOpen = commentsOpen && (db.nodes[id].comments || []).some(isOpenThread);
   }
+  if (onHome()) homeScroll.set(homePlace, editor.scrollTop);
   current = id; rememberOpen();
   renderEditor();
   editor.scrollTop = 0;
@@ -2465,15 +2483,58 @@ function open(id, focus) {
 function goHome() {
   if (!focusAllows(goHome)) return;
   closePalette();
+  if (onPlace()) { slideHome(-1, () => { history.pushState({ note: null }, ''); homePlace = undefined; }); return; }
+  homePlace = undefined;
   if (current !== null || calView) history.pushState({ note: null }, '');
   current = null; calView = false; board = null; dashId = null; rememberOpen(); renderEditor();
+}
+
+// Home can slide over to one place: a section, a folder or Unsorted (null), with its folders and pages.
+let homePlace;                    // undefined = Home itself
+const homeScroll = new Map();     // how far each of those screens was scrolled
+const onHome = () => !current && !calView && !board && !dashId;
+const onPlace = () => onHome() && homePlace !== undefined && !!nodeOrRoot(homePlace);
+const placeDepth = id => (id === undefined || !nodeOrRoot(id) ? 0 : id === null ? 1 : ancestors(db.nodes[id]).length + 1);
+function openPlace(id) {
+  if (!nodeOrRoot(id)) return;
+  if (!focusAllows(() => openPlace(id))) return;
+  closePalette();
+  if (onPlace() && homePlace === id) return;
+  const dir = onHome() && placeDepth(id) < placeDepth(homePlace) ? -1 : 1;
+  if (dir > 0) homeScroll.delete(id);  // a place you go into starts at the top
+  slideHome(dir, () => {
+    history.pushState({ note: null, place: id === null ? 'unsorted' : id }, '');
+    current = null; calView = false; board = null; dashId = null; homePlace = id; rememberOpen();
+  });
+}
+// Redraw Home after `change`, sliding the old screen out and the new one in (dir 1 = deeper, -1 = back).
+function slideHome(dir, change) {
+  const old = onHome() ? editor.querySelector('.home') : null, y = editor.scrollTop, box = editor.getBoundingClientRect();
+  if (old) homeScroll.set(homePlace, y);
+  change();
+  renderEditor();
+  editor.scrollTop = homeScroll.get(homePlace) || 0;
+  const now = editor.querySelector('.home');
+  document.querySelectorAll('.home-ghost').forEach(g => g.remove());
+  if (!old || !now || !now.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const ghost = el('div', 'home-ghost');
+  Object.assign(ghost.style, { left: box.left + 'px', top: box.top + 'px', width: editor.clientWidth + 'px', height: box.height + 'px' });
+  ghost.inert = true; ghost.setAttribute('aria-hidden', 'true');
+  ghost.append(old); document.body.append(ghost); ghost.scrollTop = y;
+  const t = { duration: 340, easing: 'cubic-bezier(.22, .8, .24, 1)' }, w = editor.clientWidth;
+  now.animate([{ transform: `translateX(${dir * w}px)`, opacity: .4 }, { transform: 'none', opacity: 1 }], t);
+  const out = old.animate([{ transform: 'none', opacity: 1 }, { transform: `translateX(${-dir * w}px)`, opacity: 0 }], { ...t, fill: 'forwards' });
+  editor.style.overflowX = 'hidden';
+  let ended = false;
+  const end = () => { if (ended) return; ended = true; ghost.remove(); if (!document.querySelector('.home-ghost')) editor.style.overflowX = ''; };
+  out.onfinish = end; setTimeout(end, 500);  // the timer covers windows where animations are paused
 }
 
 // Data changed: refresh what's on screen around the editor.
 function render() {
   scheduleIcons();
   renderBar();
-  if (!db.nodes[current] && editor.querySelector('.home')) { editor.replaceChildren(); renderHome(); }
+  if (!db.nodes[current] && editor.querySelector('.home')) { const y = editor.scrollTop; editor.replaceChildren(); renderHome(); editor.scrollTop = y; }
   if (!db.nodes[current] && editor.querySelector('.board')) { const y = editor.scrollTop; editor.replaceChildren(); renderBoard(board); editor.scrollTop = y; }
   if (db.nodes[current]) renderComments();
   if (!db.nodes[current] && editor.querySelector('.cal')) { const y = editor.scrollTop; editor.replaceChildren(); renderCalendar(); editor.scrollTop = y; }
@@ -2491,7 +2552,7 @@ function barButton(cls, icon, label, fn) {
 function renderBar() {
   const n = db.nodes[current];
   bar.replaceChildren();
-  const home = barButton('homebtn', n ? 'home' : 'brand', 'Home', goHome);
+  const home = barButton('homebtn', n || onPlace() ? 'home' : 'brand', 'Home', goHome);
   const crumbs = el('div', 'crumbs');
   if (n) {
     const up = ancestors(n);
@@ -2507,6 +2568,14 @@ function renderBar() {
   } else if (dashId) { const dd = dashById(dashId); crumbs.append(el('span', 'crumb here parent', dd ? `${dd.emoji} ${dd.name}` : 'Dashboard')); }
   else if (board) crumbs.append(el('span', 'crumb here parent', `${whoName(board)}'s tasks`));
   else if (calView) crumbs.append(el('span', 'crumb here parent', 'Calendar'));
+  else if (onPlace()) {
+    const p = nodeOrRoot(homePlace);
+    ancestors(p).forEach(a => {
+      const c = el('button', 'crumb', a.name); c.type = 'button'; c.onclick = () => openPlace(a.id);
+      crumbs.append(c, el('span', 'crumb-sep', '/'));
+    });
+    crumbs.append(el('span', 'crumb here parent', p.name));
+  }
   const st = el('span', 'status', statusText);
   st.classList.toggle('bad', statusBad);
   const search = el('button', 'searchpill desk-only');
@@ -2742,7 +2811,59 @@ function moreMenu() {
 }
 
 // ---------- home ----------
+function pageRow(n, where) {
+  const r = el('div', 'hrow'), ic = el('span', 'ic');
+  ic.append(itemIcon(n, 16));
+  r.append(ic, el('span', 't', n.name || 'Untitled'), el('span', 'p', where ?? pathOf(n)), el('span', 'w', ago(n.updated)));
+  r.onclick = () => open(n.id);
+  return r;
+}
+function placeCard(p) {
+  const c = el('button', 'place'), ic = el('span', 'ic');
+  c.type = 'button';
+  ic.append(placeIcon(p, 18));
+  c.append(ic, el('span', 'n', p.name), el('span', 'c', placeSummary(p)));
+  const fs = p.type === 'root' || p.type === 'section' ? kids(p.id, 'folder') : [];
+  if (fs.length) c.append(el('span', 'f', fs.map(f => f.name).join(', ')));
+  c.onclick = () => openPlace(p.id);
+  return c;
+}
+function homeHead(label, action, icon, fn) {
+  const d = el('div', 'home-h');
+  d.append(el('span', null, label));
+  if (action) { const b = el('button'); b.type = 'button'; b.append(ui(icon, 13), document.createTextNode(action)); b.onclick = fn; d.append(b); }
+  return d;
+}
+// One section or folder: what's in it, and a way to add to it.
+function renderPlace() {
+  const p = nodeOrRoot(homePlace), up = p.parent && db.nodes[p.parent];
+  const h = el('div', 'home place-view');
+  const back = el('button', 'place-back'); back.type = 'button';
+  back.append(ui('back', 15), document.createTextNode(up ? up.name : 'Home'));
+  back.onclick = () => (up ? openPlace(up.id) : goHome());
+  const top = el('div', 'place-top'), ic = el('span', 'ic'), txt = el('div', 'txt');
+  ic.append(placeIcon(p, 26));
+  txt.append(el('div', 'home-hi', p.name), el('div', 'home-date', placeSummary(p)));
+  top.append(ic, txt);
+  const acts = el('div', 'place-acts');
+  const act = (cls, icon, label, fn) => { const b = el('button', cls); b.type = 'button'; b.append(ui(icon, 15), document.createTextNode(label)); b.onclick = fn; acts.append(b); };
+  act('place-new', 'newPage', 'New page', () => add('note', p.id));
+  if (p.type !== 'folder') act('', 'folderPlus', 'New folder', () => openPalette(nameView('Name the new folder', '', name => { add('folder', p.id, name); }, [p.name])));
+  act('', 'more', 'More', () => { openPalette(); pushView(placeView(p.id)); });
+  h.append(back, top, acts);
+  const folders = kids(p.id, 'folder'), pages = kids(p.id, 'note').sort(byEdited);
+  if (folders.length) {
+    const grid = el('div', 'places');
+    folders.forEach(f => grid.append(placeCard(f)));
+    h.append(homeHead('Folders'), grid);
+  }
+  h.append(homeHead('Pages'));
+  if (!pages.length) h.append(el('div', 'home-empty', folders.length ? 'No pages outside the folders.' : 'No pages yet. Start with New page.'));
+  pages.forEach(n => { const k = kids(n.id, 'note').length; h.append(pageRow(n, k ? plural(k, 'subpage') : '')); });
+  editor.append(h);
+}
 function renderHome() {
+  if (onPlace()) { renderPlace(); return; }
   const h = el('div', 'home');
   const now = new Date(), hr = now.getHours();
   h.append(el('div', 'home-date', now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })),
@@ -2789,12 +2910,7 @@ function renderHome() {
   });
   h.append(tabs, pane);
 
-  const head = (label, action, icon, fn) => {
-    const d = el('div', 'home-h');
-    d.append(el('span', null, label));
-    if (action) { const b = el('button'); b.type = 'button'; b.append(ui(icon, 13), document.createTextNode(action)); b.onclick = fn; d.append(b); }
-    return d;
-  };
+  const head = homeHead;
   const fill = which => {
     pane.replaceChildren();
     pane.dataset.tab = which;
@@ -2827,23 +2943,14 @@ function renderHome() {
         pane.append(card);
       }
     } else if (which === 'pages') {
+      pane.append(head('Sections', 'New section', 'folderPlus', newSection));
+      const grid = el('div', 'places');
+      [...kids(null, 'section'), ...(hasUnsorted() ? [ROOT] : [])].forEach(p => grid.append(placeCard(p)));
+      pane.append(grid);
       pane.append(head('Recent', 'New page', 'plus', () => newPage()));
       const recent = notes().sort(byEdited).slice(0, 10);
       if (!recent.length) pane.append(el('div', 'home-empty', 'No pages yet. Press ⌘N or New page to write your first one.'));
       recent.forEach(n => pane.append(pageRow(n)));
-      pane.append(head('Sections', 'New section', 'folderPlus', newSection));
-      const grid = el('div', 'places');
-      [...kids(null, 'section'), ...(hasUnsorted() ? [ROOT] : [])].forEach(p => {
-        const c = el('button', 'place'), ic = el('span', 'ic');
-        c.type = 'button';
-        ic.append(placeIcon(p, 18));
-        c.append(ic, el('span', 'n', p.name), el('span', 'c', placeSummary(p)));
-        const fs = kids(p.id, 'folder');
-        if (fs.length) c.append(el('span', 'f', fs.map(f => f.name).join(', ')));
-        c.onclick = () => openPalette(placeView(p.id));
-        grid.append(c);
-      });
-      pane.append(grid);
     } else if (which === 'agents') {
       pane.append(head('Agents', 'Settings', 'settings', openSettings));
       const ag = el('div', 'places');
@@ -2861,13 +2968,6 @@ function renderHome() {
     } else {
       homeDashboards(pane, head);
     }
-  };
-  const pageRow = n => {
-    const r = el('div', 'hrow'), ic = el('span', 'ic');
-    ic.append(itemIcon(n, 16));
-    r.append(ic, el('span', 't', n.name || 'Untitled'), el('span', 'p', pathOf(n)), el('span', 'w', ago(n.updated)));
-    r.onclick = () => open(n.id);
-    return r;
   };
   fill(tab);
   editor.append(h);
@@ -3367,6 +3467,7 @@ function placeView(cid) {
 function placeActions(p) {
   const id = p.id, a = [];
   a.push({ top: true, icon: () => ui('newPage', 16), title: `New page in ${p.name}`, hint: '⌘↵', run: () => add('note', id) });
+  a.push({ top: true, icon: () => ui('right', 16), title: `Open ${p.name} on Home`, keys: 'browse show all pages', run: () => openPlace(id) });
   if (p.type !== 'folder') a.push({ top: true, icon: () => ui('folderPlus', 16), title: `New folder in ${p.name}`,
     go: () => nameView('Name the new folder', '', name => placeView(add('folder', id, name)), [p.name]) });
   if (p.type !== 'root') {
@@ -3431,6 +3532,8 @@ function folderStep(o, s) {
 }
 function newPageOptions(title) {
   // Preselect where the open page lives (or the last edited one), so ⌘N ↵ ↵ makes a sibling.
+  if (onPlace()) return { heading: title ? `Where should “${title}” go?` : 'New page in…', here: homePlace,
+    pick: id => { add('note', id, title || ''); }, pickPage: id => addSubpage(id, title) };
   const ref = db.nodes[current] || notes().sort(byEdited)[0];
   return { heading: title ? `Where should “${title}” go?` : 'New page in…', here: ref ? containerOf(ref) : undefined,
     pick: id => { add('note', id, title || ''); }, pickPage: id => addSubpage(id, title) };
