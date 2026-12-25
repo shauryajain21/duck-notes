@@ -582,6 +582,29 @@
   .pin-s { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pin-big { flex: none; font-size: 24px; font-weight: 750; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
   .fixbtn.pinchip.set { color: var(--ink); background: var(--field); }
+  /* CSV tables */
+  .prose .csvb { margin: 10px 0 16px; border-radius: 14px; background: var(--card); box-shadow: var(--lift); overflow: hidden; font-family: var(--ui-font); }
+  .prose .csvb.ProseMirror-selectednode { box-shadow: var(--lift), 0 0 0 2px color-mix(in srgb, var(--accent) 40%, transparent); }
+  .csvb-head { display: flex; align-items: center; gap: 10px; padding: 11px 14px; }
+  .csvb-info { flex: 1; min-width: 0; cursor: grab; }
+  .csvb-name { font-size: 14px; font-weight: 650; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .csvb-meta { font-size: 12px; color: var(--muted); line-height: 1.4; font-variant-numeric: tabular-nums; }
+  .csvb-find { width: 170px; height: 30px; border: 0; border-radius: 8px; background: var(--field); color: var(--ink); padding: 0 10px; font-size: 13px; outline: none; }
+  .csvb-find:focus { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent); }
+  .prose a.csvb-dl { flex: none; font-size: 12.5px; font-weight: 600; color: var(--muted); text-decoration: none; padding: 6px 8px; border-radius: 8px; }
+  .prose a.csvb-dl:hover { color: var(--ink); background: var(--rowhover); }
+  .csvb-wrap { overflow: auto; max-height: min(62vh, 620px); overscroll-behavior-x: contain; box-shadow: inset 0 1px 0 var(--line); }
+  .prose .csvb table { border-collapse: separate; border-spacing: 0; width: max-content; min-width: 100%; margin: 0; font-size: 12.5px; line-height: 1.4; }
+  .prose .csvb th { position: sticky; top: 0; z-index: 1; padding: 0; background: var(--panel); border: 0; border-bottom: 1px solid var(--line); text-align: left; }
+  .csvb th button { width: 100%; border: 0; border-radius: 0; background: none; padding: 8px 12px; text-align: inherit; font-size: 12px; font-weight: 650; color: var(--ink); white-space: nowrap; }
+  .csvb th button:hover { background: var(--rowhover); }
+  .prose .csvb td { border: 0; border-bottom: 1px solid var(--line); padding: 7px 12px; max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: top; user-select: text; }
+  .csvb tbody tr:hover td { background: var(--rowhover); }
+  .prose .csvb .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .csvb-more { display: block; width: 100%; border: 0; border-radius: 0; background: none; color: var(--muted); padding: 10px; font-size: 12.5px; font-weight: 600; }
+  .csvb-more[hidden] { display: none; }
+  body.csv-drop main { box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent); border-radius: 12px; }
+  @media (max-width: 700px) { .csvb-head { flex-wrap: wrap; } .csvb-info { flex-basis: 100%; } .csvb-find { flex: 1; width: auto; font-size: 16px; height: 36px; } }
   /* Countdown block */
   .prose .countdown { display: flex; align-items: center; gap: 18px; margin: 10px 0 16px; padding: 18px 22px; border-radius: 18px; cursor: pointer;
     background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 7%, var(--card)), var(--card)); box-shadow: var(--lift); user-select: none; }
@@ -2748,6 +2771,51 @@ function openSettings() {
   draw();
   bd.append(box); document.body.append(bd);
 }
+// ---------- CSV files ----------
+// Drop CSVs on a section, a folder or Home and each becomes a page with the file as a table. Dropped on Home they
+// go to the "Data dump" section (made if it isn't there). Dropped inside a page they land where you let go (src/csv.js).
+const DATA_DUMP = 'Data dump';
+function dataDump() {
+  const s = kids(null, 'section').find(x => x.name.trim().toLowerCase() === DATA_DUMP.toLowerCase());
+  if (s) return s.id;
+  const id = uid();
+  db.nodes[id] = { id, type: 'section', parent: null, created: Date.now(), name: DATA_DUMP };
+  return id;
+}
+async function addCsvFiles(list, parent) {
+  const files = [...list].filter(NotesEditor.csv.isCsv);
+  if (!files.length) { toast('Only CSV files can be added here. Save Excel files as CSV first.'); return; }
+  toast(files.length === 1 ? `Adding ${files[0].name}…` : `Adding ${files.length} files…`);
+  const made = [], failed = [];
+  for (const f of files) {
+    try {
+      const up = await NotesEditor.csv.upload(f), t = Date.now(), id = uid();
+      const where = parent === undefined || (parent !== null && !db.nodes[parent]) ? dataDump() : parent;
+      db.nodes[id] = { id, type: 'note', parent: where, created: t, updated: t, name: (up.name || f.name).replace(/\.(csv|tsv)$/i, ''), body: NotesEditor.csv.html(up) };
+      made.push(id);
+    } catch (e) { failed.push(`${f.name}: ${e.message}`); }
+  }
+  if (made.length) {
+    save(); render();
+    const w = nodeOrRoot(db.nodes[made[0]].parent);
+    toast(`Added ${plural(made.length, 'CSV file')} to ${w ? w.name : 'your notes'}.` + (failed.length ? ` Couldn't add ${failed.join('; ')}` : ''), 'Open', () => open(made[0]));
+  } else toast(`Couldn't add ${failed.join('; ')}`);
+}
+const dropTarget = () => (onPlace() ? homePlace : undefined);
+const hasFiles = e => [...((e.dataTransfer && e.dataTransfer.types) || [])].includes('Files');
+window.addEventListener('dragover', e => {
+  if (!hasFiles(e)) return;
+  e.preventDefault();   // without this, a file dropped beside the text would replace the whole app
+  document.body.classList.toggle('csv-drop', onHome());
+});
+window.addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('csv-drop'); });
+window.addEventListener('drop', e => {
+  document.body.classList.remove('csv-drop');
+  if (e.defaultPrevented || !hasFiles(e)) return;
+  e.preventDefault();
+  if (onHome()) addCsvFiles(e.dataTransfer.files, dropTarget());
+});
+
 // ---------- pinned pages ----------
 // node.pinned = when you pinned it. Pinned pages sit at the top of Home and of ⌘K, oldest pin first.
 const pinnedPages = () => notes().filter(n => n.pinned).sort((a, b) => a.pinned - b.pinned);
@@ -2848,6 +2916,7 @@ function renderPlace() {
   const acts = el('div', 'place-acts');
   const act = (cls, icon, label, fn) => { const b = el('button', cls); b.type = 'button'; b.append(ui(icon, 15), document.createTextNode(label)); b.onclick = fn; acts.append(b); };
   act('place-new', 'newPage', 'New page', () => add('note', p.id));
+  act('', 'csv', 'Add CSVs', () => NotesEditor.csv.pick(l => addCsvFiles(l, p.id)));
   if (p.type !== 'folder') act('', 'folderPlus', 'New folder', () => openPalette(nameView('Name the new folder', '', name => { add('folder', p.id, name); }, [p.name])));
   act('', 'more', 'More', () => { openPalette(); pushView(placeView(p.id)); });
   h.append(back, top, acts);
@@ -3339,6 +3408,7 @@ function commands() {
   const n = db.nodes[current], c = [];
   const cmd = (title, icon, keys, more) => c.push({ title, icon: () => ui(icon, 16), keys, ...more });
   cmd('New page…', 'newPage', 'create add write note', { hint: '⌘N', quick: true, go: () => placePicker(newPageOptions()) });
+  cmd('Add CSV files to Data dump', 'csv', 'csv spreadsheet data dump upload import file excel', { quick: true, run: () => NotesEditor.csv.pick(l => addCsvFiles(l)) });
   cmd('New section', 'section', 'create add', { quick: true, go: () => nameView('Name the new section', '', name => placeView(add('section', null, name))) });
   cmd('New folder…', 'folderPlus', 'create add directory', { go: () => placePicker({ heading: 'New folder in…', folders: false,
     here: n ? sectionOf(containerOf(n)) : undefined,

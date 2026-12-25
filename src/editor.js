@@ -22,6 +22,7 @@ import { AgentCallout, UserCallout, agentLogo, agentLabel, agentName } from './c
 import { CommentMark, commentHooks, commentRanges, addCommentMark, removeCommentMark, anchorByQuote, focusComment } from './comments.js';
 import { Subpage, pageHooks } from './subpage.js';
 import { Countdown, daysUntil } from './countdown.js';
+import { Csv, isCsv, csvHtml, uploadCsv, pickCsv } from './csv.js';
 
 const URL_RE = /^https?:\/\/[^\s<>"]+$/i;
 const safeUrl = u => (/^https?:\/\//i.test(u || '') ? u : '');
@@ -297,6 +298,7 @@ const SlashKeys = Extension.create({
 
 window.NotesEditor = {
   daysUntil,
+  csv: { isCsv, html: csvHtml, upload: uploadCsv, pick: pickCsv },
   BLOCKS: BLOCKS.map(({ id, label, insertOnly }) => ({ id, label, insertOnly: !!insertOnly })),
   turnInto,
   currentBlock,
@@ -319,6 +321,7 @@ window.NotesEditor = {
         UserCallout,
         Subpage,
         Countdown,
+        Csv,
         Highlight,
         RedText,
         GreyText,

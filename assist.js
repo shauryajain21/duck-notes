@@ -108,8 +108,8 @@ async function reflect(pool, day, said) {
 }
 
 // ----- reformat a page -----
-// Blocks with no prose (product cards, subpage links, images) are swapped for markers and put back.
-const BLOCK_RE = /<div data-type="(?:product-list|subpage)"[^>]*>[\s\S]*?<\/div>|!\[[^\]]*\]\([^)]*\)|<details[\s\S]*?<\/details>/g;
+// Blocks with no prose (product cards, subpage links, countdowns, CSV tables, images) are swapped for markers and put back.
+const BLOCK_RE = /<div data-type="(?:product-list|subpage|countdown|csv)"[^>]*>[\s\S]*?<\/div>|!\[[^\]]*\]\([^)]*\)|<details[\s\S]*?<\/details>/g;
 async function reformat(markdown) {
   need();
   if (typeof markdown !== 'string' || !markdown.trim()) { const e = new Error('Nothing to reformat yet.'); e.status = 400; throw e; }

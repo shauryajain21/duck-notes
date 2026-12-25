@@ -9,6 +9,7 @@ const { pickIcons } = require('./iconpick');
 const versions = require('./versions');
 const dashboards = require('./dashboards');
 const pageIcons = require('./pageicons');
+const files = require('./files');
 const scratch = require('./scratch');
 const links = require('./links');
 const assist = require('./assist');
@@ -138,6 +139,7 @@ app.put('/api/data', async (req, res, next) => {
 versions.routes(app, pool);
 dashboards.routes(app, pool);
 pageIcons.routes(app, pool, express);
+files.routes(app, pool, express);
 scratch.routes(app);
 links.routes(app);
 assist.routes(app, pool);
@@ -155,7 +157,8 @@ pool.query(`create table if not exists store (
 );
 ${versions.SCHEMA}
 ${dashboards.SCHEMA}
-${pageIcons.SCHEMA}`).then(() => {
+${pageIcons.SCHEMA}
+${files.SCHEMA}`).then(() => {
   app.listen(PORT, () => {
     console.log(`Notes listening on :${PORT}`);
     require('./quack').create(pool).start();   // Quack, the in-house agent (needs OPENAI_API_KEY)

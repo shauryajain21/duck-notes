@@ -17,7 +17,7 @@ const getClient = () => (client ||= new Anthropic());
 
 // Product cards, subpage links and agent-callout fences carry no prose, so they are swapped for markers
 // and put back afterwards.
-const BLOCK_RE = /<div data-type="(?:product-list|subpage)"[^>]*>[\s\S]*?<\/div>|^:::(?: agent[^\n]*)?$/gm;
+const BLOCK_RE = /<div data-type="(?:product-list|subpage|countdown|csv)"[^>]*>[\s\S]*?<\/div>|^:::(?: agent[^\n]*)?$/gm;
 
 class FixError extends Error {
   constructor(status, message) { super(message); this.status = status; }

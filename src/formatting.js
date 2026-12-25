@@ -4,7 +4,7 @@
 import { TextSelection } from '@tiptap/pm/state';
 import {
   Bold, Italic, Strikethrough, Code, Highlighter, Link, ChevronDown, Check, Type, Heading1, Heading2,
-  Heading3, List, ListOrdered, ListTodo, ListCollapse, TextQuote, SquareCode, Minus, FileText, Hourglass, Baseline,
+  Heading3, List, ListOrdered, ListTodo, ListCollapse, TextQuote, SquareCode, Minus, FileText, FileSpreadsheet, Hourglass, Baseline,
   MessageSquarePlus, UserRoundCheck, Orbit, Eraser, Undo2, ArrowRight, Lightbulb, Table2, ImagePlus, ChartBar,
 } from 'lucide';
 import { SPACE, priority } from './space.js';
@@ -41,6 +41,7 @@ export const BLOCKS = [
   { id: 'callout', label: 'Callout', hint: 'Box', icon: Lightbulb, keys: 'callout box note tip warning info aside highlight' },
   { id: 'code', label: 'Code', hint: '```', icon: SquareCode, keys: 'code snippet pre' },
   { id: 'image', label: 'Image', hint: 'Upload', icon: ImagePlus, keys: 'image picture photo upload screenshot', insertOnly: true },
+  { id: 'csv', label: 'CSV file', hint: 'Upload', icon: FileSpreadsheet, keys: 'csv spreadsheet data file upload excel import table', insertOnly: true },
   { id: 'table', label: 'Table', hint: '3 × 3', icon: Table2, keys: 'table grid rows columns spreadsheet', insertOnly: true },
   { id: 'hr', label: 'Divider', hint: '---', icon: Minus, keys: 'divider line hr separator rule', insertOnly: true },
   { id: 'page', label: 'Page', hint: 'Subpage', icon: FileText, keys: 'page subpage child nested embed doc', insertOnly: true },
@@ -72,6 +73,7 @@ export function turnInto(editor, id) {
     return;
   }
   if (id === 'image') { editor.chain().focus().pickImage().run(); return; }
+  if (id === 'csv') { editor.commands.pickCsv(); return; }
   if (id === 'table') { editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(); return; }
   if (id === 'page') {
     // New child page, embedded here as a block, then opened (like Notion).
@@ -146,7 +148,7 @@ function turnKeepingSelection(editor, id) {
   const onTr = ({ transaction }) => maps.push(transaction.mapping);
   editor.on('transaction', onTr);
   try { turnInto(editor, id); } finally { editor.off('transaction', onTr); }
-  if (empty || id === 'page' || id === 'hr' || id === 'table' || id === 'image') return;
+  if (empty || id === 'page' || id === 'hr' || id === 'table' || id === 'image' || id === 'csv' || id === 'countdown') return;
   let f = from, t = to;
   maps.forEach(m => { f = m.map(f, 1); t = m.map(t, -1); });
   if (t > f) editor.commands.setTextSelection({ from: f, to: t });
