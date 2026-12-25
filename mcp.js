@@ -109,7 +109,7 @@ function pathOf(nodes, n) {
 function readable(body, nodes = {}) {
   return stripComments(body)
     .replace(/<span data-mention="([a-z]+)"(?: data-task="[^"]*")?><\/span>/g, (_, a) => '@' + (AGENT_NAMES[a] || a))
-    .replace(/<div data-type="csv" data-id="([^"]*)" data-name="([^"]*)"><\/div>/g, (_, id, name) => `[CSV file: ${name.replace(/&quot;/g, '"').replace(/&amp;/g, '&')} (id ${id}); see its rows with read_csv]`)
+    .replace(/<div data-type="csv" data-id="([^"]*)" data-name="([^"]*)"><\/div>/g, (_, id, name) => `[CSV file: ${name.replace(/&quot;/g, '"').replace(/&amp;/g, '&')} (id ${id})]`)
     .replace(/<div data-type="subpage" data-id="([^"]*)"><\/div>/g, (_, id) =>
       nodes[id] ? `[Subpage: ${nodes[id].name} (id ${id})]` : '[Subpage: deleted]')
     .replace(/^::: agent (\S+)(?: (\S+))?\s*$/gm, (_, a, at) => `[Added by ${AGENT_NAMES[a] || a}${at ? ' on ' + at.slice(0, 10) : ''}]`)
@@ -503,23 +503,28 @@ function buildServer(pool, whoIsConnected) {
 
   server.registerTool('read_note', {
     title: 'Read a note',
-    description: 'Read one note in full (Markdown). Pass the note id, or its title.',
+    description: 'Read one note in full (Markdown). Pass the note id, or its title. If the page holds a CSV file, its rows are included.',
     inputSchema: { note: z.string().min(1).describe('Note id or title') },
     annotations: readOnly,
   }, wrap(async ({ note }) => {
     const nodes = await load(pool);
-    const n = findNote(nodes, note);
+    // "<note> rows 201" carries on through a long CSV file.
+    const more = note.match(/^(.+?)\s+rows\s+(\d{1,7})(?:\s*[-–]\s*\d+)?$/i);
+    let n, from = 1;
+    try { n = findNote(nodes, note); } catch (e) { if (!more) throw e; n = findNote(nodes, more[1]); from = Math.max(1, Number(more[2])); }
+    const csv = await csvTools.rowsFor(n, from);
+    if (from > 1) return `# ${n.name} (id ${n.id})${csv || '\nThere is no CSV file on this page.'}`;
     const when = n.updated ? new Date(n.updated).toISOString().replace('T', ' ').slice(0, 16) + ' UTC' : 'unknown';
     const subs = Object.values(nodes).filter(c => c.type === 'note' && c.parent === n.id);
     const subList = subs.length ? `\nSubpages: ${subs.map(c => `${c.name} (id ${c.id})`).join(', ')}` : '';
     const dates = hasDates(n) ? ` · on the calendar ${datesLabel(n.dates)}` : '';
     const open = (n.comments || []).filter(isOpenC);
     const threads = open.length ? `\n\n---\nOpen comments and tasks on this page:\n${open.map(c => formatThread(c, n)).join('\n')}` : '';
-    return `# ${n.name}\n(id ${n.id} · in ${pathOf(nodes, n)}${dates}${tagLabel(n, ' · tags ')} · last edited ${when})${subList}\n\n${readable(n.body, nodes) || '(empty)'}${threads}`;
+    return `# ${n.name}\n(id ${n.id} · in ${pathOf(nodes, n)}${dates}${tagLabel(n, ' · tags ')} · last edited ${when})${subList}\n\n${readable(n.body, nodes) || '(empty)'}${csv}${threads}`;
   }));
 
   // CSV files (list, read, add, edit): mcpcsv.js
-  mcpCsv.register(server, { pool, wrap, mutate, load, findNote, findPlace, pathOf, uid, agent, UserError, readOnly, writes });
+  const csvTools = mcpCsv.register(server, { pool, wrap, mutate, load, findNote, findPlace, pathOf, uid, agent, UserError, readOnly, writes });
 
   server.registerTool('create_note', {
     title: 'Create a note',

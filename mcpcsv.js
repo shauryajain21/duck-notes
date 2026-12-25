@@ -175,5 +175,28 @@ function register(server, { pool, wrap, mutate, load, findNote, findPlace, pathO
       return `${f.name}: ${did.join(', ')}. Now ${shape(t)} (new id ${id}).`;
     });
   }));
+
+  // The rows of the CSV files on a page, for read_note: apps keep an old tool list until they reconnect, and those have
+  // read_note but not read_csv. A page that is only its files shows up to ~45 KB; files on a written page, a taste.
+  async function rowsFor(note, from = 1) {
+    const files = [...String(note.body || '').matchAll(RE)].map(m => ({ id: m[1], name: unesc(m[2]) }));
+    if (!files.length) return '';
+    let left = String(note.body).replace(RE, '').trim() && from === 1 ? 8000 : 45000;
+    const out = [];
+    for (const f of files) {
+      let t; try { t = await open(f.id); } catch (e) { out.push(`${f.name}: ${e.message}`); continue; }
+      const lines = [];
+      for (let i = from - 1; i < t.rows.length; i++) {
+        const line = [String(i + 1), ...t.rows[i]].map(csvCell).join(',');
+        if (line.length > left && (lines.length || left < 1000)) break;
+        left -= line.length + 1; lines.push(line);
+      }
+      const end = from - 1 + lines.length;
+      out.push(`${f.name} (id ${f.id}) · ${shape(t)}. ${lines.length ? `Rows ${from}–${end}` : 'No rows shown'} ("#" is the row number, not part of the file):\n${['#', ...t.head].map(csvCell).join(',')}\n${lines.join('\n')}`
+        + (end < t.rows.length ? `\n[${many(t.rows.length - end, 'more row')}: use read_csv, or read_note with note "${note.id} rows ${end + 1}"]` : ''));
+    }
+    return '\n\n---\nCSV data on this page:\n' + out.join('\n\n');
+  }
+  return { rowsFor };
 }
 module.exports = { register };
