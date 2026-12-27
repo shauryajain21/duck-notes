@@ -41,6 +41,7 @@ function userTz(nodes) {
 const factKey = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 function wordCount(md) {
   return String(md || '')
+    .replace(/<div data-type="calendar"[\s\S]*?<\/div>/g, m => m.replace(/<[^>]*>/g, ' '))   // the text in its days counts
     .replace(/<div data-type="[^"]+"[\s\S]*?<\/div>/g, ' ')
     .replace(/```[\s\S]*?```/g, ' ')
     .replace(/https?:\/\/\S+/g, ' ')
@@ -328,6 +329,10 @@ function buildServer(pool, whoIsConnected) {
       + 'Never save secrets or one-off details.\n'
       + 'CSV files: the user keeps raw data in the "Data dump" section, as tables. Use list_csvs and read_csv to look things up there, add_csv to save a new file '
       + '(any table too big for a page), and edit_csv to add rows or fix cells.\n'
+      + 'Calendar blocks: a page can hold a week (shown as a list) or a month (shown as a table), stored as '
+      + '<div data-type="calendar" data-view="week|month" data-start="YYYY-MM-DD">, then one line per day that has something, '
+      + '<p data-day="YYYY-MM-DD" data-circle="1">text<br>more text</p> (data-circle only when the user circled the date), then </div>. '
+      + 'Change a day with edit_note on its line, or add a line for a new day. Never leave a blank line inside.\n'
       + 'Dashboards are live boards (Shopping, Money, People, and custom ones) made of items with typed fields. Use list_dashboards to see them '
       + 'and which are due a refresh, read_dashboard for items, add_dashboard_items to add or sync many at once (give each an external_id '
       + 'from its source, e.g. a transaction id, so re-syncing updates instead of duplicating), update_dashboard_item / delete_dashboard_item '

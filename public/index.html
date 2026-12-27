@@ -665,6 +665,68 @@
   .csvb-more[hidden] { display: none; }
   body.csv-drop main { box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent); border-radius: 12px; }
   @media (max-width: 700px) { .csvb-head { flex-wrap: wrap; } .csvb-info { flex-basis: 100%; } .csvb-find { flex: 1; width: auto; font-size: 16px; height: 36px; } }
+  /* Calendar block: a week as a list, a month as a table */
+  .prose .cald { container-type: inline-size; margin: 10px 0 16px; border-radius: 14px; background: var(--card); box-shadow: var(--lift); overflow: hidden; font-family: var(--ui-font); }
+  .prose .ProseMirror-focused .cald.ProseMirror-selectednode { box-shadow: var(--lift), 0 0 0 2px color-mix(in srgb, var(--accent) 40%, transparent); }
+  .cald button { border: 0; background: none; color: inherit; font: inherit; padding: 0; }
+  .cald-head { display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 16px; }
+  .cald-title { flex: 1; min-width: 0; font-size: 15px; font-weight: 650; letter-spacing: -.01em; cursor: grab; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cald-nav { display: flex; align-items: center; gap: 2px; }
+  .cald .cald-arrow { width: 28px; height: 28px; border-radius: 8px; font-size: 18px; line-height: 1; color: var(--muted); }
+  .cald .cald-now { height: 28px; padding: 0 10px; border-radius: 8px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+  .cald .cald-arrow:hover, .cald .cald-now:hover { background: var(--rowhover); color: var(--ink); }
+  .cald-seg { display: flex; padding: 2px; border-radius: 9px; background: var(--field); }
+  .cald .cald-seg button { height: 26px; padding: 0 10px; border-radius: 7px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+  .cald .cald-seg button[aria-pressed="true"] { background: var(--card); color: var(--ink); box-shadow: var(--ring), 0 1px 2px rgba(var(--shade), .08); }
+  :root[data-dark] .cald .cald-seg button[aria-pressed="true"] { background: var(--sel); }
+  .cald .cald-num { position: relative; flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
+  .cald .cald-num:hover:not(:disabled) { background: var(--rowhover); }
+  .cald .today .cald-num, .cald .today .cald-num:hover:not(:disabled) { background: var(--accent); color: var(--on-accent); }
+  .cald .today.circled .cald-num, .cald .today.circled .cald-num:hover:not(:disabled) { font-size: 11.5px; background: radial-gradient(circle, var(--accent) 10px, transparent 10.6px); }
+  .cald-ring { position: absolute; left: -5px; top: -4px; width: 36px; height: 34px; color: var(--ink); opacity: 0; pointer-events: none; }
+  .cald .circled .cald-ring { opacity: 1; }
+  .cald .drawing .cald-ring path { stroke-dasharray: 100; animation: cald-draw .42s ease-out; }
+  @keyframes cald-draw { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+  .cald-in { display: grid; min-width: 0; }
+  .cald-in::after { content: attr(data-v) ' '; visibility: hidden; pointer-events: none; }
+  .cald-in::after, .cald-in textarea { grid-area: 1 / 1; min-width: 0; width: 100%; margin: 0; padding: 0; border: 0; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .cald-in textarea { display: block; height: 100%; background: none; color: var(--ink); outline: none; resize: none; overflow: hidden; border-radius: 0; }
+  .cald-in textarea::placeholder { color: var(--muted); opacity: 0; }
+  .cald-day { cursor: text; }
+  .cald-day:hover textarea::placeholder { opacity: .6; } .cald-in textarea:focus::placeholder { opacity: .8; }
+  .cald.week .cald-body { padding: 0 6px 8px; }
+  .cald.week .cald-day { display: flex; align-items: flex-start; gap: 12px; padding: 7px 10px; border-radius: 9px; position: relative; }
+  .cald.week .cald-day::before { content: ''; position: absolute; left: 10px; right: 10px; top: 0; height: 1px; background: var(--line); }
+  .cald.week .cald-day:hover, .cald.week .cald-day:focus-within { background: var(--rowhover); }
+  .cald-when { flex: none; display: flex; align-items: center; gap: 10px; width: 74px; }
+  .cald-wd { font-size: 13px; color: var(--muted); } .cald .today .cald-wd { color: var(--ink); font-weight: 600; }
+  .cald.week .cald-in { flex: 1; font-size: 14.5px; line-height: 22px; padding: 2px 0; }
+  .cald-names { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); font-size: 11.5px; font-weight: 600; color: var(--muted); }
+  .cald-names > div { padding: 0 0 6px 11px; }
+  .cald.month .cald-body { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px; padding-top: 1px; background: var(--line); }
+  .cald.month .cald-day { display: flex; flex-direction: column; gap: 4px; min-height: 92px; padding: 6px 7px 8px; background: var(--card); }
+  .cald.month .weekend { background: color-mix(in srgb, var(--ink) 2%, var(--card)); }
+  .cald.month .cald-day:hover, .cald.month .cald-day:focus-within { background: color-mix(in srgb, var(--ink) 4.5%, var(--card)); }
+  .cald.month .other .cald-num span, .cald.month .other .cald-in { opacity: .45; }
+  .cald.month .cald-day .cald-in { flex: 1; font-size: 12.5px; line-height: 17px; padding: 0 2px; }
+  .cald-panel { display: none; }
+  .cald-panel-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; font-size: 13px; font-weight: 650; }
+  .cald .cald-circle { padding: 6px 10px; margin-right: -8px; border-radius: 8px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+  /* Too narrow to write in the cells (phone, split view): tap a day and write under the table. */
+  @container (max-width: 540px) {
+    .cald-names > div { padding: 0 0 6px; text-align: center; }
+    .cald.month .cald-day { align-items: center; min-height: 50px; padding: 7px 0 4px; cursor: pointer; }
+    .cald.month .cald-num { pointer-events: none; }
+    .cald.month .cald-day .cald-in { display: none; }
+    .cald.month .has::after { content: ''; width: 5px; height: 5px; border-radius: 50%; background: var(--muted); }
+    .cald.month .cald-day.picked { background: color-mix(in srgb, var(--ink) 8%, var(--card)); }
+    .cald-panel { display: block; padding: 10px 16px 14px; box-shadow: 0 -1px 0 var(--line); }
+    .cald-panel .cald-in { min-height: 44px; font-size: 14.5px; line-height: 22px; }
+    .cald-panel textarea::placeholder { opacity: .7; }
+  }
+  @container (max-width: 400px) { .cald-head { flex-wrap: wrap; } .cald-title { flex-basis: 55%; } .cald-seg { width: 100%; } .cald .cald-seg button { flex: 1; height: 32px; } .cald .cald-arrow { width: 38px; height: 36px; } }
+  @media (hover: none) { .cald.week .cald-in, .cald-panel .cald-in { font-size: 16px; } .cald.week .today textarea::placeholder { opacity: .6; } }
+  @media (prefers-reduced-motion: reduce) { .cald .drawing .cald-ring path { animation: none; } }
   /* Countdown block */
   .prose .countdown { display: flex; align-items: center; gap: 18px; margin: 10px 0 16px; padding: 18px 22px; border-radius: 18px; cursor: pointer;
     background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 7%, var(--card)), var(--card)); box-shadow: var(--lift); user-select: none; }
@@ -2289,6 +2351,9 @@ function mergeById(base, mine, theirs, mergeItem) {
 // Text, line by line (diff3): changes in different places both land; if both changed the same lines,
 // this device's lines come first, then the server's, so nothing is lost.
 function mergeText(base, mine, theirs) {
+  return window.NotesEditor ? NotesEditor.mergeCalendars(base, mine, theirs, mergeLines) : mergeLines(base, mine, theirs);
+}
+function mergeLines(base, mine, theirs) {
   const B = String(base || '').split('\n'), M = String(mine || '').split('\n'), T = String(theirs || '').split('\n');
   if (B.length * Math.max(M.length, T.length) > 4e6) return mine;  // huge page: don't stall the app
   const match = (a, b) => {  // LCS: for each line of a, the index of its matching line in b (or -1)
@@ -2422,7 +2487,7 @@ function ago(t) {
   if (s < 86400) return Math.floor(s / 3600) + ' h ago';
   return new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 }
-const words = s => (s || '').trim().split(/\s+/).filter(Boolean).length;
+const words = s => (s || '').replace(/<[^>]*>/g, ' ').trim().split(/\s+/).filter(Boolean).length;
 
 // ---------- places and actions ----------
 // Unsorted is the place for anything that isn't in a section.
@@ -3411,7 +3476,7 @@ function plainOf(n) {
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/^\s{0,3}(#{1,6}|>|[-*+]( \[[ xX]\])?|\d+[.)])\s+/gm, '')
     .replace(/[*_`~]+/g, '')
-    .replace(/&nbsp;/g, ' ')
+    .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
     .replace(/\s+/g, ' ').trim();
   plainCache.set(n.id, { body: n.body, text });
   return text;
@@ -4053,7 +4118,7 @@ function refreshSplit() {
   if (!splitId) return;
   const n = db.nodes[splitId];
   if (!n) { closeSplit(); return; }
-  if (splitEd && !splitEd.isFocused && splitEd.storage.markdown.getMarkdown() !== (n.body || '')) splitEd.commands.setContent(n.body || '');
+  if (splitEd && !splitEd.view.dom.contains(document.activeElement) && splitEd.storage.markdown.getMarkdown() !== (n.body || '')) splitEd.commands.setContent(NotesEditor.healCalendars(n.body || ''));
   const name = splitPane && splitPane.querySelector('.split-name'); if (name) name.textContent = n.name || 'Untitled';
 }
 

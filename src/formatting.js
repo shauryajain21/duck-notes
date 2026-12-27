@@ -5,10 +5,11 @@ import { TextSelection } from '@tiptap/pm/state';
 import {
   Bold, Italic, Strikethrough, Code, Highlighter, Link, ChevronDown, Check, Type, Heading1, Heading2,
   Heading3, List, ListOrdered, ListTodo, ListCollapse, TextQuote, SquareCode, Minus, FileText, FileSpreadsheet, Hourglass, Baseline,
-  MessageSquarePlus, UserRoundCheck, Orbit, Eraser, Undo2, ArrowRight, Lightbulb, Table2, ImagePlus, ChartBar,
+  MessageSquarePlus, UserRoundCheck, Orbit, Eraser, Undo2, ArrowRight, Lightbulb, Table2, ImagePlus, ChartBar, CalendarDays, CalendarRange,
 } from 'lucide';
 import { SPACE, priority } from './space.js';
 import { pageHooks } from './subpage.js';
+import { insertCalendar } from './calendar.js';
 import { commentHooks } from './comments.js';
 import { agentLogo } from './callout.js';
 
@@ -45,6 +46,8 @@ export const BLOCKS = [
   { id: 'table', label: 'Table', hint: '3 × 3', icon: Table2, keys: 'table grid rows columns spreadsheet', insertOnly: true },
   { id: 'hr', label: 'Divider', hint: '---', icon: Minus, keys: 'divider line hr separator rule', insertOnly: true },
   { id: 'page', label: 'Page', hint: 'Subpage', icon: FileText, keys: 'page subpage child nested embed doc', insertOnly: true },
+  { id: 'calweek', label: 'Week calendar', hint: 'List', icon: CalendarRange, keys: 'calendar calender week list days planner schedule agenda plan date', insertOnly: true },
+  { id: 'calmonth', label: 'Month calendar', hint: 'Table', icon: CalendarDays, keys: 'calendar calender month table grid days planner schedule plan date', insertOnly: true },
   { id: 'countdown', label: 'Countdown', hint: 'Days until', icon: Hourglass, keys: 'countdown days until left deadline timer date widget event launch', insertOnly: true },
 ];
 
@@ -64,6 +67,7 @@ export function currentBlock(editor) {
 // Convert the block under the cursor: unwrap lists/quotes/code first, then apply the new type.
 export function turnInto(editor, id) {
   if (id === 'hr') { editor.chain().focus().setHorizontalRule().run(); return; }
+  if (id === 'calweek' || id === 'calmonth') { insertCalendar(editor, id === 'calmonth' ? 'month' : 'week'); return; }
   if (id === 'countdown') {
     const { $from } = editor.state.selection;
     const empty = $from.parent.isTextblock && $from.parent.content.size === 0 && $from.depth >= 1;
@@ -148,7 +152,7 @@ function turnKeepingSelection(editor, id) {
   const onTr = ({ transaction }) => maps.push(transaction.mapping);
   editor.on('transaction', onTr);
   try { turnInto(editor, id); } finally { editor.off('transaction', onTr); }
-  if (empty || id === 'page' || id === 'hr' || id === 'table' || id === 'image' || id === 'csv' || id === 'countdown') return;
+  if (empty || BLOCKS.some(b => b.id === id && b.insertOnly)) return;
   let f = from, t = to;
   maps.forEach(m => { f = m.map(f, 1); t = m.map(t, -1); });
   if (t > f) editor.commands.setTextSelection({ from: f, to: t });

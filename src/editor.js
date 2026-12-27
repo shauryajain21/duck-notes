@@ -22,6 +22,7 @@ import { AgentCallout, UserCallout, agentLogo, agentLabel, agentName } from './c
 import { CommentMark, commentHooks, commentRanges, addCommentMark, removeCommentMark, anchorByQuote, focusComment } from './comments.js';
 import { Subpage, pageHooks } from './subpage.js';
 import { Countdown, daysUntil } from './countdown.js';
+import { Calendar, healCalendars, mergeCalendars } from './calendar.js';
 import { Csv, isCsv, csvHtml, uploadCsv, pickCsv } from './csv.js';
 
 const URL_RE = /^https?:\/\/[^\s<>"]+$/i;
@@ -297,6 +298,8 @@ const SlashKeys = Extension.create({
 });
 
 window.NotesEditor = {
+  healCalendars,
+  mergeCalendars,
   daysUntil,
   csv: { isCsv, html: csvHtml, upload: uploadCsv, pick: pickCsv },
   BLOCKS: BLOCKS.map(({ id, label, insertOnly }) => ({ id, label, insertOnly: !!insertOnly })),
@@ -321,6 +324,7 @@ window.NotesEditor = {
         UserCallout,
         Subpage,
         Countdown,
+        Calendar,
         Csv,
         Highlight,
         RedText,
@@ -365,7 +369,7 @@ window.NotesEditor = {
         }),
         Markdown.configure({ html: true, tightLists: true, linkify: true, breaks: true, transformPastedText: true }),
       ],
-      content: markdown || '',
+      content: healCalendars(markdown || ''),
       // Keep the caret clear of the phone keyboard bar (about 50px) when scrolling it into view.
       editorProps: { scrollMargin: { top: 16, bottom: 72, left: 0, right: 0 }, scrollThreshold: { top: 16, bottom: 72, left: 0, right: 0 } },
       onUpdate: ({ editor }) => onChange(editor.storage.markdown.getMarkdown()),
