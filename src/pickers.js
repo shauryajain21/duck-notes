@@ -6,6 +6,7 @@ import { Node, Extension } from '@tiptap/core';
 import { Plugin } from '@tiptap/pm/state';
 import { agentLogo, agentName } from './callout.js';
 import { commentHooks } from './comments.js';
+import { itemType, indentAcross, indentLine, outdent, outdentAcross } from './indent.js';
 
 export const AGENT_PICKS = [['claude', 'Claude'], ['quack', 'Quack'], ['instinct', 'Instinct'], ['grok', 'Grok']];
 const cleanAgent = a => (AGENT_PICKS.some(([w]) => w === a) ? a : 'claude');
@@ -201,19 +202,25 @@ export const SubListChoice = Extension.create({
         const editor = this.editor;
         if (editor.isActive('table')) return false;                       // tables: next cell
         if (editor.isActive('codeBlock')) { editor.view.dispatch(editor.state.tr.insertText('  ')); return true; }
-        if (editor.isActive('taskItem')) { editor.commands.sinkListItem('taskItem'); return true; }
-        if (editor.isActive('listItem')) {
-          if (editor.can().sinkListItem('listItem')) { editor.chain().focus().sinkListItem('listItem').run(); showChoice(editor); }
-          return true;
-        }
+        const { state, view } = editor, type = itemType(state);           // the innermost item, so mixed lists work
+        if (indentLine(state, view.dispatch)) return true;
+        if (!type) return true;
+        if (editor.can().sinkListItem(type)) editor.chain().focus().sinkListItem(type).run();
+        else if (!indentAcross(state, view.dispatch)) return true;
+        if (type === 'listItem') showChoice(editor);
         return true;
       },
       'Shift-Tab': () => {
         const editor = this.editor;
         if (editor.isActive('table')) return false;                       // tables: previous cell
-        if (editor.isActive('taskItem')) { editor.commands.liftListItem('taskItem'); return true; }
-        if (editor.isActive('listItem')) { editor.commands.liftListItem('listItem'); return true; }
+        outdent(editor.state, editor.view.dispatch);
         return true;
+      },
+      // Enter on an empty line of a mixed list steps out one level, like in any other list.
+      Enter: () => {
+        const { state, view } = this.editor, { $from, empty } = state.selection;
+        if (!empty || $from.parent.content.size || $from.index(-1) || $from.node(-1).childCount > 1) return false;
+        return !!itemType(state) && outdentAcross(state, view.dispatch);
       },
     };
   },

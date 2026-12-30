@@ -20,6 +20,7 @@ import { AgentMention, SubListChoice, mentionMenu, emojiMenu } from './pickers.j
 import { BLOCKS, turnInto, currentBlock, attachSelectionToolbar, attachTouchToolbar, slashMenu, assistHooks } from './formatting.js';
 import { AgentCallout, UserCallout, agentLogo, agentLabel, agentName } from './callout.js';
 import { CommentMark, commentHooks, commentRanges, addCommentMark, removeCommentMark, anchorByQuote, focusComment } from './comments.js';
+import { MixedLists } from './indent.js';
 import { Subpage, pageHooks } from './subpage.js';
 import { Countdown, daysUntil } from './countdown.js';
 import { Calendar, healCalendars, mergeCalendars } from './calendar.js';
@@ -345,6 +346,7 @@ window.NotesEditor = {
           ] },
         }),
         TaskList,
+        MixedLists,
         TaskItem.configure({ nested: true }),
         Image,
         LinkChip.configure({ autolink: true, linkOnPaste: true, openOnClick: false }),
