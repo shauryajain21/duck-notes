@@ -1628,6 +1628,81 @@
   .net-link { font-size: 13px; display: inline-block; margin-bottom: 6px; }
   .net-none { margin-bottom: 6px; }
   .net-more { margin-top: 10px; }
+  .dash:has(.nt-table) { max-width: 1360px; }
+  .nt-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; }
+  .nt-search { flex: 1 1 220px; max-width: 320px; min-width: 0; height: 34px; border: 0; border-radius: 10px; background: var(--field); color: var(--ink); padding: 0 12px; font: inherit; font-size: 13px; outline: none; }
+  .nt-sel { height: 34px; max-width: 190px; border: 0; border-radius: 10px; background: var(--field); color: var(--ink); padding: 0 8px; font: inherit; font-size: 13px; outline: none; cursor: pointer; }
+  .nt-sel.on { background: color-mix(in srgb, var(--dc) 14%, var(--card)); }
+  .nt-sel option { background: var(--card); color: var(--ink); }
+  .nt-search:focus-visible, .nt-sel:focus-visible { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent); }
+  .nt-count { margin-left: auto; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .nt-sort { display: none; }
+  /* overflow: clip (not hidden) keeps the rounded corners without breaking the sticky header */
+  .nt-box { container: net-table / inline-size; }
+  .nt-card { background: var(--card); border-radius: 14px; box-shadow: var(--lift); overflow: clip; }
+  .nt-table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: 13px; }
+  .nt-table th { position: sticky; top: 0; z-index: 2; padding: 0; background: var(--panel); border-bottom: 1px solid var(--line); text-align: left; font-weight: 600; }
+  .nt-table th button { display: flex; align-items: center; gap: 4px; width: 100%; height: 34px; padding: 0 10px; border: 0; border-radius: 0; background: none; color: var(--muted); font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .nt-table th button:hover, .nt-table th[aria-sort] button { color: var(--ink); }
+  .nt-table th button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .nt-table th button::after { content: '↓'; font-size: 11px; opacity: 0; }
+  .nt-table th[aria-sort] button::after { opacity: 1; }
+  .nt-table th[aria-sort="ascending"] button::after { content: '↑'; }
+  .nt-table td { height: 38px; padding: 4px 10px; border-bottom: 1px solid color-mix(in srgb, var(--line) 65%, transparent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nt-table tbody tr { cursor: pointer; }
+  .nt-table tbody tr:hover { background: var(--rowhover); }
+  .nt-table tbody tr:last-child td { border-bottom: 0; }
+  .nt-table th:first-child button, .nt-table td:first-child { padding-left: 16px; }
+  .nt-table .c-tier { width: 74px; } .nt-table .c-city { width: 13%; } .nt-table .c-org { width: 15%; }
+  .nt-table .c-meetings { width: 92px; } .nt-table .c-last { width: 108px; } .nt-table .c-known { width: 108px; }
+  .nt-table .c-status { width: 108px; } .nt-table .c-email { width: 19%; }
+  .nt-table th.c-meetings button { flex-direction: row-reverse; justify-content: flex-start; }
+  .nt-table td.c-meetings { text-align: right; }
+  .nt-table td.c-meetings, .nt-table td.c-last, .nt-table td.c-known { font-variant-numeric: tabular-nums; }
+  .nt-table td.c-known, .nt-table td.c-email { color: var(--muted); }
+  .nt-table td.c-email a { color: inherit; text-decoration: none; }
+  .nt-table td.c-email a:hover { color: var(--ink); text-decoration: underline; }
+  .nt-name { display: block; width: 100%; padding: 0; border: 0; background: none; color: var(--ink); font-size: 13.5px; font-weight: 600; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nt-name:hover { background: none; }
+  .nt-name:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; border-radius: 4px; }
+  .nt-name.vague { font-weight: 450; font-size: 13px; color: var(--muted); }
+  .nt-sub { display: none; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+  .nt-nil { color: var(--muted); opacity: .45; }
+  .nt-tier { display: inline-block; font-size: 11.5px; font-weight: 600; line-height: 19px; padding: 0 8px; border-radius: 999px; background: var(--field); color: var(--muted); }
+  .nt-tier.t1 { background: color-mix(in srgb, var(--dc) 24%, var(--card)); color: color-mix(in srgb, var(--dc) 55%, var(--ink)); }
+  .nt-tier.t2 { background: color-mix(in srgb, var(--dc) 11%, var(--card)); color: color-mix(in srgb, var(--dc) 55%, var(--ink)); }
+  .nt-status { font-size: 12.5px; color: var(--muted); }
+  .nt-status::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; background: #22c55e; vertical-align: 1px; }
+  .nt-status.wait::before { background: #f59e0b; }
+  .nt-status.none::before { background: var(--line); }
+  /* Suggested people: the status turns into a Confirm button on hover or keyboard focus (always, on touch screens) */
+  .nt-ok { display: inline-flex; align-items: center; gap: 3px; height: 24px; padding: 0 9px; border: 0; border-radius: 999px; font-size: 12px; font-weight: 600; background: rgba(22, 163, 74, .1); color: #15803d; }
+  .nt-ok:hover { background: rgba(22, 163, 74, .18); }
+  .nt-table tr:not(:hover):not(:focus-within) .nt-ok { position: absolute; opacity: 0; pointer-events: none; }
+  .nt-table tr:hover .nt-ok ~ .nt-status, .nt-table tr:focus-within .nt-ok ~ .nt-status { display: none; }
+  @media (hover: none) {
+    .nt-table tr:not(:hover):not(:focus-within) .nt-ok { position: static; opacity: 1; pointer-events: auto; }
+    .nt-table .nt-ok ~ .nt-status { display: none; }
+  }
+  :root[data-dark] .nt-ok { color: #4ade80; background: rgba(74, 222, 128, .12); }
+  .nt-table td.nt-empty { padding: 36px 20px; text-align: center; color: var(--muted); font-size: 13.5px; }
+  .nt-empty .dash-btn { margin-top: 12px; }
+  @container net-table (max-width: 960px) { .nt-table .c-known { display: none; } }
+  @container net-table (max-width: 840px) { .nt-table .c-email { display: none; } .nt-table .c-city, .nt-table .c-org { width: 18%; } }
+  /* Narrow: name with the details underneath, tier and status beside it; sorting moves to a menu */
+  @container net-table (max-width: 660px) {
+    .nt-table .c-city, .nt-table .c-org, .nt-table .c-meetings, .nt-table .c-last { display: none; }
+    .nt-table td { height: 52px; padding-top: 7px; padding-bottom: 7px; }
+    .nt-table th:first-child button, .nt-table td:first-child { padding-left: 14px; }
+    .nt-table .c-tier { width: 66px; } .nt-table .c-status { width: 104px; }
+    .nt-table th button, .nt-table td { padding-left: 6px; padding-right: 6px; }
+    .nt-sub { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; line-height: 1.35; }
+    .nt-sort { display: block; }
+    .nt-search { flex-basis: 100%; max-width: none; }
+    .nt-search, .nt-sel { height: 38px; font-size: 16px; }
+    .nt-sel { flex: 1 1 40%; max-width: none; min-width: 0; }
+    .nt-count { flex-basis: 100%; margin: 2px 2px 0; }
+  }
   /* custom */
   .dash-table { --cols: 3; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
   .dt-row { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 12px; padding: 11px 16px; border-top: 1px solid var(--line); font-size: 13.5px; cursor: pointer; }
@@ -1701,6 +1776,8 @@
     /* Bigger tap targets for small pills and chips */
     .dash-pill { padding: 7px 13px; font-size: 13px; }
     .dash-seg button { padding: 8px 13px; }
+    .net-tabs .dash-seg { width: 100%; }
+    .net-tabs .dash-seg button { flex: 1 1 auto; padding: 8px 4px; white-space: nowrap; }
     .dash-chip.link { padding: 6px 11px; }
     .shop-buy { height: 28px; padding: 0 10px; }
     .dash-sheet .tx-t { white-space: normal; }
@@ -6191,7 +6268,14 @@ async function renderDash(id) {
 function redrawDash() {
   const wrap = editor.querySelector('.dash');
   const d = dashById(dashId);
-  if (wrap && d) { const y = editor.scrollTop; drawDash(wrap, d, dashState.items[dashId] || []); editor.scrollTop = y; }
+  if (!wrap || !d) return;
+  // A redraw (yours, or an agent's update coming in) keeps your place, and the cursor in a search box marked data-keep.
+  const y = editor.scrollTop, on = document.activeElement, keep = wrap.contains(on) && on.dataset.keep;
+  const sel = keep && on.type === 'search' ? [on.selectionStart, on.selectionEnd] : null;
+  drawDash(wrap, d, dashState.items[dashId] || []);
+  const back = keep && wrap.querySelector(`[data-keep="${keep}"]`);
+  if (back) { back.focus({ preventScroll: true }); if (sel) back.setSelectionRange(...sel); }
+  editor.scrollTop = y;
 }
 async function reloadDash(id = dashId) {
   if (!id) return;
@@ -6667,28 +6751,54 @@ const NET_PERSON_KEYS = ['person', 'tier', 'context', 'location', 'known_since',
 const NET_MOMENT_KEYS = ['person', 'date', 'moment', 'notes', 'source'];
 const netSlug = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const netNames = s => String(s || '').split(/\s*[,;]\s*|\s+&\s+/).map(x => x.trim()).filter(Boolean);
+// The city is the "location" field (agents may call it "city"), or a "City: X" that starts the notes.
+// Keep in step with notesCity in dashboards.js.
+function netNotesCity(notes) {
+  const m = String(notes || '').match(/^\s*City:[^\S\n]*((?:\b(?:St|Ste|Mt|Ft)\.\s|[^.\n;|·]|\.(?!\s|$))+)/i);
+  const c = m ? m[1].trim().replace(/\b([A-Z]\.[A-Z])$/, '$1.').slice(0, 80) : '';
+  return /^(unknown|n\/?a|none|\?+|-+)$/i.test(c) ? '' : c;
+}
+// What the table shows: dedicated fields when the dashboard has them, otherwise read from notes like
+// "Inner circle: 251 meetings, last met 2026-12-10. From Google Calendar. name@example.com".
+function netFacts(i) {
+  const notes = String(i.notes || '');
+  const pick = (v, re) => { const m = v != null && v !== '' ? [0, String(v)] : notes.match(re); return m ? m[1] : ''; };
+  const mail = /([\w.+'-]+@[\w-]+(?:\.[\w-]+)+)/;
+  const met = pick(i.meetings, /(\d[\d,]*)\s+meetings?\b/i).replace(/,/g, '');
+  return {
+    city: String(i.city || i.location || '').trim() || netNotesCity(notes),
+    email: pick(i.email, mail) || (String(i.person || '').match(mail) || [])[1] || '',
+    meetings: met !== '' && Number.isFinite(Number(met)) ? Number(met) : null,
+    lastMet: pick(i.last_met, /last met (?:on )?(\d{4}-\d{2}-\d{2})/i),
+  };
+}
 function netModel(items) {
   const dateOf = i => i.date || String(i._at || '').slice(0, 10);
-  const people = {}, moments = [];
+  // Everyone gets their own entry, even two people with the same first name; moments find people by name.
+  const all = [], people = {}, moments = [];
   items.forEach(i => {
     const kind = i.kind || (i.moment ? 'Moment' : 'Person');
     if (kind === 'Moment') { moments.push({ ...i, _date: dateOf(i), _names: netNames(i.person) }); return; }
-    const name = String(i.person || '').trim();
-    if (!name) return;
-    people[name.toLowerCase()] = { name, item: i, tier: NET_TIERS.some(t => t[0] === i.tier) ? i.tier : null, suggested: i.status === 'Suggested', moments: [], last: '' };
+    const facts = netFacts(i), given = String(i.person || '').trim(), name = given || facts.email;
+    const p = { name: name || 'No name', vague: !given || given.includes('@') || /^(unnamed|unknown)\b/i.test(given), ...facts,
+      item: i, tier: NET_TIERS.some(t => t[0] === i.tier) ? i.tier : null, suggested: i.status === 'Suggested', moments: [], last: '' };
+    all.push(p);
+    if (name) people[name.toLowerCase()] = p;
   });
   moments.sort((a, b) => b._date.localeCompare(a._date) || String(b._at).localeCompare(String(a._at)));
   moments.forEach(m => m._names.forEach(n => {
-    const p = people[n.toLowerCase()] ||= { name: n, item: null, tier: null, suggested: false, moments: [], last: '' };
+    let p = people[n.toLowerCase()];
+    if (!p) all.push(p = people[n.toLowerCase()] = { name: n, vague: n.includes('@'), ...netFacts({ person: n }), item: null, tier: null, suggested: false, moments: [], last: '' });
     p.moments.push(m);
     if (m._date > p.last) p.last = m._date;
   }));
-  return { people: Object.values(people), moments };
+  return { people: all, moments };
 }
 function netPersonForm(d, p, defaults = {}) {
   const item = p && p.item;
   openItemForm(d, item, { kind: 'Person', status: 'Confirmed', known_since: '', ...(p && !item ? { person: p.name } : {}), ...defaults }, {
     keys: NET_PERSON_KEYS, title: item ? `Edit ${p.name}` : 'Add a person',
+    placeholders: p && p.city && !item?.location && !item?.city ? { location: `${p.city} (from the notes)` } : {},
     extra: data => (data.person ? { external_id: 'person:' + netSlug(data.person) } : {}),
   });
 }
@@ -6869,29 +6979,31 @@ function drawNetwork(body, d, items) {
   const unplaced = people.filter(p => !p.tier && !p.suggested);
   const inTier = k => placed.filter(p => p.tier === k);
   const year = t.slice(0, 4);
+  if (!items.length) { body.append(emptyState(d, 'No one here yet. Add your inner circle, then let agents fill in the rest as suggestions.', 'Add a person')); return; }
+  const tab = dashState.tab[d.id] || 'table';
+  const bar = el('div', 'dash-toolbar net-tabs');
+  bar.append(segmented([['table', 'Table'], ['tiers', 'Tiers'], ['timeline', `Timeline · ${moments.length}`], ['review', `To review · ${review.length}`]], tab, v => { dashState.tab[d.id] = v; redrawDash(); }));
+  body.append(bar);
+  if (tab === 'table') { drawNetTable(body, d, people); return; }
+
   body.append(stats([
     ...NET_TIERS.map(([k, label]) => [k, String(inTier(k).length), label.toLowerCase()]),
     ['Moments', String(moments.length), `${moments.filter(m => m._date.startsWith(year)).length} in ${year}`],
     ['To review', String(review.length), review.length ? 'suggested by agents' : 'nothing waiting'],
   ]));
-  if (!items.length) { body.append(emptyState(d, 'No one here yet. Add your inner circle, then let agents fill in the rest as suggestions.', 'Add a person')); return; }
-
-  // Rings + recent moments.
-  const ringCard = el('div', 'dash-card');
-  const rh = el('div', 'dash-card-h'); rh.append(el('span', null, 'Your circles'), el('span', 'sub', 'closer = inner ring · ring colour = last moment'));
-  ringCard.append(rh, netRings(d, placed));
-  const recent = el('div', 'dash-card');
-  const mh = el('div', 'dash-card-h'); mh.append(el('span', null, 'Recent moments'), el('span', 'sub', plural(moments.length, 'moment')));
-  recent.append(mh);
-  if (!moments.length) recent.append(el('div', 'dash-none', 'No moments yet. Open someone and log one.'));
-  moments.slice(0, 6).forEach(m => recent.append(netMomentRow(d, m)));
-  const two = el('div', 'dash-two'); two.append(ringCard, recent);
-  body.append(two);
-
-  const tab = dashState.tab[d.id] || 'tiers';
-  const bar = el('div', 'dash-toolbar');
-  bar.append(segmented([['tiers', 'Tiers'], ['timeline', `Timeline · ${moments.length}`], ['review', `To review · ${review.length}`]], tab, v => { dashState.tab[d.id] = v; redrawDash(); }));
-  body.append(bar);
+  if (tab === 'tiers') {
+    // Rings + recent moments.
+    const ringCard = el('div', 'dash-card');
+    const rh = el('div', 'dash-card-h'); rh.append(el('span', null, 'Your circles'), el('span', 'sub', 'closer = inner ring · ring colour = last moment'));
+    ringCard.append(rh, netRings(d, placed));
+    const recent = el('div', 'dash-card');
+    const mh = el('div', 'dash-card-h'); mh.append(el('span', null, 'Recent moments'), el('span', 'sub', plural(moments.length, 'moment')));
+    recent.append(mh);
+    if (!moments.length) recent.append(el('div', 'dash-none', 'No moments yet. Open someone and log one.'));
+    moments.slice(0, 6).forEach(m => recent.append(netMomentRow(d, m)));
+    const two = el('div', 'dash-two'); two.append(ringCard, recent);
+    body.append(two);
+  }
 
   if (tab === 'timeline') {
     if (!moments.length) { body.append(el('div', 'dash-none', 'Nothing logged yet.')); return; }
@@ -6940,6 +7052,152 @@ function drawNetwork(body, d, items) {
     body.append(grid);
   }
 }
+async function netConfirm(d, p) {
+  try {
+    await dashApi(`/${d.id}/items/${p.item.id}`, { method: 'PUT', body: { status: 'Confirmed' } });
+    toast(`Added ${p.name} to ${p.tier || 'your network'}.`);
+    await reloadDash(d.id);
+  } catch (err) { toast(err.message); }
+}
+// The table: everyone on one sortable, searchable list. Click a row to open the person.
+const NET_COLS = [
+  // key, heading, value to sort by, first direction (1 = A to Z / smallest first)
+  ['name', 'Name', p => p.name.toLowerCase(), 1],
+  ['tier', 'Tier', p => p.tier || '', 1],
+  ['city', 'City', p => p.city.toLowerCase(), 1],
+  ['org', 'Org / context', p => String(p.item?.context || '').toLowerCase(), 1],
+  ['meetings', 'Meetings', p => p.meetings ?? '', -1],
+  ['last', 'Last met', p => netLastMet(p), -1],
+  ['known', 'Known since', p => p.item?.known_since || '', 1],
+  ['status', 'Status', p => netStatus(p), 1],
+  ['email', 'Email', p => p.email.toLowerCase(), 1],
+];
+const NET_PAGE = 500;  // rows drawn at once
+const netStatus = p => (!p.item ? 'Not added' : p.suggested ? 'Suggested' : 'Confirmed');
+// The later of "last met" in the notes and the latest moment (planned ones don't count).
+const netLastMet = p => [p.lastMet, ...p.moments.map(m => m._date).filter(x => x <= today())].reduce((a, b) => (b > a ? b : a), '');
+function netSorted(list, key, dir) {
+  const val = NET_COLS.find(c => c[0] === key)[2];
+  const cmp = (a, b) => (typeof a === 'number' && typeof b === 'number' ? a - b : String(a).localeCompare(String(b)));
+  return list.map(p => ({ p, v: val(p) })).sort((a, b) =>
+    (key === 'name' ? a.p.vague - b.p.vague : 0)               // real names before bare emails
+    || (a.v === '') - (b.v === '')                             // blanks last, either way round
+    || cmp(a.v, b.v) * dir
+    || (b.p.meetings || 0) - (a.p.meetings || 0) || a.p.vague - b.p.vague || a.p.name.localeCompare(b.p.name)).map(x => x.p);
+}
+function drawNetTable(body, d, people) {
+  const st = dashState.filter[d.id + ':table'] ||= { q: '', tier: '', city: '', status: '', sort: 'tier', dir: 1, all: false };
+  const box = el('div', 'nt-box'), tools = el('div', 'nt-tools');
+  const search = el('input', 'nt-search'); search.type = 'search'; search.placeholder = 'Search name, email, city, org…'; search.value = st.q;
+  search.setAttribute('aria-label', 'Search people'); search.dataset.keep = 'net-search';
+  search.oninput = () => { st.q = search.value; draw(); };
+  tools.append(search);
+
+  // Filters: each value with how many people have it. NONE = people without one.
+  const NONE = '\u0000';
+  const filters = [];
+  const filter = (key, all, none, of, order) => {
+    const seen = new Map();
+    people.forEach(p => { const v = of(p) || NONE, k = v.toLowerCase(); const x = seen.get(k) || { v, n: 0 }; x.n++; seen.set(k, x); });
+    const sel = el('select', 'nt-sel'); sel.setAttribute('aria-label', 'Filter by ' + key); sel.dataset.keep = 'net-' + key;
+    sel.append(new Option(all, ''));
+    [...seen].sort((a, b) => (a[0] === NONE) - (b[0] === NONE) || order(a[1], b[1])).forEach(([k, x]) => sel.append(new Option(`${k === NONE ? none : x.v} (${x.n})`, k)));
+    if (!seen.has(st[key])) st[key] = '';
+    sel.value = st[key];
+    sel.onchange = () => { st[key] = sel.value; draw(); };
+    filters.push({ key, sel, match: p => !st[key] || (of(p) || NONE).toLowerCase() === st[key] });
+    tools.append(sel);
+  };
+  const az = (a, b) => a.v.localeCompare(b.v);
+  filter('tier', 'All tiers', 'No tier', p => p.tier, az);
+  filter('city', 'All cities', 'No city yet', p => p.city, (a, b) => b.n - a.n || az(a, b));
+  filter('status', 'Any status', '', netStatus, az);
+
+  const setSort = (key, dir) => { st.sort = key; st.dir = dir; draw(); };
+  const sortSel = el('select', 'nt-sel nt-sort'); sortSel.setAttribute('aria-label', 'Sort by'); sortSel.dataset.keep = 'net-sort';
+  NET_COLS.forEach(([k, label]) => sortSel.append(new Option('Sort: ' + label, k)));
+  sortSel.onchange = () => setSort(sortSel.value, NET_COLS.find(c => c[0] === sortSel.value)[3]);
+  const count = el('span', 'nt-count'); count.setAttribute('role', 'status');
+  tools.append(sortSel, count);
+
+  const card = el('div', 'nt-card'), table = el('table', 'nt-table'), hr = el('tr'), rows = el('tbody');
+  const ths = NET_COLS.map(([k, label, , first]) => {
+    const th = el('th', 'c-' + k), b = el('button', null, label); th.scope = 'col'; b.type = 'button'; b.dataset.keep = 'net-th-' + k;
+    b.onclick = () => setSort(k, st.sort === k ? -st.dir : first);
+    th.append(b); hr.append(th);
+    return th;
+  });
+  const thead = el('thead'); thead.append(hr);
+  table.append(thead, rows);
+  card.append(table);
+  const foot = el('div');
+  box.append(tools, card, foot);
+  body.append(box);
+
+  function draw() {
+    ths.forEach((th, n) => { if (NET_COLS[n][0] === st.sort) th.setAttribute('aria-sort', st.dir > 0 ? 'ascending' : 'descending'); else th.removeAttribute('aria-sort'); });
+    sortSel.value = st.sort;
+    filters.forEach(f => f.sel.classList.toggle('on', !!st[f.key]));
+    const words = st.q.toLowerCase().split(/\s+/).filter(Boolean);
+    const found = people.filter(p => {
+      if (!filters.every(f => f.match(p))) return false;
+      if (!words.length) return true;
+      const i = p.item || {}, text = [p.name, p.email, p.city, p.tier, i.context, i.via, i.notes].join(' ').toLowerCase();
+      return words.every(w => text.includes(w));
+    });
+    count.textContent = found.length === people.length ? `${people.length} ${people.length === 1 ? 'person' : 'people'}` : `${found.length} of ${people.length} people`;
+    rows.replaceChildren(); foot.replaceChildren();
+    if (!found.length) {
+      const tr = el('tr'), td = el('td', 'nt-empty', people.length ? 'No one matches.' : 'No people yet, only moments.'); td.colSpan = NET_COLS.length;
+      tr.style.cursor = 'default';
+      if (people.length) {
+        const clr = el('button', 'dash-btn', 'Clear search and filters'); clr.type = 'button';
+        clr.onclick = () => { st.q = search.value = ''; filters.forEach(f => { st[f.key] = f.sel.value = ''; }); draw(); search.focus(); };
+        td.append(el('br'), clr);
+      }
+      tr.append(td); rows.append(tr);
+      return;
+    }
+    const sorted = netSorted(found, st.sort, st.dir);
+    rows.append(...sorted.slice(0, st.all ? sorted.length : NET_PAGE).map(p => netRow(d, p)));
+    if (!st.all && sorted.length > NET_PAGE) {
+      const b = el('button', 'dash-btn net-more', `Show all ${sorted.length}`); b.type = 'button';
+      b.onclick = () => { st.all = true; draw(); };
+      foot.append(b);
+    }
+  }
+  draw();
+}
+function netRow(d, p) {
+  const i = p.item || {}, tr = el('tr'), last = netLastMet(p);
+  const day = s => parseDay(s).toLocaleDateString(undefined, { day: 'numeric', month: 'short', ...(s.slice(0, 4) === today().slice(0, 4) ? {} : { year: 'numeric' }) });
+  const cell = (key, content, title) => {
+    const td = el('td', 'c-' + key);
+    td.append(content || el('span', 'nt-nil', '—'));
+    if (title || typeof content === 'string') td.title = title || content;
+    tr.append(td);
+    return td;
+  };
+  const name = el('button', 'nt-name' + (p.vague ? ' vague' : ''), p.name); name.type = 'button';
+  cell('name', name, p.name).append(el('div', 'nt-sub', [p.city, i.context, p.meetings != null && plural(p.meetings, 'meeting'), last && 'met ' + day(last)].filter(Boolean).join(' · ')));
+  cell('tier', p.tier && el('span', 'nt-tier t' + p.tier.slice(-1), p.tier));
+  cell('city', p.city);
+  cell('org', i.context);
+  cell('meetings', p.meetings != null && p.meetings.toLocaleString());
+  cell('last', last && day(last), last);
+  cell('known', i.known_since && parseDay(i.known_since).toLocaleDateString(undefined, { month: 'short', year: 'numeric' }), i.known_since);
+  const st = cell('status', el('span', 'nt-status' + (p.suggested ? ' wait' : p.item ? '' : ' none'), netStatus(p)), p.item ? '' : 'In a moment, but not added as a person');
+  if (p.suggested) {
+    const ok = el('button', 'nt-ok'); ok.type = 'button'; ok.append(ui('check', 13), el('span', null, 'Confirm')); ok.setAttribute('aria-label', `Confirm ${p.name}`);
+    ok.onclick = e => { e.stopPropagation(); ok.disabled = true; netConfirm(d, p).finally(() => { ok.disabled = false; }); };
+    st.prepend(ok);
+  }
+  let mail = '';
+  if (p.email) { mail = el('a', null, p.email); mail.href = 'mailto:' + p.email; mail.onclick = e => e.stopPropagation(); }
+  cell('email', mail, p.email);
+  tr.onclick = () => openNetPerson(d, p);
+  return tr;
+}
 function netWarmth(p) {
   const n = p.last ? dayDiff(p.last, today()) : 999;
   return { n, cls: n <= 30 ? ' warm' : n <= 90 ? ' mild' : ' cold' };
@@ -6978,7 +7236,7 @@ function netCard(d, p, reviewing) {
   if (p.tier) top.append(el('span', 'person-rel', p.tier));
   b.append(top);
   const known = i.known_since ? dayDiff(i.known_since, today()) : null;
-  const sub = [i.context, i.location, known != null && known >= 0 ? (known >= 365 ? `known ${Math.floor(known / 365)}+ yr` : `known ${Math.max(1, Math.round(known / 30))} mo`) : ''].filter(Boolean).join(' · ');
+  const sub = [i.context, p.city, known != null && known >= 0 ? (known >= 365 ? `known ${Math.floor(known / 365)}+ yr` : `known ${Math.max(1, Math.round(known / 30))} mo`) : ''].filter(Boolean).join(' · ');
   if (sub) b.append(el('div', 'person-when', sub));
   const last = p.moments[0];
   if (last) b.append(el('div', 'person-sum', `${n === 0 ? 'Today' : n === 1 ? 'Yesterday' : n < 0 ? dayLabelShort(last._date) : `${n} days ago`} — ${last.moment || last.notes || 'moment'}`));
@@ -6989,7 +7247,7 @@ function netCard(d, p, reviewing) {
     if (why) b.append(el('div', 'person-when', why));
     const acts = el('div', 'net-acts');
     const ok = el('button', 'dash-btn primary', 'Confirm'); ok.type = 'button';
-    ok.onclick = async e => { e.stopPropagation(); try { await dashApi(`/${d.id}/items/${i.id}`, { method: 'PUT', body: { status: 'Confirmed' } }); toast(`Added ${p.name} to ${p.tier || 'your network'}.`); await reloadDash(d.id); } catch (err) { toast(err.message); } };
+    ok.onclick = e => { e.stopPropagation(); netConfirm(d, p); };
     const no = el('button', 'dash-btn', 'Dismiss'); no.type = 'button';
     no.onclick = async e => { e.stopPropagation(); if (!confirm(`Remove the suggestion for ${p.name}?`)) return; try { await dashApi(`/${d.id}/items/${i.id}`, { method: 'DELETE' }); await reloadDash(d.id); } catch (err) { toast(err.message); } };
     acts.append(ok, no);
@@ -7026,7 +7284,7 @@ function openNetPerson(d, p) {
   btns.append(edit, log);
   head.append(btns);
   box.append(head);
-  const facts = [p.tier && `${p.tier}${p.suggested ? ' (suggested)' : ''}`, i.context, i.location, i.known_since && `known since ${parseDay(i.known_since).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}`, i.via && `via ${i.via}`].filter(Boolean);
+  const facts = [p.tier && `${p.tier}${p.suggested ? ' (suggested)' : ''}`, i.context, p.city, i.known_since && `known since ${parseDay(i.known_since).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}`, i.via && `via ${i.via}`].filter(Boolean);
   if (facts.length) box.append(el('div', 'net-facts', facts.join(' · ')));
   if (i.notes) box.append(el('div', 'net-notes', i.notes));
   if (i.link) { const a = el('a', 'net-link', i.link.replace(/^https?:\/\/(www\.)?/, '')); a.href = i.link; a.target = '_blank'; a.rel = 'noopener'; box.append(a); }
@@ -7038,7 +7296,7 @@ function openNetPerson(d, p) {
 }
 
 // ----- add / edit form -----
-// opts.keys: only show these fields (others in defaults are still saved); opts.title; opts.extra(data): more to send on create.
+// opts.keys: only show these fields (others in defaults are still saved); opts.title; opts.placeholders: hints by field key; opts.extra(data): more to send on create.
 function openItemForm(d, item, defaults = {}, opts = {}) {
   const bd = el('div', 'backdrop'), box = el('form', 'sheet dash-sheet dash-form');
   const close = () => bd.remove();
@@ -7068,6 +7326,7 @@ function openItemForm(d, item, defaults = {}, opts = {}) {
     if (val != null) inp.value = val;
     else if (!item && f.type === 'date' && d.template !== 'shopping' && !(d.template === 'network' && f.key !== 'date')) inp.value = today();
     if (f.type === 'url') inp.placeholder = d.template === 'shopping' ? 'Paste a shopping link to fill this in' : 'https://…';
+    if (opts.placeholders && opts.placeholders[f.key]) inp.placeholder = opts.placeholders[f.key];
     inputs[f.key] = inp;
     row.append(inp);
     box.append(row);

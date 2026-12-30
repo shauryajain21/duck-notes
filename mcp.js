@@ -906,9 +906,12 @@ function buildServer(pool, whoIsConnected) {
     try { return await fn(args); }
     catch (e) { if (e instanceof dashboards.DashError) throw new UserError(e.message); throw e; }
   });
-  const fieldList = d => d.fields.map(f => `${f.key} (${f.type}${f.options && f.options.length ? ': ' + f.options.join(' / ') : ''})`).join(', ');
+  // A network person's city is stored as "location"; agents see and set it as "city" (either name works).
+  const keyName = (d, f) => (f.key === 'location' && dashboards.cityIsLocation(d) ? 'city' : f.key);
+  const valueOf = (d, f, it) => (keyName(d, f) === 'city' && it.kind !== 'Moment' ? dashboards.cityOf(it) : it[f.key]);
+  const fieldList = d => d.fields.map(f => `${keyName(d, f)} (${keyName(d, f) !== f.key ? `${f.type}, also accepted as "${f.key}"` : f.type}${f.options && f.options.length ? ': ' + f.options.join(' / ') : ''})`).join(', ');
   const itemLine = (d, it) => `- [${it.id}${it.externalId ? ` · ext ${it.externalId}` : ''}] `
-    + d.fields.filter(f => it[f.key] !== null && it[f.key] !== undefined && it[f.key] !== '').map(f => `${f.key}: ${String(it[f.key]).replace(/\s+/g, ' ').slice(0, 160)}`).join(' | ')
+    + d.fields.map(f => [keyName(d, f), valueOf(d, f, it)]).filter(([, v]) => v !== null && v !== undefined && v !== '').map(([k, v]) => `${k}: ${String(v).replace(/\s+/g, ' ').slice(0, 160)}`).join(' | ')
     + ` (by ${nameOf(it._by || 'agent')})`;
 
   server.registerTool('list_dashboards', {
@@ -948,7 +951,8 @@ function buildServer(pool, whoIsConnected) {
     title: 'Add dashboard items',
     description: 'Add one or many items to a dashboard (up to 500 per call). Each item is an object of field keys to values, '
       + 'plus an optional external_id (an id from the source, e.g. a bank transaction or order id): items whose external_id already exists are updated, '
-      + 'so syncing again never duplicates. New select options (e.g. a new category) are added automatically.',
+      + 'so syncing again never duplicates. New select options (e.g. a new category) are added automatically. '
+      + 'On a network dashboard, set "city" for where a person lives.',
     inputSchema: {
       dashboard: z.string().min(1).describe('Dashboard id or name'),
       items: z.array(z.record(z.string(), z.any())).min(1).max(500),
@@ -962,7 +966,7 @@ function buildServer(pool, whoIsConnected) {
 
   server.registerTool('update_dashboard_item', {
     title: 'Update a dashboard item',
-    description: 'Change some fields of one item (by its id or external_id), e.g. mark a wishlist item as Bought.',
+    description: 'Change some fields of one item (by its id or external_id), e.g. mark a wishlist item as Bought, or set the "city" of a person on a network dashboard.',
     inputSchema: { dashboard: z.string().min(1), item: z.string().min(1).describe('Item id or external_id'), fields: z.record(z.string(), z.any()) },
     annotations: writes,
   }, dashTool(async ({ dashboard, item, fields }) => {

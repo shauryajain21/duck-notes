@@ -68,7 +68,7 @@ const TEMPLATES = {
       { key: 'tier', label: 'Tier', type: 'select', options: ['Tier 1', 'Tier 2', 'Tier 3'] },
       { key: 'status', label: 'Status', type: 'select', options: ['Confirmed', 'Suggested'] },
       { key: 'context', label: 'How you know them', type: 'text' },
-      { key: 'location', label: 'Where they are', type: 'text' },
+      { key: 'location', label: 'City', type: 'text' },
       { key: 'known_since', label: 'Known since', type: 'date' },
       { key: 'via', label: 'Connected through', type: 'person' },
       { key: 'date', label: 'Date', type: 'date' },
@@ -80,8 +80,8 @@ const TEMPLATES = {
     schedule: {
       cadence: 'manual', agent: 'any',
       instructions: 'Two kinds of rows, always upserted by external_id so reruns never duplicate. '
-        + 'Person: external_id "person:<first-last>" (lowercase), kind Person, person (full name), tier (Tier 1 = known 1+ year, see often, shared memories; '
-        + 'Tier 2 = know well, talk now and then; Tier 3 = met or connected, light touch), context, location, known_since, via (who links them to the user), link, source, notes. '
+        + 'Person: external_id "person:<first-last>" (lowercase), kind Person, person (full name, not an email), tier (Tier 1 = known 1+ year, see often, shared memories; '
+        + 'Tier 2 = know well, talk now and then; Tier 3 = met or connected, light touch), context, city, known_since, via (who links them to the user), link, source, notes. '
         + 'Moment: external_id "moment:<first-last>:<YYYY-MM-DD>", kind Moment, person (comma-separate several), date, moment (one line), notes, source. '
         + 'Never change Tier 1 or Confirmed people. Add people you find with status Suggested, saying in notes why and where from; the user confirms them. '
         + 'Only log moments you can point to (meeting, email, calendar, message); never guess.',
@@ -131,6 +131,17 @@ const uid = () => crypto.randomBytes(6).toString('base64url');
 const keyOf = label => String(label || '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 40) || 'field';
 const cleanWho = w => (WHO.includes(w) ? w : 'agent');
 
+// Network: a person's city is stored in the "location" field (every existing network dashboard already has it), and
+// "city" is accepted as another name for it. A dashboard given its own "city" field keeps the two apart.
+const cityIsLocation = d => d.template === 'network' && d.fields.some(f => f.key === 'location') && !d.fields.some(f => f.key === 'city');
+// "City: New York. Inner circle: ..." at the start of the notes. Keep in step with netNotesCity in public/index.html.
+function notesCity(notes) {
+  const m = String(notes || '').match(/^\s*City:[^\S\n]*((?:\b(?:St|Ste|Mt|Ft)\.\s|[^.\n;|·]|\.(?!\s|$))+)/i);
+  const c = m ? m[1].trim().replace(/\b([A-Z]\.[A-Z])$/, '$1.').slice(0, 80) : '';
+  return /^(unknown|n\/?a|none|\?+|-+)$/i.test(c) ? '' : c;
+}
+const cityOf = item => item.city || item.location || notesCity(item.notes);
+
 class DashError extends Error { constructor(status, message) { super(message); this.status = status; } }
 
 function cleanFields(fields) {
@@ -155,6 +166,7 @@ function cleanSchedule(s = {}) {
 // Turn incoming values into the field's type; unknown select options are added to the field.
 function coerceItem(dash, input, partial = false) {
   const data = {};
+  if (cityIsLocation(dash) && 'city' in input && (input.city || !input.location)) input = { ...input, location: input.city };
   for (const f of dash.fields) {
     if (!(f.key in input)) continue;
     let v = input[f.key];
@@ -183,7 +195,13 @@ function coerceItem(dash, input, partial = false) {
 function create(pool) {
   const one = async (sql, args) => (await pool.query(sql, args)).rows[0];
   const all = async (sql, args) => (await pool.query(sql, args)).rows;
-  const view = row => row && { id: row.id, ...row.data, createdAt: row.created_at, updatedAt: row.updated_at };
+  const view = row => {
+    if (!row) return row;
+    const d = { id: row.id, ...row.data, createdAt: row.created_at, updatedAt: row.updated_at };
+    // Network dashboards made before the field was called City.
+    if (cityIsLocation(d)) d.fields = d.fields.map(f => (f.key === 'location' && f.label === 'Where they are' ? { ...f, label: 'City' } : f));
+    return d;
+  };
 
   async function ensureStarters() {
     const done = await one(`select value from app_meta where key = 'dashboards_seeded'`);
@@ -368,4 +386,4 @@ function routes(app, pool) {
   app.post('/api/dashboards/:id/refresh', h(req => D.requestRefresh(req.params.id, 'you')));
 }
 
-module.exports = { SCHEMA, FIELD_TYPES, create, routes, DashError };
+module.exports = { SCHEMA, FIELD_TYPES, create, routes, DashError, cityIsLocation, cityOf };
