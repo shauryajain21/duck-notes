@@ -18,6 +18,7 @@ create table if not exists app_meta (key text primary key, value jsonb);
 
 const FIELD_TYPES = ['text', 'longtext', 'number', 'money', 'date', 'select', 'url', 'image', 'person'];
 const CADENCES = { manual: 0, hourly: 3600e3, daily: 86400e3, weekly: 7 * 86400e3 };
+const BULK_LIMIT = 5000;  // items changed in one bulk request
 const WHO = ['you', 'claude', 'quack', 'instinct', 'grok', 'chatgpt', 'gemini', 'agent'];
 
 const TEMPLATES = {
@@ -65,13 +66,16 @@ const TEMPLATES = {
     fields: [
       { key: 'kind', label: 'Kind', type: 'select', options: ['Person', 'Moment'] },
       { key: 'person', label: 'Person', type: 'person' },
+      { key: 'email', label: 'Email', type: 'text' },
       { key: 'tier', label: 'Tier', type: 'select', options: ['Tier 1', 'Tier 2', 'Tier 3'] },
       { key: 'status', label: 'Status', type: 'select', options: ['Confirmed', 'Suggested'] },
       { key: 'context', label: 'How you know them', type: 'text' },
+      { key: 'org', label: 'Company', type: 'text' },
       { key: 'location', label: 'City', type: 'text' },
       { key: 'known_since', label: 'Known since', type: 'date' },
       { key: 'via', label: 'Connected through', type: 'person' },
       { key: 'date', label: 'Date', type: 'date' },
+      { key: 'type', label: 'Type of moment', type: 'select', options: ['Coffee', 'Call', 'Meeting', 'Message', 'Event', 'Other'] },
       { key: 'moment', label: 'What happened', type: 'text' },
       { key: 'notes', label: 'Notes', type: 'longtext' },
       { key: 'link', label: 'Link', type: 'url' },
@@ -134,9 +138,22 @@ const cleanWho = w => (WHO.includes(w) ? w : 'agent');
 // Network: a person's city is stored in the "location" field (every existing network dashboard already has it), and
 // "city" is accepted as another name for it. A dashboard given its own "city" field keeps the two apart.
 const cityIsLocation = d => d.template === 'network' && d.fields.some(f => f.key === 'location') && !d.fields.some(f => f.key === 'city');
-// "City: New York. Inner circle: ..." at the start of the notes. Keep in step with netNotesCity in public/index.html.
+// Network fields added after the first dashboards were made. A saved dashboard without them gets them when it is read
+// (and keeps them from its next save), so no migration is needed. Each goes in after the field it follows in the template.
+const NETWORK_ADDED = ['email', 'org', 'type'];
+function withNetworkFields(fields) {
+  const out = [...fields], template = TEMPLATES.network.fields;
+  for (const key of NETWORK_ADDED) {
+    if (out.some(f => f.key === key)) continue;
+    const n = template.findIndex(f => f.key === key), at = out.findIndex(f => f.key === template[n - 1].key);
+    out.splice(at < 0 ? out.length : at + 1, 0, structuredClone(template[n]));
+  }
+  return out;
+}
+// "City: New York. Inner circle: ..." at the start of the notes (or right after a "Suggest removing: ... |" flag).
+// Keep in step with netNotesCity in public/index.html.
 function notesCity(notes) {
-  const m = String(notes || '').match(/^\s*City:[^\S\n]*((?:\b(?:St|Ste|Mt|Ft)\.\s|[^.\n;|·]|\.(?!\s|$))+)/i);
+  const m = String(notes || '').replace(/^\s*(?:Suggest[^:|\n]*|Check|Review):[^|\n]*\|/i, '').match(/^\s*City:[^\S\n]*((?:\b(?:St|Ste|Mt|Ft)\.\s|[^.\n;|·]|\.(?!\s|$))+)/i);
   const c = m ? m[1].trim().replace(/\b([A-Z]\.[A-Z])$/, '$1.').slice(0, 80) : '';
   return /^(unknown|n\/?a|none|\?+|-+)$/i.test(c) ? '' : c;
 }
@@ -200,6 +217,7 @@ function create(pool) {
     const d = { id: row.id, ...row.data, createdAt: row.created_at, updatedAt: row.updated_at };
     // Network dashboards made before the field was called City.
     if (cityIsLocation(d)) d.fields = d.fields.map(f => (f.key === 'location' && f.label === 'Where they are' ? { ...f, label: 'City' } : f));
+    if (d.template === 'network') d.fields = withNetworkFields(d.fields);
     return d;
   };
 
@@ -341,6 +359,40 @@ function create(pool) {
     await pool.query('delete from dashboard_items where id = $1', [cur.id]);
     await touch(id, d, by);
   }
+  // Change and delete many items in one go: { update: [{ id, fields }], delete: [id] }. All of it happens or none of it,
+  // so merging two people can never lose one of them halfway.
+  async function bulk(id, input, by) {
+    const isObject = v => !!v && typeof v === 'object' && !Array.isArray(v), isId = v => typeof v === 'string' && !!v;
+    const { update: updates = [], delete: deletes = [] } = isObject(input) ? input : {};
+    if (!Array.isArray(updates) || !Array.isArray(deletes) || !updates.every(u => isObject(u) && isId(u.id) && isObject(u.fields)) || !deletes.every(isId)) {
+      throw new DashError(400, 'Expected { update: [{ id, fields }], delete: [id] }.');
+    }
+    if (!updates.length && !deletes.length) throw new DashError(400, 'Nothing to change.');
+    if (updates.length + deletes.length > BULK_LIMIT) throw new DashError(400, `Change at most ${BULK_LIMIT} items at a time.`);
+    const d = strip(await get(id));
+    const ids = [...new Set([...updates.map(u => u.id), ...deletes])], who = cleanWho(by);
+    const db = await pool.connect();
+    try {
+      await db.query('begin');
+      const { rows } = await db.query('select id, data from dashboard_items where dashboard_id = $1 and id = any($2::text[]) order by id for update', [id, ids]);
+      if (rows.length !== ids.length) throw new DashError(404, 'Some of those items are no longer on this dashboard.');
+      const data = new Map(rows.map(r => [r.id, r.data]));
+      for (const u of updates) data.set(u.id, { ...data.get(u.id), ...coerceItem(d, u.fields, true) });
+      const changed = [...new Set(updates.map(u => u.id))];
+      if (changed.length) {
+        await db.query(`update dashboard_items i set data = v.data::jsonb, updated_by = $4, updated_at = now()
+          from unnest($2::text[], $3::text[]) as v(id, data) where i.dashboard_id = $1 and i.id = v.id`,
+        [id, changed, changed.map(k => JSON.stringify(data.get(k))), who]);
+      }
+      if (deletes.length) await db.query('delete from dashboard_items where dashboard_id = $1 and id = any($2::text[])', [id, deletes]);
+      await db.query('commit');
+    } catch (e) {
+      await db.query('rollback').catch(() => {});
+      throw e;
+    } finally { db.release(); }
+    await touch(id, d, by);
+    return { updated: new Set(updates.map(u => u.id)).size, deleted: new Set(deletes).size };
+  }
   async function requestRefresh(id, by) {
     const d = strip(await get(id));
     d.refreshRequest = { at: new Date().toISOString(), by: cleanWho(by) };
@@ -362,7 +414,7 @@ function create(pool) {
     if (every && now - last >= every) return `${d.schedule.cadence} refresh due`;
     return '';
   }
-  return { list, get, find, createDashboard, update, remove, items, addItems, updateItem, deleteItem, requestRefresh, finishRefresh, isDue };
+  return { list, get, find, createDashboard, update, remove, items, addItems, updateItem, deleteItem, bulk, requestRefresh, finishRefresh, isDue };
 }
 
 // REST routes for the app (behind the sign-in gate).
@@ -381,6 +433,7 @@ function routes(app, pool) {
   app.delete('/api/dashboards/:id', h(async req => { await D.remove(req.params.id); return { ok: true }; }));
   app.get('/api/dashboards/:id/items', h(req => D.items(req.params.id)));
   app.post('/api/dashboards/:id/items', h(async req => (await D.addItems(req.params.id, [req.body || {}], 'you'))));
+  app.post('/api/dashboards/:id/items/bulk', h(req => D.bulk(req.params.id, req.body, 'you')));
   app.put('/api/dashboards/:id/items/:item', h(req => D.updateItem(req.params.id, req.params.item, req.body || {}, 'you')));
   app.delete('/api/dashboards/:id/items/:item', h(async req => { await D.deleteItem(req.params.id, req.params.item, 'you'); return { ok: true }; }));
   app.post('/api/dashboards/:id/refresh', h(req => D.requestRefresh(req.params.id, 'you')));

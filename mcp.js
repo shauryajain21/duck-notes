@@ -952,7 +952,8 @@ function buildServer(pool, whoIsConnected) {
     description: 'Add one or many items to a dashboard (up to 500 per call). Each item is an object of field keys to values, '
       + 'plus an optional external_id (an id from the source, e.g. a bank transaction or order id): items whose external_id already exists are updated, '
       + 'so syncing again never duplicates. New select options (e.g. a new category) are added automatically. '
-      + 'On a network dashboard, set "city" for where a person lives.',
+      + 'On a network dashboard, set "city" for where a person lives, "email" and "org" (their company) in their own fields rather than in notes, '
+      + 'and "type" (Coffee, Call, Meeting, Message, Event or Other) on a Moment.',
     inputSchema: {
       dashboard: z.string().min(1).describe('Dashboard id or name'),
       items: z.array(z.record(z.string(), z.any())).min(1).max(500),

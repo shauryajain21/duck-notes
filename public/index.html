@@ -1606,29 +1606,117 @@
   .person-sum { font-size: 13px; margin-top: 6px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .person-follow { font-size: 12.5px; margin-top: 5px; color: color-mix(in srgb, var(--dc) 70%, var(--ink)); font-weight: 550; }
   /* network */
-  .net-rings { width: 100%; max-width: 360px; display: block; margin: 0 auto; }
-  .net-rings .nr-ring { fill: none; stroke: var(--line); stroke-width: 1.2; stroke-dasharray: 3 4; }
-  .net-rings .nr-you { fill: color-mix(in srgb, var(--dc) 22%, var(--card)); stroke: var(--dc); stroke-width: 1.5; }
-  .net-rings .nr-you-t { fill: var(--ink); font-size: 10px; font-weight: 700; text-anchor: middle; }
-  .net-rings .nr-dot { cursor: pointer; }
-  .net-rings .nr-dot circle { stroke-width: 1.5; transition: transform .15s; transform-box: fill-box; transform-origin: center; }
-  .net-rings .nr-dot:hover circle { transform: scale(1.15); }
-  .net-rings .nr-dot.warm circle { stroke: #22c55e !important; stroke-width: 3; }
-  .net-rings .nr-dot.mild circle { stroke: #f59e0b !important; stroke-width: 2.5; }
-  .net-rings .nr-t { font-size: 11px; font-weight: 700; text-anchor: middle; pointer-events: none; }
-  .net-rings .nr-t.sm { font-size: 8px; }
-  .net-date { width: 38px; flex: none; display: flex; flex-direction: column; align-items: center; line-height: 1.05; padding: 3px 0; border-radius: 9px;
-    background: color-mix(in srgb, var(--dc) 12%, var(--card)); }
-  .net-date .d { font-weight: 750; font-size: 15px; font-variant-numeric: tabular-nums; }
-  .net-date .m { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
-  .net-acts { display: flex; gap: 6px; margin-top: 8px; }
-  .dash-sheet-h .net-acts { margin-top: 0; }
-  .net-facts { font-size: 13px; color: var(--muted); margin: -4px 0 8px; }
-  .net-notes { font-size: 13.5px; line-height: 1.45; white-space: pre-wrap; margin-bottom: 8px; }
-  .net-link { font-size: 13px; display: inline-block; margin-bottom: 6px; }
-  .net-none { margin-bottom: 6px; }
-  .net-more { margin-top: 10px; }
-  .dash:has(.nt-table) { max-width: 1360px; }
+  /* Darker secondary text than elsewhere (at least 4.5:1, light and dark): these screens are mostly metadata */
+  .net-ui { --muted: color-mix(in srgb, var(--ink) 70%, var(--bg)); --good: #15803d; --warn: #92500a; --bad: #b3370b; }
+  :root[data-dark] .net-ui { --good: #4ade80; --warn: #fbbf24; --bad: #ff9a76; }
+  .net-ui [hidden] { display: none !important; }
+  .net-ui .dash-btn.danger { color: var(--bad); }
+  .net-ui .dash-btn.danger-fill, .net-ui .dash-btn.danger-fill:hover { background: #b3370b; color: #fff; }
+  .net-ui .dash-btn.primary { background: var(--ink); }
+  .net-ui :is(.dash-btn, .dash-pill, .net-seg button, .nt-ok, .nt-status, .nt-tier, .nt-log, .nt-cell, .nb-card, .net-textbtn):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  /* Every tab is the same width, and the page scrollbar keeps its place when a tab is short */
+  .dash:has(> .net-body) { max-width: 1360px; }
+  main:has(.net-body) { scrollbar-gutter: stable; }
+  .net-tabs { justify-content: space-between; scroll-margin-top: 10px; }
+  .net-keys { font-size: 12px; color: var(--muted); }
+  .net-seg button { white-space: nowrap; }
+  .net-hint { font-size: 12px; color: var(--muted); }
+  .net-req { color: var(--bad); }
+  .net-textbtn { border: 0; background: none; padding: 2px 4px; font-size: 12.5px; color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
+  .net-intro { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 2px 12px; font-size: 13px; color: var(--muted); }
+  .net-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 2px 0; font-size: 12.5px; color: var(--muted); }
+  .net-foot:empty { display: none; }
+  .net-av { width: 32px; height: 32px; font-size: 12px; box-shadow: none; }
+  /* flagged people: why, and what to do about it */
+  .net-flag { padding: 12px 14px; border-radius: 12px; font-size: 13px; line-height: 1.45; margin-bottom: 14px;
+    background: color-mix(in srgb, #f59e0b 13%, var(--card)); }
+  .net-flag.remove { background: color-mix(in srgb, #e2562b 11%, var(--card)); }
+  .net-flag-t { font-weight: 650; margin-bottom: 2px; }
+  .net-flag-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+  .net-flag .net-flag-acts { margin-top: 10px; }
+  .net-flag-acts .dash-btn { height: 30px; max-width: 100%; }
+  .net-flag-acts .dash-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .net-flag-acts .dash-btn:not(.primary) { background: var(--card); }
+  /* activity rows */
+  .net-entry-i { width: 28px; height: 28px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 9px; color: color-mix(in srgb, var(--dc) 60%, var(--ink)); background: color-mix(in srgb, var(--dc) 13%, var(--card)); }
+  .net-entry-i.is-cal { color: var(--muted); background: var(--field); }
+  .net-entry-t { display: block; max-width: 100%; padding: 0; border: 0; background: none; color: var(--ink); font-size: 14px; font-weight: 500; text-align: left; overflow-wrap: anywhere; }
+  .net-entry-t:hover { background: none; }
+  .net-entry-t:disabled { cursor: default; }
+  .net-entry .tx-s { white-space: normal; overflow-wrap: anywhere; }
+  .net-entry-who { padding: 0; border: 0; border-radius: 3px; background: none; color: inherit; font-size: inherit; }
+  .net-entry-who:hover { background: none; color: var(--ink); text-decoration: underline; }
+  .net-entry-d { flex: none; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .net-entry.still { cursor: default; } .net-entry.still:hover { background: none; }
+  /* Log popover */
+  .net-pop { position: fixed; z-index: 58; width: 340px; max-width: calc(100vw - 20px); display: flex; flex-direction: column; gap: 8px; padding: 12px;
+    border-radius: 14px; background: var(--card); box-shadow: var(--float); animation: palin .14s ease-out; }
+  .net-pop-h { font-weight: 650; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .net-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .net-chips .dash-pill { display: inline-flex; align-items: center; gap: 5px; }
+  .net-pop-foot { display: flex; align-items: center; gap: 6px; }
+  .net-pop-foot .grow { flex: 1; }
+  /* Add person */
+  .net-add .net-seg { align-self: flex-start; }
+  .net-warn { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 8px 8px 12px; border-radius: 10px; font-size: 13px; background: color-mix(in srgb, #f59e0b 13%, var(--card)); }
+  .net-add .df-foot .dash-btn:last-child { margin-left: 0; }
+  /* person panel */
+  .nd { position: fixed; top: 46px; right: 0; bottom: 0; width: 460px; max-width: 100vw; z-index: 34; overflow: auto; overscroll-behavior: contain; outline: none; background: var(--bg);
+    box-shadow: -1px 0 0 rgba(var(--shade), .06), -12px 0 32px rgba(var(--shade2), .09); animation: slidein .18s cubic-bezier(.2, .8, .2, 1); }
+  :root[data-dark] .nd { box-shadow: -1px 0 0 rgba(255, 255, 255, .07), -12px 0 32px rgba(0, 0, 0, .35); }
+  .nd-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 6px; padding: 10px 14px 8px 20px; background: var(--bg); }
+  .nd-saved { flex: 1; font-size: 12px; color: var(--muted); }
+  .nd-body { padding: 4px 20px max(24px, env(safe-area-inset-bottom)); }
+  .nd-title { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .nd-title .net-av { width: 44px; height: 44px; font-size: 15px; }
+  .nd-plain { font-size: 20px; font-weight: 700; overflow-wrap: anywhere; }
+  .nd-stats { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .nd-stat { padding: 4px 10px; border-radius: 999px; background: var(--field); font-size: 12.5px; font-weight: 550; font-variant-numeric: tabular-nums; }
+  .nd-row { display: flex; align-items: center; gap: 10px; min-height: 36px; margin-bottom: 2px; }
+  .nd-row.area, .nd-row:has(> .nd-control) { align-items: flex-start; }
+  .nd-row.area .nd-label, .nd-row:has(> .nd-control) .nd-label { padding-top: 8px; }
+  .nd-label { width: 122px; flex: none; font-size: 13px; color: var(--muted); }
+  .nd-control { flex: 1; min-width: 0; margin-bottom: 6px; }
+  .nd-control .net-hint { margin-top: 4px; }
+  .nd-in { flex: 1; min-width: 0; padding: 7px 9px; border: 0; border-radius: 8px; background: none; color: var(--ink); font: inherit; font-size: 13.5px; outline: none; resize: none; }
+  .nd-in::placeholder { color: var(--muted); opacity: .8; }
+  .nd-in:hover { background: var(--field); }
+  .nd-in:focus { background: var(--card); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 40%, transparent); }
+  .nd-name { flex: 1; min-width: 0; margin: 0; } .nd-name .nd-label { display: none; }
+  .nd-name .nd-in { font-size: 20px; font-weight: 700; letter-spacing: -.01em; padding: 4px 8px; margin-left: -8px; }
+  .nd-go { flex: none; font-size: 12.5px; color: var(--ink); text-underline-offset: 2px; }
+  .nd-section { display: flex; align-items: center; justify-content: space-between; margin: 20px 0 6px; padding-top: 14px; border-top: 1px solid var(--line); font-weight: 650; font-size: 14.5px; }
+  .nd-danger { display: flex; align-items: center; gap: 8px; margin-top: 24px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 13px; }
+  .nd-danger > span:first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; } .nd-from { font-size: 12px; color: var(--muted); }
+  /* Tiers board */
+  .nb { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; margin-bottom: 14px; }
+  .nb-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 10px; border-radius: 16px; background: var(--panel); }
+  .nb-h { padding: 4px 6px 6px; }
+  .nb-ht { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .nb-n { font-weight: 650; font-size: 14.5px; } .nb-c { font-size: 13px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .nb-s { font-size: 12.5px; color: var(--muted); margin-top: 1px; }
+  .nb-card { display: flex; align-items: flex-start; gap: 10px; width: 100%; padding: 10px; border: 0; border-radius: 11px; background: var(--card); box-shadow: var(--lift); text-align: left; }
+  .nb-card:hover { background: var(--card); box-shadow: var(--lift-hover); }
+  .nb-body { display: flex; flex-direction: column; min-width: 0; }
+  .nb-name { font-size: 13.5px; font-weight: 600; overflow-wrap: anywhere; } .nb-sub { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+  .nb-empty { padding: 10px 6px; font-size: 13px; color: var(--muted); }
+  .nb-more { justify-content: center; }
+  @media (max-width: 900px) { .nb { grid-template-columns: minmax(0, 1fr); } }
+  /* selected people */
+  .nt-bulk { position: fixed; z-index: 33; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px;
+    width: max-content; max-width: calc(100vw - 24px); padding: 8px 8px 8px 14px; border-radius: 14px; background: var(--card); box-shadow: var(--float); }
+  .nt-bulk-n { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .net-body:has(.nt-bulk:not([hidden])) { padding-bottom: 60px; }
+  body:has(.nt-bulk:not([hidden])) .toast { bottom: max(76px, calc(58px + env(safe-area-inset-bottom))); }
+  @media (max-width: 700px) {
+    .net-keys { display: none; }
+    .net-pop { left: 10px !important; right: 10px; top: auto !important; bottom: max(10px, env(safe-area-inset-bottom)); width: auto; }
+    .nd { top: 0; width: 100%; height: var(--vvh, 100dvh); bottom: auto; z-index: 45; padding-top: env(safe-area-inset-top); }
+    .nd-in { font-size: 16px; }
+    .nd-label { width: 104px; }
+    .nt-bulk { width: calc(100vw - 24px); }
+    html.kb-open .net-pop { bottom: auto; top: 10px !important; }
+  }
   .nt-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; }
   .nt-search { flex: 1 1 220px; max-width: 320px; min-width: 0; height: 34px; border: 0; border-radius: 10px; background: var(--field); color: var(--ink); padding: 0 12px; font: inherit; font-size: 13px; outline: none; }
   .nt-sel { height: 34px; max-width: 190px; border: 0; border-radius: 10px; background: var(--field); color: var(--ink); padding: 0 8px; font: inherit; font-size: 13px; outline: none; cursor: pointer; }
@@ -1652,10 +1740,27 @@
   .nt-table tbody tr { cursor: pointer; }
   .nt-table tbody tr:hover { background: var(--rowhover); }
   .nt-table tbody tr:last-child td { border-bottom: 0; }
-  .nt-table th:first-child button, .nt-table td:first-child { padding-left: 16px; }
-  .nt-table .c-tier { width: 74px; } .nt-table .c-city { width: 13%; } .nt-table .c-org { width: 15%; }
-  .nt-table .c-meetings { width: 92px; } .nt-table .c-last { width: 108px; } .nt-table .c-known { width: 108px; }
-  .nt-table .c-status { width: 108px; } .nt-table .c-email { width: 19%; }
+  .nt-table td:first-child { padding-left: 14px; }
+  .nt-table .c-tier { width: 92px; } .nt-table .c-city { width: 10%; } .nt-table .c-org { width: 13%; }
+  .nt-table .c-meetings { width: 84px; } .nt-table .c-last { width: 102px; } .nt-table .c-known { width: 102px; }
+  .nt-table .c-status { width: 108px; } .nt-table .c-email { width: 15%; }
+  .nt-table .c-pick { width: 38px; } .nt-table .c-log { width: 60px; }
+  .nt-table th.c-pick { padding-left: 14px; vertical-align: middle; }
+  .nt-table td.c-pick, .nt-table td.c-log { text-overflow: clip; }
+  .nt-table .c-pick input { display: block; width: 15px; height: 15px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+  .nt-table tbody tr.picked { background: color-mix(in srgb, var(--dc) 9%, transparent); }
+  .nt-table tbody tr.on { background: var(--sel); }
+  .nt-nameline { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .nt-flag { flex: none; font-size: 11px; font-weight: 600; line-height: 18px; padding: 0 7px; border-radius: 999px; color: var(--warn); background: color-mix(in srgb, #f59e0b 14%, var(--card)); }
+  .nt-table tbody tr:is(.nt-flagrow, .nt-blank), .nt-table tbody tr:is(.nt-flagrow, .nt-blank):hover { cursor: default; background: none; }
+  .nt-table tr:has(+ .nt-flagrow) td { border-bottom-color: transparent; }
+  .nt-table .nt-flagrow td { padding: 0 12px 10px 48px; white-space: normal; }
+  .nt-flagline { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; font-size: 13px; color: var(--muted); }
+  .nt-cell { display: block; width: calc(100% + 12px); margin: 0 -6px; padding: 3px 6px; border: 0; border-radius: 6px; background: none; color: var(--ink); font-size: 13px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: text; }
+  .nt-cell:hover { background: var(--field); }
+  .nt-cell.empty { color: var(--muted); }
+  .nt-edit { width: calc(100% + 12px); margin: 0 -6px; height: 27px; padding: 0 6px; border: 0; border-radius: 6px; background: var(--card); color: var(--ink); font: inherit; font-size: 13px; outline: none; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent); }
+  .nt-log { height: 26px; padding: 0 9px; border: 0; border-radius: 8px; background: var(--field); font-size: 12px; font-weight: 600; }
   .nt-table th.c-meetings button { flex-direction: row-reverse; justify-content: flex-start; }
   .nt-table td.c-meetings { text-align: right; }
   .nt-table td.c-meetings, .nt-table td.c-last, .nt-table td.c-known { font-variant-numeric: tabular-nums; }
@@ -1667,35 +1772,29 @@
   .nt-name:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; border-radius: 4px; }
   .nt-name.vague { font-weight: 450; font-size: 13px; color: var(--muted); }
   .nt-sub { display: none; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
-  .nt-nil { color: var(--muted); opacity: .45; }
-  .nt-tier { display: inline-block; font-size: 11.5px; font-weight: 600; line-height: 19px; padding: 0 8px; border-radius: 999px; background: var(--field); color: var(--muted); }
+  .nt-nil { color: var(--muted); }
+  .nt-tier { display: inline-block; height: 24px; max-width: 100%; border: 0; font-family: inherit; font-size: 12px; font-weight: 600; padding: 0 4px 0 6px; border-radius: 999px; background: var(--field); color: var(--muted); cursor: pointer; }
+  .nt-tier option { background: var(--card); color: var(--ink); }
   .nt-tier.t1 { background: color-mix(in srgb, var(--dc) 24%, var(--card)); color: color-mix(in srgb, var(--dc) 55%, var(--ink)); }
   .nt-tier.t2 { background: color-mix(in srgb, var(--dc) 11%, var(--card)); color: color-mix(in srgb, var(--dc) 55%, var(--ink)); }
-  .nt-status { font-size: 12.5px; color: var(--muted); }
-  .nt-status::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; background: #22c55e; vertical-align: 1px; }
-  .nt-status.wait::before { background: #f59e0b; }
-  .nt-status.none::before { background: var(--line); }
-  /* Suggested people: the status turns into a Confirm button on hover or keyboard focus (always, on touch screens) */
-  .nt-ok { display: inline-flex; align-items: center; gap: 3px; height: 24px; padding: 0 9px; border: 0; border-radius: 999px; font-size: 12px; font-weight: 600; background: rgba(22, 163, 74, .1); color: #15803d; }
+  /* Status is a button: Confirm someone suggested, or move someone confirmed back to review */
+  .nt-status { display: inline-flex; align-items: center; height: 24px; padding: 0 8px; margin-left: -8px; border: 0; border-radius: 999px; background: none; font-size: 12.5px; color: var(--muted); }
+  .nt-status::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; background: #22c55e; }
+  .nt-status:hover { color: var(--ink); background: var(--field); }
+  .nt-ok { display: inline-flex; align-items: center; gap: 3px; height: 24px; padding: 0 9px; margin-left: -4px; border: 0; border-radius: 999px; font-size: 12px; font-weight: 600; background: rgba(22, 163, 74, .1); color: var(--good); }
   .nt-ok:hover { background: rgba(22, 163, 74, .18); }
-  .nt-table tr:not(:hover):not(:focus-within) .nt-ok { position: absolute; opacity: 0; pointer-events: none; }
-  .nt-table tr:hover .nt-ok ~ .nt-status, .nt-table tr:focus-within .nt-ok ~ .nt-status { display: none; }
-  @media (hover: none) {
-    .nt-table tr:not(:hover):not(:focus-within) .nt-ok { position: static; opacity: 1; pointer-events: auto; }
-    .nt-table .nt-ok ~ .nt-status { display: none; }
-  }
-  :root[data-dark] .nt-ok { color: #4ade80; background: rgba(74, 222, 128, .12); }
   .nt-table td.nt-empty { padding: 36px 20px; text-align: center; color: var(--muted); font-size: 13.5px; }
-  .nt-empty .dash-btn { margin-top: 12px; }
-  @container net-table (max-width: 960px) { .nt-table .c-known { display: none; } }
-  @container net-table (max-width: 840px) { .nt-table .c-email { display: none; } .nt-table .c-city, .nt-table .c-org { width: 18%; } }
+  .nt-empty .dash-btn { margin: 12px 4px 0; }
+  @container net-table (max-width: 1160px) { .nt-table .c-known { display: none; } }
+  @container net-table (max-width: 980px) { .nt-table .c-email { display: none; } .nt-table .c-city, .nt-table .c-org { width: 18%; } }
   /* Narrow: name with the details underneath, tier and status beside it; sorting moves to a menu */
   @container net-table (max-width: 660px) {
     .nt-table .c-city, .nt-table .c-org, .nt-table .c-meetings, .nt-table .c-last { display: none; }
     .nt-table td { height: 52px; padding-top: 7px; padding-bottom: 7px; }
-    .nt-table th:first-child button, .nt-table td:first-child { padding-left: 14px; }
-    .nt-table .c-tier { width: 66px; } .nt-table .c-status { width: 104px; }
     .nt-table th button, .nt-table td { padding-left: 6px; padding-right: 6px; }
+    .nt-table .c-pick { width: 32px; } .nt-table th.c-pick, .nt-table td:first-child { padding-left: 10px; }
+    .nt-table .c-tier { width: 80px; } .nt-table .c-status { width: 104px; } .nt-table .c-log { width: 52px; }
+    .nt-table .nt-flagrow td { padding-left: 12px; }
     .nt-sub { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; line-height: 1.35; }
     .nt-sort { display: block; }
     .nt-search { flex-basis: 100%; max-width: none; }
@@ -1703,6 +1802,8 @@
     .nt-sel { flex: 1 1 40%; max-width: none; min-width: 0; }
     .nt-count { flex-basis: 100%; margin: 2px 2px 0; }
   }
+  /* Phones: the tier moves into the line under the name (change it in the person panel) */
+  @container net-table (max-width: 480px) { .nt-table .c-tier { display: none; } }
   /* custom */
   .dash-table { --cols: 3; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
   .dt-row { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 12px; padding: 11px 16px; border-top: 1px solid var(--line); font-size: 13.5px; cursor: pointer; }
@@ -6202,7 +6303,7 @@ function openBacklog(kind = 'bug', anchor) {
 // Live boards (Shopping, Money, People, custom) whose items you and your agents keep up to date.
 // Stored server-side in their own tables (/api/dashboards), not in the notes document.
 let dashId = null;  // dashboard on screen
-const dashState = { list: null, items: {}, tab: {}, filter: {}, sig: {} };
+const dashState = { list: null, items: {}, tab: {}, filter: {}, sig: {}, rev: 0 };  // rev goes up with every change shown before it is saved
 const DASH_COLORS = {
   rose: '#e0577b', green: '#2f9e6a', violet: '#7b61d8', amber: '#d38b0b', blue: '#3b7dd8', sky: '#2b9fd6', teal: '#22958f', slate: '#5f6b7a',
 };
@@ -6240,7 +6341,7 @@ function dashSummary(d) {
   if (d.template === 'money') return `${money(s.today, d.currency)} spent today · ${money(s.month, d.currency)} this month`;
   if (d.template === 'people') return s.week ? `${s.week} ${s.week === 1 ? 'person' : 'people'} this week` : 'No conversations this week';
   if (d.template === 'streaks') return `${plural(s.habits || 0, 'habit')}` + (s.checksWeek ? ` · ${plural(s.checksWeek, 'tick')} this week` : '') + ' · open to see streaks';
-  if (d.template === 'network') return `${s.netInner || 0} in Tier 1 · ${plural(s.netPeople || 0, 'person')}` + (s.netSuggested ? ` · ${s.netSuggested} to review` : '');
+  if (d.template === 'network') return `${s.netInner || 0} in Tier 1 · ${s.netPeople || 0} confirmed` + (s.netSuggested ? ` · ${s.netSuggested} to review` : '');
   return plural(d.count || 0, 'item');
 }
 
@@ -6276,6 +6377,7 @@ function redrawDash() {
   const back = keep && wrap.querySelector(`[data-keep="${keep}"]`);
   if (back) { back.focus({ preventScroll: true }); if (sel) back.setSelectionRange(...sel); }
   editor.scrollTop = y;
+  if (netDrawer) drawNetDrawer();
 }
 async function reloadDash(id = dashId) {
   if (!id) return;
@@ -6284,11 +6386,13 @@ async function reloadDash(id = dashId) {
 }
 // Agents update dashboards while you look at them: check every 20 seconds.
 setInterval(async () => {
-  if (!dashId || document.hidden || document.querySelector('.backdrop')) return;
+  if (!dashId || document.hidden || document.querySelector('.backdrop') || netBusy()) return;
   try {
-    const before = JSON.stringify([dashState.items[dashId], dashById(dashId)]);
-    await Promise.all([loadDashboards(), loadItems(dashId)]);
-    if (JSON.stringify([dashState.items[dashId], dashById(dashId)]) !== before) redrawDash();
+    const id = dashId, rev = dashState.rev, before = JSON.stringify([dashState.items[id], dashById(id)]);
+    const [, items] = await Promise.all([loadDashboards(), dashApi(`/${id}/items`)]);
+    if (rev !== dashState.rev || netBusy()) return;   // you changed something meanwhile: this copy is already old
+    dashState.items[id] = items;
+    if (dashId === id && JSON.stringify([items, dashById(id)]) !== before) redrawDash();
   } catch (e) {}
 }, 20000);
 
@@ -6314,7 +6418,7 @@ function drawDash(wrap, d, items) {
   };
   const add = el('button', 'dash-btn primary'); add.type = 'button';
   add.append(ui('plus', 15), el('span', null, d.template === 'people' ? 'Log a chat' : d.template === 'network' ? 'Add person' : d.template === 'streaks' ? 'Add habit' : 'Add'));
-  add.onclick = () => (d.template === 'streaks' ? habitForm(d, null) : d.template === 'network' ? netPersonForm(d, null) : openItemForm(d, null, d.template === 'shopping' ? { status: dashState.tab[d.id] === 'Bought' ? 'Bought' : 'Wishlist' } : {}));
+  add.onclick = () => (d.template === 'streaks' ? habitForm(d, null) : d.template === 'network' ? netAddPerson(d) : openItemForm(d, null, d.template === 'shopping' ? { status: dashState.tab[d.id] === 'Bought' ? 'Bought' : 'Wishlist' } : {}));
   const more = el('button', 'dash-btn icon'); more.type = 'button'; more.setAttribute('aria-label', 'Dashboard settings'); more.append(ui('more', 16));
   more.onclick = () => openDashSettings(d);
   acts.append(refresh, add, more);
@@ -6364,10 +6468,10 @@ function segmented(options, value, onPick) {
   });
   return seg;
 }
-function emptyState(d, text, cta) {
+function emptyState(d, text, cta, add = () => openItemForm(d, null, {})) {
   const e = el('div', 'dash-empty');
   e.append(el('div', 'em', d.emoji), el('div', 't', text));
-  if (cta) { const b = el('button', 'dash-btn primary', cta); b.type = 'button'; b.onclick = () => openItemForm(d, null, {}); e.append(b); }
+  if (cta) { const b = el('button', 'dash-btn primary', cta); b.type = 'button'; b.onclick = () => add(); e.append(b); }
   e.append(el('div', 's', 'Or let Claude, Instinct or a Grok bot fill it through the notes connector once your accounts are connected.'));
   return e;
 }
@@ -6747,30 +6851,121 @@ const NET_TIERS = [
   ['Tier 2', 'Close network', 'Know well, talk now and then'],
   ['Tier 3', 'Wider network', 'Met or connected, light touch'],
 ];
-const NET_PERSON_KEYS = ['person', 'tier', 'context', 'location', 'known_since', 'via', 'link', 'notes', 'status', 'source'];
-const NET_MOMENT_KEYS = ['person', 'date', 'moment', 'notes', 'source'];
+const NET_TYPES = [['Coffee', 'Coffee'], ['Call', 'Phone'], ['Meeting', 'Users'], ['Message', 'MessageCircle'], ['Event', 'CalendarDays'], ['Other', 'Sparkles']];
+const netTypeIcon = (type, size = 14) => (window.NotesIcons && NotesIcons.byName((NET_TYPES.find(t => t[0] === type) || NET_TYPES[5])[1], size)) || document.createTextNode('');
 const netSlug = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const netNames = s => String(s || '').split(/\s*[,;]\s*|\s+&\s+/).map(x => x.trim()).filter(Boolean);
-// The city is the "location" field (agents may call it "city"), or a "City: X" that starts the notes.
+// Every date says its year; how long ago it was goes in the tooltip (or the other way round).
+const netDay = s => parseDay(s).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+function netAgo(s) {
+  const n = dayDiff(s, today());
+  if (n < 0) return n === -1 ? 'tomorrow' : `in ${-n} days`;
+  if (n < 2) return n ? 'yesterday' : 'today';
+  if (n < 14) return `${n} days ago`;
+  if (n < 60) return `${Math.round(n / 7)} weeks ago`;
+  if (n < 365) return `${Math.round(n / 30.4)} months ago`;
+  return `${plural(Math.floor(n / 365), 'year')} ago`;
+}
+
+// Agents write facts into the notes: "Suggest removing: duplicate of X (person:x) | City: Paris. Inner circle: 251 meetings,
+// last met 2026-12-10. From Google Calendar. name@example.com". netParse takes those parts out (tokens) and leaves what a
+// person would want to read (human). netCompose puts them back together, so editing the readable part loses nothing.
+const NET_LABELS = 'Inner circle|Frequent|Regular|Occasional|Rare|Met once|Met twice|One-off';
+const NET_PARTS = (() => {
+  const edge = '(^|[|\\n;·\\u0001]\\s*|\\.\\s+)', end = '(?:\\.(?=\\s|$)|(?=\\s*(?:$|[|\\n;,·\\u0001])))';
+  const met = '(?:(?:last met|last|met)\\s+)?(?:on\\s+)?\\d{4}-\\d{2}-\\d{2}\\)?', count = '\\d[\\d,]*\\s+meetings?';
+  const label = `(?:${NET_LABELS})\\s*:\\s*`, from = '(?:Google\\s+|Apple\\s+)?(?:Calendar|Contacts|Gmail|Mail)';
+  const part = (body, before = edge, flags = 'i') => new RegExp(`${before}(${body})`, flags);
+  return [
+    ['flag', part(`(?:[Ss]uggest(?:ed)? (?:removing|removal|merging|merge)|Check|Review)\\s*:\\s*(?:(?!\\s*[|\\n\\u0001]|[.;]?\\s+(?:City|${NET_LABELS})\\s*:)[^])+[.;]?\\s*\\|?`, edge, '')],
+    ['city', part('City:[^\\S\\n]*(?:\\b(?:St|Ste|Mt|Ft)\\.\\s|[^.\\n;|·\\u0001]|\\.(?!\\s|$))+[.;·]?', '(^\\s*\\u0001?\\s*)')],
+    ['stats', part(`${label}${count}(?:\\s*[,;(]?\\s*${met})?${end}`)],
+    ['stats', part(`${count}\\s*[,;(]?\\s*${met}${end}`)],
+    ['stats', part(`${label}${met}${end}`)],
+    ['stats', part(`last met\\s+(?:on\\s+)?\\d{4}-\\d{2}-\\d{2}${end}`)],
+    ['email', part(`(?:E-?mail\\s*:\\s*)?<?[\\w.+'-]+@[\\w-]+(?:\\.[\\w-]+)+>?(?:,(?=\\s)|${end})`)],
+    ['source', part(`From (?:your |my )?${from}(?:\\s*(?:,|and|&)\\s*${from})*${end}`)],
+  ];
+})();
+const netParsed = new Map();  // notes text -> its parts
+function netParse(notes) {
+  const raw = String(notes || '').replace(/\u0001/g, '');
+  const hit = netParsed.get(raw);
+  if (hit) return hit;
+  const tokens = [];
+  let s = raw;
+  NET_PARTS.forEach(([t, re]) => {
+    for (let n = 0, m; n < 20 && (m = s.match(re)); n++) {
+      tokens.push({ t, raw: m[2].trim() });
+      s = s.slice(0, m.index + m[1].length) + '\u0001' + s.slice(m.index + m[0].length);
+    }
+  });
+  const human = tokens.length
+    ? s.split('\u0001').map(x => x.replace(/^[\s|;,·]+|[\s|;,·]+$/g, '').replace(/^\.(?=\s|$)\s*/, '')).filter(Boolean).join('\n')
+    : raw.trim();
+  const out = { tokens, human };
+  if (netParsed.size > 3000) netParsed.clear();
+  netParsed.set(raw, out);
+  return out;
+}
+function netCompose(tokens, human) {
+  const of = t => tokens.filter(x => x.t === t).map(x => x.raw.replace(/[\s|;,·]+$/, ''));
+  const facts = [...of('city'), ...of('stats'), ...of('source')].map(x => (x.endsWith('.') ? x : x + '.'));
+  const mail = of('email').map(x => x.replace(/\.$/, '')).join(', ');
+  const line = [...facts, mail].filter(Boolean).join(' ');
+  return (of('flag').map(x => x + ' | ').join('') + [line, String(human || '').trim()].filter(Boolean).join('\n')).trim() || null;
+}
+// A flag in words anyone can read: no internal ids, readable dates.
+function netPlain(text) {
+  const t = text.replace(/\s*\((?:person|moment):[^)]*\)/g, '').replace(/\b(?:person|moment):[\w-]+/g, '')
+    .replace(/\b\d{4}-\d{2}-\d{2}\b/g, netDay).replace(/\s+/g, ' ').trim();
+  return t ? t[0].toUpperCase() + t.slice(1) + (/[.!?]$/.test(t) ? '' : '.') : '';
+}
+function netFlag(tokens) {
+  const all = tokens.filter(t => t.t === 'flag'), remove = all.find(t => /^suggest/i.test(t.raw)), flag = remove || all[0];
+  if (!flag) return null;
+  const text = flag.raw.replace(/\s*\|$/, '').replace(/^[^:]*:\s*/, '');
+  const dup = text.match(/(?:duplicate of|merge (?:with|into))\s+(.+?)\s*\((person:[^)]+)\)/i)
+    || text.match(/(?:duplicate of|merge (?:with|into))\s+([^,;|(]+?)(?=\.\s|\.?$|\s*[,;|(])/i);
+  return { remove: !!remove, text: netPlain(text), dup: dup ? { name: dup[1].replace(/^["'“]+|["'”]+$/g, '').trim(), ref: dup[2] || '' } : null };
+}
+// The city is the "location" field (agents may call it "city"), or a "City: X" that starts the notes (after any flag).
 // Keep in step with notesCity in dashboards.js.
 function netNotesCity(notes) {
-  const m = String(notes || '').match(/^\s*City:[^\S\n]*((?:\b(?:St|Ste|Mt|Ft)\.\s|[^.\n;|·]|\.(?!\s|$))+)/i);
+  const m = String(notes || '').replace(/^\s*(?:Suggest[^:|\n]*|Check|Review):[^|\n]*\|/i, '').match(/^\s*City:[^\S\n]*((?:\b(?:St|Ste|Mt|Ft)\.\s|[^.\n;|·]|\.(?!\s|$))+)/i);
   const c = m ? m[1].trim().replace(/\b([A-Z]\.[A-Z])$/, '$1.').slice(0, 80) : '';
   return /^(unknown|n\/?a|none|\?+|-+)$/i.test(c) ? '' : c;
 }
 // What the table shows: dedicated fields when the dashboard has them, otherwise read from notes like
 // "Inner circle: 251 meetings, last met 2026-12-10. From Google Calendar. name@example.com".
 function netFacts(i) {
-  const notes = String(i.notes || '');
-  const pick = (v, re) => { const m = v != null && v !== '' ? [0, String(v)] : notes.match(re); return m ? m[1] : ''; };
-  const mail = /([\w.+'-]+@[\w-]+(?:\.[\w-]+)+)/;
-  const met = pick(i.meetings, /(\d[\d,]*)\s+meetings?\b/i).replace(/,/g, '');
+  const notes = String(i.notes || ''), { tokens, human } = netParse(notes);
+  const stats = tokens.filter(t => t.t === 'stats').map(t => t.raw).join('. ');
+  const pick = (v, re, more) => { const m = v != null && v !== '' ? [0, String(v)] : stats.match(more || re) || notes.match(re); return m ? m[1] : ''; };
+  const mailIn = s => (String(s || '').match(/([\w.+'-]+@[\w-]+(?:\.[\w-]+)+)/) || [])[1] || '';
+  const once = stats.match(/\bMet (once|twice)\b/i);
+  const met = pick(i.meetings, /(\d[\d,]*)\s+meetings?\b/i).replace(/,/g, '') || (once ? (once[1].toLowerCase() === 'once' ? '1' : '2') : '');
+  // An email you cleared is stored as null, and isn't looked for in the notes again.
+  const noted = i.email === null ? '' : mailIn(tokens.filter(t => t.t === 'email').map(t => t.raw).join(' ')) || mailIn(notes);
   return {
     city: String(i.city || i.location || '').trim() || netNotesCity(notes),
-    email: pick(i.email, mail) || (String(i.person || '').match(mail) || [])[1] || '',
+    email: String(i.email || '').trim() || noted || mailIn(i.person),
     meetings: met !== '' && Number.isFinite(Number(met)) ? Number(met) : null,
-    lastMet: pick(i.last_met, /last met (?:on )?(\d{4}-\d{2}-\d{2})/i),
+    lastMet: pick(i.last_met, /last met (?:on )?(\d{4}-\d{2}-\d{2})/i, /(\d{4}-\d{2}-\d{2})/),
+    human, flag: netFlag(tokens),
   };
+}
+const netStatus = p => (!p.item ? 'Not added' : p.suggested ? 'Suggested' : 'Confirmed');
+const netKey = p => (p.item ? p.item.id : 'name:' + p.name.toLowerCase());
+// The later of "last met" in the notes and the latest moment (planned ones don't count).
+const netLastMet = p => [p.lastMet, ...p.moments.map(m => m._date).filter(x => x <= today())].reduce((a, b) => (b > a ? b : a), '');
+// The person a "duplicate of ..." flag points at, if they are here.
+function netTwin(p, people) {
+  const x = p.flag && p.flag.dup;
+  if (!x) return null;
+  const others = people.filter(o => o.item && o.item !== p.item), name = x.name.toLowerCase();
+  return (x.ref && others.find(o => o.item.externalId === x.ref)) || others.find(o => o.name.toLowerCase() === name)
+    || others.find(o => o.email && o.email.toLowerCase() === name) || null;
 }
 function netModel(items) {
   const dateOf = i => i.date || String(i._at || '').slice(0, 10);
@@ -6778,7 +6973,7 @@ function netModel(items) {
   const all = [], people = {}, moments = [];
   items.forEach(i => {
     const kind = i.kind || (i.moment ? 'Moment' : 'Person');
-    if (kind === 'Moment') { moments.push({ ...i, _date: dateOf(i), _names: netNames(i.person) }); return; }
+    if (kind === 'Moment') { moments.push({ ...i, _date: dateOf(i) }); return; }
     const facts = netFacts(i), given = String(i.person || '').trim(), name = given || facts.email;
     const p = { name: name || 'No name', vague: !given || given.includes('@') || /^(unnamed|unknown)\b/i.test(given), ...facts,
       item: i, tier: NET_TIERS.some(t => t[0] === i.tier) ? i.tier : null, suggested: i.status === 'Suggested', moments: [], last: '' };
@@ -6786,25 +6981,832 @@ function netModel(items) {
     if (name) people[name.toLowerCase()] = p;
   });
   moments.sort((a, b) => b._date.localeCompare(a._date) || String(b._at).localeCompare(String(a._at)));
-  moments.forEach(m => m._names.forEach(n => {
-    let p = people[n.toLowerCase()];
-    if (!p) all.push(p = people[n.toLowerCase()] = { name: n, vague: n.includes('@'), ...netFacts({ person: n }), item: null, tier: null, suggested: false, moments: [], last: '' });
-    p.moments.push(m);
-    if (m._date > p.last) p.last = m._date;
-  }));
+  moments.forEach(m => {
+    // Someone's whole name first ("Smith, Ann"), then a list of names.
+    const whole = String(m.person || '').trim();
+    m._names = people[whole.toLowerCase()] ? [whole] : netNames(whole);
+    m._names.forEach(n => {
+      let p = people[n.toLowerCase()];
+      if (!p) all.push(p = people[n.toLowerCase()] = { name: n, vague: n.includes('@'), ...netFacts({ person: n }), item: null, tier: null, suggested: false, moments: [], last: '' });
+      p.moments.push(m);
+      if (m._date > p.last) p.last = m._date;
+    });
+  });
   return { people: all, moments };
 }
-function netPersonForm(d, p, defaults = {}) {
-  const item = p && p.item;
-  openItemForm(d, item, { kind: 'Person', status: 'Confirmed', known_since: '', ...(p && !item ? { person: p.name } : {}), ...defaults }, {
-    keys: NET_PERSON_KEYS, title: item ? `Edit ${p.name}` : 'Add a person',
-    placeholders: p && p.city && !item?.location && !item?.city ? { location: `${p.city} (from the notes)` } : {},
-    extra: data => (data.person ? { external_id: 'person:' + netSlug(data.person) } : {}),
+
+// --- saving: shown at once, sent in order, and put right from the server if a save fails ---
+let netQueue = Promise.resolve(), netPending = 0, netSaved = '';
+let netDrawer = null, netPop = null, netModal = null;  // the person panel, the Log popover, the Add person sheet
+let netPtr = false, netTimer = 0;
+// Redraw soon, but never between pressing and letting go of the mouse (the click would be lost), nor under a cell being edited.
+addEventListener('pointerdown', () => { netPtr = true; }, true);
+['pointerup', 'pointercancel'].forEach(t => addEventListener(t, () => setTimeout(() => { netPtr = false; }, 0), true));
+addEventListener('change', () => { netPtr = false; }, true);
+function netRefresh() {
+  let n = 0;
+  const go = () => {
+    if ((netPtr && n++ < 15) || document.querySelector('.nt-edit')) { netTimer = setTimeout(go, 40); return; }
+    redrawDash();
+  };
+  clearTimeout(netTimer);
+  netTimer = setTimeout(go, 0);
+}
+const netBusy = () => netPending > 0 || !!document.querySelector('.nt-edit');
+const netTemp = data => ({ ...data, id: 'tmp:' + Math.random().toString(36).slice(2), _by: 'you', _at: new Date().toISOString() });
+function netCommit(d, { add = null, update = [], remove = [] }) {
+  const id = d.id, before = dashState.items[id] || [], gone = new Set(remove);
+  const ups = update.map(u => ({ it: before.find(i => i.id === u.id), fields: u.fields })).filter(u => u.it && !gone.has(u.it.id));
+  const dels = before.filter(i => gone.has(i.id));
+  const old = ups.map(u => ({ ...u.it }));
+  ups.forEach(u => Object.assign(u.it, u.fields));
+  dashState.items[id] = [...(add ? [add] : []), ...before.filter(i => !gone.has(i.id))];
+  dashState.rev++; netPending++; netSaved = 'Saving…';
+  netRefresh();
+  const job = netQueue.then(async () => {
+    if (add) {
+      const was = add.id, body = Object.fromEntries(Object.entries(add).filter(([k]) => k !== 'id' && k !== 'externalId' && k[0] !== '_'));
+      if (add.externalId) body.external_id = add.externalId;
+      add.id = (await dashApi(`/${id}/items`, { method: 'POST', body })).ids[0];
+      if (netDrawer && netDrawer.key === was) netDrawer.key = add.id;
+    }
+    if (ups.length || dels.length) {
+      await dashApi(`/${id}/items/bulk`, { method: 'POST', body: { update: ups.map(u => ({ id: u.it.id, fields: u.fields })), delete: dels.map(i => i.id) } });
+    }
+    return true;
+  }).catch(async e => {
+    toast(`Not saved. ${e.message}`);
+    try { dashState.items[id] = await dashApi(`/${id}/items`); }
+    catch (err) {
+      ups.forEach((u, n) => Object.keys(u.fields).forEach(k => { u.it[k] = old[n][k]; }));
+      dashState.items[id] = before;
+    }
+    return false;
+  }).then(ok => { netPending--; dashState.rev++; netSaved = ok ? 'Saved' : ''; netRefresh(); return ok; });
+  netQueue = job;
+  return job;
+}
+const netSet = (d, p, fields) => netCommit(d, { update: [{ id: p.item.id, fields }] });
+const netCityKey = d => (d.fields.some(f => f.key === 'city') ? 'city' : 'location');
+// The values those updates are about to replace, for Undo.
+function netBefore(d, update) {
+  const items = dashState.items[d.id] || [];
+  return update.map(u => { const it = items.find(i => i.id === u.id) || {}; return { id: u.id, fields: Object.fromEntries(Object.keys(u.fields).map(k => [k, it[k] ?? null])) }; });
+}
+async function netSetWithUndo(d, update, done) {
+  const back = netBefore(d, update);
+  if (await netCommit(d, { update })) toast(done, 'Undo', () => netCommit(d, { update: back }));
+}
+const netSetStatus = (d, p, status) => netSetWithUndo(d, [{ id: p.item.id, fields: { status } }], status === 'Confirmed' ? `Confirmed ${p.name}.` : `Moved ${p.name} to review.`);
+const netSetTier = (d, p, tier) => netSetWithUndo(d, [{ id: p.item.id, fields: { tier } }], `${p.name} is now ${tier}.`);
+// The email and city live in their own fields; the notes follow, so an old value there can't come back.
+function netEmailPatch(p, email) {
+  const { tokens, human } = netParse(p.item.notes), old = p.email.toLowerCase(), has = t => t.t === 'email' && old && t.raw.toLowerCase().includes(old);
+  if (!tokens.some(has)) return { email: email || null };
+  const next = tokens.flatMap(t => (!has(t) ? [t] : email ? [{ t: 'email', raw: email }] : []));
+  return { email: email || null, notes: netCompose(next, human) };
+}
+function netCityPatch(d, p, city) {
+  const { tokens, human } = netParse(p.item.notes), out = { [netCityKey(d)]: city || null };
+  if (tokens.some(t => t.t === 'city')) out.notes = netCompose(tokens.filter(t => t.t !== 'city'), human);
+  return out;
+}
+const netSwapName = (m, from, to) => [...new Set(m._names.map(n => (n.toLowerCase() === from ? to : n)))].join(', ');
+// Moments and "connected via" point at people by name, so they move along with it.
+function netRenames(d, p, to) {
+  const from = p.name.toLowerCase();
+  return [...p.moments.map(m => ({ id: m.id, fields: { person: netSwapName(m, from, to) } })),
+    ...(dashState.items[d.id] || []).filter(i => String(i.via || '').trim().toLowerCase() === from).map(i => ({ id: i.id, fields: { via: to } }))];
+}
+function netRename(d, p, name) {
+  const fields = { person: name };
+  if (!p.item.email && p.email) fields.email = p.email;   // it may only have been in the old name
+  return netCommit(d, { update: [{ id: p.item.id, fields }, ...netRenames(d, p, name)] });
+}
+// "Keep": drop the flag, but not a fact that was only mentioned inside it.
+function netKeep(d, p) {
+  const { tokens, human } = netParse(p.item.notes), rest = tokens.filter(t => t.t !== 'flag');
+  const after = netFacts({ ...p.item, notes: netCompose(rest, human) });
+  if ((p.meetings != null && after.meetings == null) || (p.lastMet && !after.lastMet)) rest.push({ t: 'stats', raw: netStatsText(p.meetings, p.lastMet) });
+  const fields = { notes: netCompose(rest, human) };
+  if (p.email && !after.email) fields.email = p.email;
+  return netSetWithUndo(d, [{ id: p.item.id, fields }], `Kept ${p.name}.`);
+}
+const netStatsText = (meetings, last, label) => (label ? label + ': ' : '') + [meetings != null && plural(meetings, 'meeting'), last && 'last met ' + last].filter(Boolean).join(', ');
+// Merge p into q: q keeps its own details, takes over any it lacks, and gets p's notes, meetings and moments.
+async function netMerge(d, p, q) {
+  const a = p.item, b = q.item, has = k => d.fields.some(f => f.key === k), fields = {};
+  if (!q.email && p.email) fields.email = p.email;
+  if (!q.city && p.city) fields[netCityKey(d)] = p.city;
+  ['org', 'context', 'via', 'link', 'source'].forEach(k => { if (!b[k] && a[k]) fields[k] = a[k]; });
+  if (a.known_since && (!b.known_since || a.known_since < b.known_since)) fields.known_since = a.known_since;
+  if (!q.tier && p.tier) fields.tier = p.tier;
+  if (q.suggested && !p.suggested) fields.status = 'Confirmed';
+  // The same address means the same meetings were counted twice; different ones are separate meetings.
+  const same = p.email && p.email.toLowerCase() === q.email.toLowerCase();
+  const meetings = p.meetings == null ? q.meetings : q.meetings == null ? p.meetings : same ? Math.max(p.meetings, q.meetings) : p.meetings + q.meetings;
+  const last = p.lastMet > q.lastMet ? p.lastMet : q.lastMet;
+  const from = netParse(a.notes), into = netParse(b.notes);
+  const mutual = q.flag && q.flag.dup && (q.flag.dup.ref ? q.flag.dup.ref === a.externalId : q.flag.dup.name.toLowerCase() === p.name.toLowerCase());
+  let tokens = into.tokens.filter(t => !(t.t === 'flag' && mutual));
+  if (has('meetings') && meetings != null) fields.meetings = meetings;
+  if (has('last_met') && last) fields.last_met = last;
+  if (meetings !== q.meetings || last !== q.lastMet) {
+    const label = (into.tokens.concat(from.tokens).filter(t => t.t === 'stats').map(t => t.raw.match(new RegExp(`^(${NET_LABELS})\\s*:`, 'i'))).find(Boolean) || [])[1];
+    tokens = [...tokens.filter(t => t.t !== 'stats'), { t: 'stats', raw: netStatsText(meetings, last, /^met/i.test(label || '') ? '' : label) }];
+  }
+  const also = p.email && q.email && !same ? `Also uses ${p.email}` : '';
+  const human = [into.human, from.human && !into.human.includes(from.human) ? from.human : '', also].filter(Boolean).join('\n');
+  const notes = netCompose(tokens, human);
+  if (notes !== (b.notes || null)) fields.notes = notes;
+  const update = [{ id: b.id, fields }, ...(p.name.toLowerCase() === q.name.toLowerCase() ? [] : netRenames(d, p, q.name))]
+    .filter(u => u.id !== a.id && Object.keys(u.fields).length);
+  const back = netBefore(d, update), copy = { ...a };
+  if (netDrawer && netDrawer.key === a.id) netDrawer.key = b.id;
+  if (await netCommit(d, { update, remove: [a.id] })) toast(`Merged ${p.name} into ${q.name}.`, 'Undo', () => netCommit(d, { add: netTemp(copy), update: back }));
+}
+async function netDelete(d, p) {
+  const copy = { ...p.item };
+  if (netDrawer && netDrawer.key === copy.id) closeNetDrawer();
+  if (await netCommit(d, { remove: [copy.id] })) toast(`Removed ${p.name}.`, 'Undo', () => netCommit(d, { add: netTemp(copy) }));
+}
+
+// --- small pieces ---
+const netStyle = (box, d) => { box.style.setProperty('--dc', DASH_COLORS[d.color] || DASH_COLORS.amber); return box; };
+function netBtn(cls, text, onclick, icon) {
+  const b = el('button', cls); b.type = 'button';
+  if (icon) b.append(ui(icon, 14));
+  if (text) b.append(el('span', null, text));
+  if (onclick) b.onclick = e => { e.stopPropagation(); onclick(e); };
+  return b;
+}
+// A row of choices, one of them on. options: [value, label, tooltip].
+function netSeg(label, options, value, onPick, keep) {
+  const seg = el('div', 'dash-seg net-seg'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', label);
+  const set = v => [...seg.children].forEach((b, n) => { const on = options[n][0] === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  options.forEach(([v, text, title]) => {
+    const b = netBtn('', text, () => { set(v); onPick(v); });
+    if (title) b.title = title;
+    if (keep) b.dataset.keep = `${keep}-${v}`;
+    seg.append(b);
   });
+  set(value);
+  return seg;
 }
-function netMomentForm(d, m, defaults = {}) {
-  openItemForm(d, m, { kind: 'Moment', date: today(), ...defaults }, { keys: NET_MOMENT_KEYS, title: m ? 'Edit moment' : 'Log a moment' });
+const netTierOptions = () => NET_TIERS.map(([k, label, sub]) => [k, k, `${label}: ${sub.toLowerCase()}`]);
+const netTierNote = tier => { const t = NET_TIERS.find(x => x[0] === tier); return t ? `${t[1]}: ${t[2].toLowerCase()}` : 'Pick how close you are.'; };
+function netAvatar(p) {
+  const av = el('div', 'person-av net-av', initials(p.name));
+  av.style.background = `hsl(${hue(p.name)} 60% 90%)`; av.style.color = `hsl(${hue(p.name)} 45% 32%)`;
+  return av;
 }
+// Remove / Keep / Merge for someone an agent flagged.
+function netFlagActions(d, p, people) {
+  const acts = el('div', 'net-flag-acts'), twin = netTwin(p, people);
+  if (twin) acts.append(netBtn('dash-btn primary', `Merge into ${twin.name}`, () => netMerge(d, p, twin)));
+  acts.append(netBtn('dash-btn danger', 'Remove', () => netDelete(d, p)), netBtn('dash-btn', 'Keep', () => netKeep(d, p)));
+  return acts;
+}
+
+// --- Log: a small popover from any row or the person panel; also edits a moment (m) ---
+function closeNetPop() {
+  if (!netPop) return;
+  const { box, outside } = netPop; netPop = null;
+  document.removeEventListener('mousedown', outside, true);
+  box.remove();
+}
+function netLog(d, name, anchor, m = null) {
+  closeNetPop();
+  const box = netStyle(el('form', 'net-pop net-ui dash-form'), d);
+  box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', m ? 'Edit moment' : `Log with ${name}`);
+  box.append(el('div', 'net-pop-h', m ? 'Edit moment' : `Log with ${name}`));
+  let type = m ? m.type || '' : 'Meeting';
+  const chips = el('div', 'net-chips'); chips.setAttribute('role', 'group'); chips.setAttribute('aria-label', 'Type');
+  const mark = () => [...chips.children].forEach(b => { b.classList.toggle('on', b.dataset.v === type); b.setAttribute('aria-pressed', b.dataset.v === type); });
+  NET_TYPES.forEach(([v]) => { const b = netBtn('dash-pill', null, () => { type = v; mark(); }); b.dataset.v = v; b.append(netTypeIcon(v, 13), el('span', null, v)); chips.append(b); });
+  mark();
+  const input = (label, value, kind, hint) => {
+    const inp = el('input'); inp.type = kind; inp.value = value || ''; inp.setAttribute('aria-label', label); if (hint) inp.placeholder = hint;
+    box.append(inp); return inp;
+  };
+  box.append(chips);
+  const who = m ? input('With', m._names.join(', '), 'text', 'Who, comma separated') : null;
+  const date = input('Date', m ? m._date : today(), 'date'); date.required = true;
+  const note = input('What happened', m ? (m.moment === m.type ? '' : m.moment || '') : '', 'text', 'Quick note about what happened…'); note.maxLength = 300;
+  let more = null;
+  if (m && m.notes) { more = el('textarea'); more.rows = 3; more.value = m.notes; more.setAttribute('aria-label', 'More notes'); box.append(more); }
+  const foot = el('div', 'net-pop-foot'), ok = el('button', 'dash-btn primary', m ? 'Save' : 'Log'); ok.type = 'submit';
+  if (m) foot.append(netBtn('dash-btn danger', 'Delete', () => {
+    closeNetPop();
+    const copy = Object.fromEntries(Object.entries(m).filter(([k]) => k !== '_names' && k !== '_date'));
+    netCommit(d, { remove: [m.id] }).then(done => { if (done) toast('Deleted the moment.', 'Undo', () => netCommit(d, { add: netTemp(copy) })); });
+  }));
+  foot.append(el('span', 'grow'), netBtn('dash-btn', 'Cancel', closeNetPop), ok);
+  box.append(foot);
+  box.onsubmit = e => {
+    e.preventDefault();
+    const text = note.value.trim(), data = { date: date.value || today(), type: type || null, moment: text || type || 'Moment' };
+    if (more) data.notes = more.value.trim() || null;
+    closeNetPop();
+    if (m) netCommit(d, { update: [{ id: m.id, fields: { ...data, person: who.value.trim() || m.person } }] });
+    else netCommit(d, { add: netTemp({ kind: 'Moment', person: name, ...data }) }).then(done => { if (done) toast(`Logged with ${name}.`); });
+  };
+  const outside = e => { if (!box.contains(e.target)) closeNetPop(); };
+  netPop = { box, outside };
+  document.addEventListener('mousedown', outside, true);
+  document.body.append(box);
+  if (!matchMedia('(max-width: 700px)').matches) {
+    const r = anchor.getBoundingClientRect(), w = box.offsetWidth, h = box.offsetHeight;
+    box.style.left = Math.max(10, Math.min(r.right - w, innerWidth - w - 10)) + 'px';
+    box.style.top = Math.max(10, r.bottom + 6 + h > innerHeight - 10 ? r.top - h - 6 : r.bottom + 6) + 'px';
+  }
+  note.focus();
+}
+
+// --- Add person ---
+function netAddPerson(d, given = '') {
+  if (netModal) return;
+  closeNetPop();
+  const bd = netStyle(el('div', 'backdrop net-ui'), d), box = el('form', 'sheet dash-sheet dash-form net-add');
+  const close = () => { netModal = null; bd.remove(); };
+  netModal = close;
+  bd.onmousedown = e => { if (e.target === bd) close(); };
+  box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Add person');
+  box.append(el('div', 'dash-sheet-h', 'Add person'));
+  const row = (label, control, required) => {
+    const r = el(control.tagName === 'INPUT' ? 'label' : 'div', 'df-row'), l = el('span', 'df-label', label);
+    if (required) l.append(el('b', 'net-req', ' *'));
+    r.append(l, control); box.append(r); return r;
+  };
+  const field = (label, placeholder, type = 'text', required = false) => { const inp = el('input'); inp.type = type; inp.placeholder = placeholder; inp.required = required; inp.maxLength = 300; row(label, inp, required); return inp; };
+  const name = field('Name', 'Full name', 'text', true); name.value = given;
+  const email = field('Email', 'name@company.com', 'email');
+  let tier = 'Tier 3', status = 'Confirmed';
+  const note = el('div', 'net-hint', netTierNote(tier));
+  row('Tier', netSeg('Tier', netTierOptions(), tier, v => { tier = v; note.textContent = netTierNote(v); })).append(note);
+  const city = field('City', 'e.g. New York, San Francisco');
+  const context = field('Company / how you know them', 'Company or context');
+  row('Status', netSeg('Status', [['Confirmed', 'Confirmed', 'Part of your network'], ['Suggested', 'Suggested', 'Waits in To review']], status, v => { status = v; }));
+  const warn = el('div', 'net-warn'); warn.hidden = true; warn.setAttribute('role', 'alert');
+  const foot = el('div', 'df-foot'), ok = el('button', 'dash-btn primary', 'Add person'); ok.type = 'submit';
+  foot.append(el('span', 'grow'), netBtn('dash-btn', 'Cancel', close), ok);
+  box.append(warn, foot);
+  let anyway = false;
+  name.oninput = email.oninput = () => { anyway = false; warn.hidden = true; ok.textContent = 'Add person'; };
+  box.onsubmit = e => {
+    e.preventDefault();
+    const person = name.value.trim(), mail = email.value.trim(), slug = netSlug(person);
+    if (!person) { name.value = ''; name.focus(); return; }
+    const { people } = netModel(dashState.items[d.id] || []), ids = new Set(people.filter(p => p.item).map(p => p.item.externalId));
+    const twin = people.find(p => p.item && (p.name.toLowerCase() === person.toLowerCase() || (mail && p.email.toLowerCase() === mail.toLowerCase())));
+    if (twin && !anyway) {
+      anyway = true; ok.textContent = 'Add anyway'; warn.hidden = false;
+      warn.replaceChildren(el('span', null, `${twin.name} is already here (${netStatus(twin).toLowerCase()}).`), netBtn('dash-btn', 'Open', () => { close(); openNetPerson(d, twin); }));
+      return;
+    }
+    // An id someone already has would update that person instead of adding a new one.
+    let ext = slug && 'person:' + slug;
+    for (let n = 2; ext && ids.has(ext); n++) ext = `person:${slug}-${n}`;
+    const data = { kind: 'Person', person, tier, status };
+    if (mail) data.email = mail;
+    if (city.value.trim()) data[netCityKey(d)] = city.value.trim();
+    if (context.value.trim()) data.context = context.value.trim();
+    const item = netTemp({ ...data, ...(ext ? { externalId: ext } : {}) });
+    close();
+    netCommit(d, { add: item }).then(done => {
+      if (done) toast(`Added ${person} to ${tier}.`, 'Open', () => { const p = netModel(dashState.items[d.id] || []).people.find(x => x.item && x.item.id === item.id); if (p) openNetPerson(d, p); });
+    });
+  };
+  bd.append(box); document.body.append(bd);
+  (given ? email : name).focus();
+}
+
+// --- the person panel: everything about one person, each field edited in place ---
+function closeNetDrawer() {
+  if (!netDrawer) return;
+  const { box, key } = netDrawer, on = document.activeElement, inside = box.contains(on);
+  if (inside) on.blur();   // saves what was being typed
+  netDrawer = null;
+  box.remove();
+  netMarkRow();
+  const row = inside && editor.querySelector(`[data-keep="n-${CSS.escape(key)}"]`);
+  if (row) row.focus({ preventScroll: true });
+}
+const netMarkRow = () => editor.querySelectorAll('.nt-table tr[data-key]').forEach(tr => tr.classList.toggle('on', !!netDrawer && tr.dataset.key === netDrawer.key));
+function openNetPerson(d, p) {
+  closeNetPop();
+  const key = netKey(p);
+  if (netDrawer) {
+    if (netDrawer.key === key) return;
+    if (netDrawer.box.contains(document.activeElement)) document.activeElement.blur();
+  } else {
+    const box = netStyle(el('aside', 'nd net-ui'), d);
+    box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Person details'); box.tabIndex = -1;
+    document.body.append(box);
+    netDrawer = { id: d.id, box };
+  }
+  Object.assign(netDrawer, { id: d.id, key, asking: false });
+  netSaved = '';
+  drawNetDrawer(true);
+  netMarkRow();
+  netDrawer.box.focus({ preventScroll: true });
+}
+// One editable line. save(value) returns false to refuse it.
+function netField(label, value, save, opts = {}) {
+  const row = el('label', 'nd-row' + (opts.area ? ' area' : '')), inp = el(opts.area ? 'textarea' : 'input', 'nd-in');
+  let was = value || '';
+  if (!opts.area) inp.type = opts.type || 'text'; else inp.rows = 2;
+  inp.value = was; inp.placeholder = opts.hint || 'Add…'; inp.dataset.keep = 'nd-' + label;
+  inp.setAttribute('aria-label', label); inp.maxLength = opts.area ? 3500 : 300;
+  inp.onblur = () => {
+    const v = inp.value.trim();
+    if (v === was.trim()) { netDrawerSettle(); return; }
+    if (save(v) === false) inp.value = was; else was = v;
+    netDrawerSettle();
+  };
+  inp.onkeydown = e => {
+    if (e.isComposing) return;
+    if (e.key === 'Enter' && (!opts.area || e.metaKey || e.ctrlKey)) { e.preventDefault(); inp.blur(); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); inp.value = was; inp.blur(); }
+  };
+  if (opts.area) inp.oninput = () => netGrow(inp);
+  row.append(el('span', 'nd-label', label), inp);
+  if (opts.link) { const a = el('a', 'nd-go', opts.link[0]); a.href = opts.link[1]; if (/^http/.test(a.href)) { a.target = '_blank'; a.rel = 'noopener'; } row.append(a); }
+  return row;
+}
+const netGrow = ta => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 2 + 'px'; };
+// A redraw that arrived while you were typing in the panel happens once you leave the field.
+function netDrawerSettle() { if (netDrawer && netDrawer.stale) { netDrawer.stale = false; netRefresh(); } }
+function drawNetDrawer(fresh) {
+  const { box, key } = netDrawer, d = dashById(netDrawer.id), on = document.activeElement;
+  const { people } = netModel(dashState.items[netDrawer.id] || []), p = d && people.find(x => netKey(x) === key);
+  if (!p) { closeNetDrawer(); return; }
+  const status = box.querySelector('.nd-saved');
+  if (status) status.textContent = netSaved;
+  if (!fresh && box.contains(on) && on.matches('.nd-in')) { netDrawer.stale = true; return; }
+  const y = fresh ? 0 : box.scrollTop, keep = !fresh && box.contains(on) && on.dataset.keep;
+  const i = p.item, head = el('div', 'nd-head');
+  const saved = el('span', 'nd-saved', netSaved); saved.setAttribute('role', 'status');
+  const logBtn = netBtn('dash-btn primary', 'Log', () => netLog(d, p.name, logBtn), 'plus'); logBtn.dataset.keep = 'nd-log';
+  const x = netBtn('dash-btn icon', null, closeNetDrawer, 'close'); x.title = 'Close (Esc)'; x.setAttribute('aria-label', 'Close'); x.dataset.keep = 'nd-x';
+  head.append(saved, logBtn, x);
+  const body = el('div', 'nd-body'), title = el('div', 'nd-title');
+  title.append(netAvatar(p));
+  if (i) {
+    const name = netField('Name', p.name === 'No name' ? '' : p.name, v => {
+      if (!v) { toast('A person needs a name.'); return false; }
+      netRename(d, p, v);
+    }, { hint: 'Full name' });
+    name.classList.add('nd-name'); title.append(name);
+  } else title.append(el('div', 'nd-plain', p.name));
+  body.append(title);
+
+  if (!i) {
+    const b = el('div', 'net-flag');
+    b.append(el('div', 'net-flag-t', 'Not in your network yet'), el('div', null, `${p.name} is named in ${plural(p.moments.length, 'moment')}, but hasn't been added as a person.`));
+    const acts = el('div', 'net-flag-acts'); acts.append(netBtn('dash-btn primary', 'Add to network', () => { closeNetDrawer(); netAddPerson(d, p.name); }));
+    b.append(acts); body.append(b);
+  } else {
+    if (p.flag) {
+      const twin = netTwin(p, people), b = el('div', 'net-flag' + (p.flag.remove ? ' remove' : ''));
+      b.append(el('div', 'net-flag-t', p.flag.dup ? `Looks like a duplicate of ${twin ? twin.name : p.flag.dup.name}` : p.flag.remove ? 'Suggested for removal' : 'Worth checking'),
+        el('div', null, p.flag.text), netFlagActions(d, p, people));
+      body.append(b);
+    }
+    const last = netLastMet(p), pills = el('div', 'nd-stats');
+    if (p.meetings != null) pills.append(el('span', 'nd-stat', `${p.meetings.toLocaleString()} ${p.meetings === 1 ? 'meeting' : 'meetings'}`));
+    if (last) { const s = el('span', 'nd-stat', `Last met ${netDay(last)}`); s.title = netAgo(last); pills.append(s); }
+    if (pills.children.length) body.append(pills);
+
+    const tierRow = el('div', 'nd-row'), tierBox = el('div', 'nd-control');
+    tierBox.append(netSeg('Tier', netTierOptions(), p.tier, v => { if (v !== p.tier) netSet(d, p, { tier: v }); }, 'nd-tier'), el('div', 'net-hint', netTierNote(p.tier)));
+    tierRow.append(el('span', 'nd-label', 'Tier'), tierBox);
+    const statusRow = el('div', 'nd-row'), statusBox = el('div', 'nd-control');
+    statusBox.append(netSeg('Status', [['Confirmed', 'Confirmed', 'Part of your network'], ['Suggested', 'Suggested', 'Waits in To review']], netStatus(p), v => { if (v !== netStatus(p)) netSet(d, p, { status: v }); }, 'nd-status'));
+    statusRow.append(el('span', 'nd-label', 'Status'), statusBox);
+    const text = key => v => { netSet(d, p, { [key]: v || null }); };
+    const url = v => { const u = v && !/^https?:\/\//i.test(v) ? 'https://' + v : v; netSet(d, p, { link: u || null }); };
+    body.append(tierRow, statusRow,
+      netField('Email', p.email, v => {
+        if (v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { toast("That doesn't look like an email address."); return false; }
+        netSet(d, p, netEmailPatch(p, v));
+      }, { type: 'text', hint: 'name@company.com', link: p.email && ['Write', 'mailto:' + p.email] }),
+      netField('City', p.city, v => { netSet(d, p, netCityPatch(d, p, v)); }, { hint: 'e.g. New York' }),
+      netField('Company', i.org, text('org'), { hint: 'Where they work' }),
+      netField('How you know them', i.context, text('context')),
+      netField('Known since', i.known_since, text('known_since'), { type: 'date' }),
+      netField('Connected via', i.via, text('via'), { hint: 'Who introduced you' }),
+      netField('Link', i.link, url, { hint: 'LinkedIn or website', link: /^https?:\/\//i.test(i.link || '') && ['Open', i.link] }),
+      netField('Notes', p.human, v => { netSet(d, p, { notes: netCompose(netParse(i.notes).tokens, v) }); }, { area: true, hint: 'Anything worth remembering' }));
+  }
+
+  const ah = el('div', 'nd-section'), logMore = netBtn('dash-btn', 'Log interaction', () => netLog(d, p.name, logMore), 'plus'); logMore.dataset.keep = 'nd-log2';
+  ah.append(el('span', null, 'Activity'), logMore);
+  body.append(ah);
+  const entries = netEntries([p], p.moments);
+  entries.forEach(e => body.append(netEntryRow(d, e, true)));
+  if (!entries.length) body.append(el('div', 'dash-none', 'Nothing logged yet.'));
+
+  if (i) {
+    const from = [i._by && `Added by ${whoName(i._by)}`, i.source && `from ${i.source}`].filter(Boolean).join(' ');
+    const zone = el('div', 'nd-danger');
+    if (netDrawer.asking) {
+      const no = netBtn('dash-btn', 'Cancel', () => { netDrawer.asking = false; drawNetDrawer(); }); no.dataset.keep = 'nd-del';
+      zone.append(el('span', null, `Delete ${p.name}?` + (p.moments.length ? ' Their moments stay in the timeline.' : '')), no, netBtn('dash-btn danger-fill', 'Delete', () => netDelete(d, p)));
+    } else {
+      const del = netBtn('dash-btn danger', 'Delete person', () => { netDrawer.asking = true; drawNetDrawer(); }, 'trash'); del.dataset.keep = 'nd-del';
+      zone.append(el('span', 'nd-from', from), del);
+    }
+    body.append(zone);
+  }
+  box.replaceChildren(head, body);
+  box.querySelectorAll('textarea').forEach(netGrow);
+  box.scrollTop = y;
+  const back = keep && box.querySelector(`[data-keep="${CSS.escape(keep)}"]`);
+  if (back) back.focus({ preventScroll: true });
+}
+
+// --- activity: moments, plus the last meeting each person's calendar history knows about ---
+function netEntries(people, moments) {
+  const seen = new Set();
+  moments.forEach(m => m._names.forEach(n => seen.add(n.toLowerCase() + m._date)));
+  return [...moments.map(m => ({ date: m._date, m })),
+    ...people.filter(p => p.item && p.lastMet && !seen.has(p.name.toLowerCase() + p.lastMet)).map(p => ({ date: p.lastMet, p }))]
+    .sort((a, b) => b.date.localeCompare(a.date) || !a.m - !b.m);
+}
+function netEntryRow(d, { date, m, p }, inDrawer, byName) {
+  const r = el('div', 'tx-row net-entry'), icon = el('span', 'net-entry-i' + (m ? '' : ' is-cal')), main = el('div', 'tx-main');
+  icon.append(m ? netTypeIcon(m.type, 15) : netTypeIcon('Event', 15));
+  const title = el('button', 'net-entry-t', m ? m.moment || m.type || m.notes || 'Moment' : inDrawer ? 'Last calendar meeting' : `Met ${p.name}`); title.type = 'button';
+  const sub = el('div', 'tx-s');
+  const add = x => { if (sub.childNodes.length) sub.append(' · '); sub.append(x); };
+  if (m) {
+    if (m.type && m.moment && m.moment !== m.type) add(m.type);
+    if (!inDrawer) m._names.forEach(n => {
+      const who = byName && byName.get(n.toLowerCase());
+      add(who ? netBtn('net-entry-who', n, () => openNetPerson(d, who)) : n);
+    });
+    if (m.notes && m.moment) add(m.notes);
+    if (m._by && m._by !== 'you') add(`via ${whoName(m._by)}`);
+  } else {
+    add(p.meetings != null ? `${plural(p.meetings, 'meeting')} in total, from the calendar` : 'From the calendar');
+    if (!inDrawer && p.suggested) add('to review');
+  }
+  main.append(title); if (sub.childNodes.length) main.append(sub);
+  const when = el('time', 'net-entry-d', netDay(date)); when.dateTime = date; when.title = netAgo(date);
+  r.append(icon, main, when);
+  if (m) r.onclick = () => { if (!String(m.id).startsWith('tmp:')) netLog(d, '', r, m); };
+  else if (!inDrawer) r.onclick = () => openNetPerson(d, p);
+  else { r.classList.add('still'); title.disabled = true; }
+  return r;
+}
+
+// --- the dashboard: Table, Tiers and Timeline, all the same width ---
+const NET_PAGE = 50;  // rows drawn at once
+function drawNetwork(body, d, items) {
+  body.classList.add('net-body', 'net-ui');
+  if (!items.length) { body.append(emptyState(d, 'No one here yet. Add your inner circle, then let agents fill in the rest as suggestions.', 'Add a person', () => netAddPerson(d))); return; }
+  const { people, moments } = netModel(items), tab = dashState.tab[d.id] || 'table';
+  const bar = el('div', 'dash-toolbar net-tabs');
+  bar.append(netSeg('View', [['table', 'Table'], ['tiers', 'Tiers'], ['timeline', 'Timeline']], tab, v => netTab(d, v), 'net-tab'),
+    el('span', 'net-keys', '/ search · N add · Esc close'));
+  body.append(bar);
+  ({ table: drawNetTable, tiers: drawNetTiers, timeline: drawNetTimeline }[tab] || drawNetTable)(body, d, people, moments);
+}
+function netTab(d, tab) {
+  closeNetPop();
+  dashState.tab[d.id] = tab; redrawDash();
+  const bar = editor.querySelector('.net-tabs');   // a long list scrolled down: start the next one at its top
+  if (bar && bar.getBoundingClientRect().top < editor.getBoundingClientRect().top) bar.scrollIntoView();
+}
+const netTable = d => (dashState.filter[d.id + ':table'] ||= { view: '', q: '', tier: '', city: '', flag: false, sort: 'tier', dir: 1, shown: NET_PAGE, sel: new Set(), asking: false });
+function netShowMore(total, shown, more) {
+  const foot = el('div', 'net-foot');
+  if (total <= shown) return foot;
+  foot.append(el('span', null, `Showing ${shown} of ${total}`), netBtn('dash-btn', `Show ${Math.min(NET_PAGE, total - shown)} more`, () => more(shown + NET_PAGE)));
+  if (total - shown > NET_PAGE) foot.append(netBtn('dash-btn', `Show all ${total}`, () => more(total)));
+  return foot;
+}
+
+// Tiers: three columns of confirmed people.
+function drawNetTiers(body, d, people) {
+  const confirmed = people.filter(p => p.item && !p.suggested), review = people.filter(p => p.suggested).length;
+  const intro = el('div', 'net-intro');
+  intro.append(el('span', null, `Confirmed people only: ${confirmed.length} in total.`));
+  if (review) intro.append(netBtn('net-textbtn', `${review} to review aren't counted here`, () => { Object.assign(netTable(d), { view: 'review', tier: '', city: '', q: '', flag: false, shown: NET_PAGE }); netTab(d, 'table'); }));
+  body.append(intro);
+  const column = (key, label, sub, list, empty) => {
+    const col = el('section', 'nb-col'), h = el('div', 'nb-h'), top = el('div', 'nb-ht');
+    top.append(el('span', 'nb-n', label), el('span', 'nb-c', String(list.length)));
+    h.append(top, el('div', 'nb-s', sub));
+    col.append(h);
+    list.sort((a, b) => netLastMet(b).localeCompare(netLastMet(a)) || a.name.localeCompare(b.name));
+    const k = `${d.id}:${key}`, shown = dashState.filter[k] || 12;
+    list.slice(0, shown).forEach(p => {
+      const i = p.item || {}, c = netBtn('nb-card', null, () => openNetPerson(d, p)), b = el('span', 'nb-body'), last = netLastMet(p);
+      b.append(el('span', 'nb-name', p.name));
+      const about = [i.org || i.context, p.city].filter(Boolean).join(' · ');
+      if (about) b.append(el('span', 'nb-sub', about));
+      if (last) { const w = el('span', 'nb-sub', `Last met ${netDay(last)}`); w.title = netAgo(last); b.append(w); }
+      c.append(netAvatar(p), b);
+      col.append(c);
+    });
+    if (!list.length) col.append(el('div', 'nb-empty', empty));
+    if (list.length > shown) col.append(netBtn('dash-btn nb-more', `Show all ${list.length}`, () => { dashState.filter[k] = list.length; redrawDash(); }));
+    return col;
+  };
+  const board = el('div', 'nb');
+  NET_TIERS.forEach(([k, label, sub]) => board.append(column(k, `${k} · ${label}`, sub, confirmed.filter(p => p.tier === k), k === 'Tier 1' ? 'Add the people closest to you.' : 'No confirmed people here yet.')));
+  body.append(board);
+  const loose = confirmed.filter(p => !p.tier), named = people.filter(p => !p.item);
+  if (loose.length || named.length) {
+    const rest = el('div', 'nb');
+    if (loose.length) rest.append(column('none', 'No tier yet', 'Confirmed; open someone to pick a tier', loose, ''));
+    if (named.length) rest.append(column('named', 'Not added yet', 'Named in a moment, but not added as a person', named, ''));
+    body.append(rest);
+  }
+}
+
+// Timeline: moments and calendar history, newest first, by month.
+function drawNetTimeline(body, d, people, moments) {
+  const key = d.id + ':timeline', st = dashState.filter[key] ||= { view: 'all', shown: NET_PAGE };
+  const all = netEntries(people, moments), only = all.filter(e => e.m), list = st.view === 'moments' ? only : all;
+  const bar = el('div', 'dash-toolbar');
+  bar.append(netSeg('Show', [['all', `All activity (${all.length})`, 'Moments you logged, and each person\'s last calendar meeting'], ['moments', `Moments (${only.length})`, 'Only what was logged']], st.view, v => { st.view = v; st.shown = NET_PAGE; redrawDash(); }, 'net-tl'));
+  body.append(bar);
+  if (!list.length) { body.append(el('div', 'dash-none', only.length === all.length ? 'Nothing yet. Press Log on anyone in the table to add a moment.' : 'No moments logged yet. Press Log on anyone in the table, or see All activity.')); return; }
+  const byName = new Map(people.map(p => [p.name.toLowerCase(), p])), months = new Map();
+  list.forEach(e => { const m = e.date.slice(0, 7); months.set(m, (months.get(m) || 0) + 1); });
+  const card = el('div', 'dash-card');
+  let month = '';
+  list.slice(0, st.shown).forEach(e => {
+    const m = e.date.slice(0, 7);
+    if (m !== month) {
+      month = m;
+      const h = el('div', 'tx-day');
+      h.append(el('span', null, parseDay(m + '-01').toLocaleDateString(undefined, { month: 'long', year: 'numeric' })), el('span', null, st.view === 'moments' ? plural(months.get(m), 'moment') : `${months.get(m)} in all`));
+      card.append(h);
+    }
+    card.append(netEntryRow(d, e, false, byName));
+  });
+  body.append(card, netShowMore(list.length, Math.min(st.shown, list.length), n => { st.shown = n; redrawDash(); }));
+}
+
+// The table: Confirmed, To review or All, searchable, sortable, edited in place. Click a row to open the person.
+const NET_COLS = [
+  // key, heading, value to sort by, first direction (1 = A to Z / smallest first)
+  ['name', 'Name', p => p.name.toLowerCase(), 1],
+  ['tier', 'Tier', p => p.tier || '', 1],
+  ['city', 'City', p => p.city.toLowerCase(), 1],
+  ['org', 'Company / context', p => String(p.item?.org || p.item?.context || '').toLowerCase(), 1],
+  ['meetings', 'Meetings', p => p.meetings ?? '', -1],
+  ['last', 'Last met', p => netLastMet(p), -1],
+  ['known', 'Known since', p => p.item?.known_since || '', 1],
+  ['status', 'Status', p => netStatus(p), 1],
+  ['email', 'Email', p => p.email.toLowerCase(), 1],
+];
+function netSorted(list, key, dir) {
+  const val = NET_COLS.find(c => c[0] === key)[2];
+  const cmp = (a, b) => (typeof a === 'number' && typeof b === 'number' ? a - b : String(a).localeCompare(String(b)));
+  return list.map(p => ({ p, v: val(p) })).sort((a, b) =>
+    (key === 'name' ? a.p.vague - b.p.vague : 0)               // real names before bare emails
+    || (a.v === '') - (b.v === '')                             // blanks last, either way round
+    || cmp(a.v, b.v) * dir
+    || (b.p.meetings || 0) - (a.p.meetings || 0) || a.p.vague - b.p.vague || a.p.name.localeCompare(b.p.name)).map(x => x.p);
+}
+const netText = p => { const i = p.item || {}; return [p.name, p.email, p.city, p.tier, i.org, i.context, i.via, i.notes].join(' ').toLowerCase(); };
+function drawNetTable(body, d, people) {
+  const st = netTable(d);
+  const sets = { confirmed: people.filter(p => p.item && !p.suggested), review: people.filter(p => p.suggested), all: people };
+  st.view ||= sets.confirmed.length ? 'confirmed' : 'all';   // your real network first, not the imports
+  const base = sets[st.view], noun = { confirmed: ' confirmed', review: ' to review', all: '' }[st.view];
+  const NONE = '\u0000';
+
+  const top = el('div', 'nt-tools');
+  const named = people.length - sets.confirmed.length - sets.review.length;
+  top.append(netSeg('Who', [['confirmed', `Confirmed (${sets.confirmed.length})`, 'People in your network'],
+    ['review', `To review (${sets.review.length})`, 'Suggested by agents, waiting for you'],
+    ['all', `All (${people.length})`, 'Confirmed and to review' + (named ? `, plus ${named} only named in moments` : '')]], st.view, v => {
+    Object.assign(st, { view: v, shown: NET_PAGE, asking: false }); st.sel.clear(); redrawDash();
+  }, 'net-view'));
+  const search = el('input', 'nt-search'); search.type = 'search'; search.placeholder = 'Search name, email, city, company…'; search.value = st.q;
+  search.setAttribute('aria-label', 'Search people'); search.dataset.keep = 'net-search';
+  search.oninput = () => { st.q = search.value; st.shown = NET_PAGE; draw(); };
+  top.append(search);
+
+  // Filters; every count is of the people in the chosen view.
+  const tools = el('div', 'nt-tools'), pills = el('div', 'dash-chips');
+  const tierCount = k => base.filter(p => (p.tier || NONE) === k).length;
+  const tiers = [['', 'All tiers', base.length], ...NET_TIERS.map(([k]) => [k, k, tierCount(k)]), [NONE, 'No tier', tierCount(NONE)]].filter(t => t[0] !== NONE || t[2]);
+  if (!tiers.some(t => t[0] === st.tier)) st.tier = '';
+  tiers.forEach(([k, label, n]) => {
+    const b = netBtn('dash-pill', `${label} (${n})`, () => { st.tier = k; st.shown = NET_PAGE; draw(); });
+    b.dataset.v = k; b.dataset.keep = 'net-tier-' + (k === NONE ? 'none' : k); if (k && k !== NONE) b.title = netTierNote(k);
+    pills.append(b);
+  });
+  const flagged = base.filter(p => p.flag && p.flag.remove).length;
+  if (!flagged) st.flag = false;
+  const flagBtn = flagged ? netBtn('dash-pill flag', `Flagged / duplicates (${flagged})`, () => { st.flag = !st.flag; st.shown = NET_PAGE; draw(); }) : null;
+  if (flagBtn) { flagBtn.title = 'People an agent suggests removing or merging'; flagBtn.dataset.keep = 'net-flagged'; pills.append(flagBtn); }
+  const cities = new Map();
+  base.forEach(p => { const k = p.city ? p.city.toLowerCase() : NONE, x = cities.get(k) || { v: p.city || 'No city yet', n: 0 }; x.n++; cities.set(k, x); });
+  if (st.city && !cities.has(st.city)) st.city = '';
+  const citySel = el('select', 'nt-sel'); citySel.setAttribute('aria-label', 'Filter by city'); citySel.dataset.keep = 'net-city';
+  citySel.append(new Option('All cities', ''));
+  [...cities].sort((a, b) => (a[0] === NONE) - (b[0] === NONE) || b[1].n - a[1].n || a[1].v.localeCompare(b[1].v)).forEach(([k, x]) => citySel.append(new Option(`${x.v} (${x.n})`, k)));
+  citySel.value = st.city;
+  citySel.onchange = () => { st.city = citySel.value; st.shown = NET_PAGE; draw(); };
+  const setSort = (key, dir) => { st.sort = key; st.dir = dir; draw(); };
+  const sortSel = el('select', 'nt-sel nt-sort'); sortSel.setAttribute('aria-label', 'Sort by'); sortSel.dataset.keep = 'net-sort';
+  NET_COLS.forEach(([k, label]) => sortSel.append(new Option('Sort: ' + label, k)));
+  sortSel.onchange = () => setSort(sortSel.value, NET_COLS.find(c => c[0] === sortSel.value)[3]);
+  const count = el('span', 'nt-count'); count.setAttribute('role', 'status');
+  tools.append(pills, citySel, sortSel, count);
+
+  const box = el('div', 'nt-box'), card = el('div', 'nt-card'), table = el('table', 'nt-table'), hr = el('tr'), rows = el('tbody');
+  const allBox = el('input'); allBox.type = 'checkbox'; allBox.setAttribute('aria-label', 'Select all visible'); allBox.title = 'Select all visible'; allBox.dataset.keep = 'net-all';
+  const pickTh = el('th', 'c-pick'); pickTh.scope = 'col'; pickTh.append(allBox); hr.append(pickTh);
+  const ths = NET_COLS.map(([k, label, , first]) => {
+    const th = el('th', 'c-' + k), b = netBtn('', label, () => setSort(k, st.sort === k ? -st.dir : first)); th.scope = 'col'; b.dataset.keep = 'net-th-' + k;
+    th.append(b); hr.append(th);
+    return th;
+  });
+  const logTh = el('th', 'c-log'); logTh.scope = 'col'; logTh.setAttribute('aria-label', 'Log'); hr.append(logTh);
+  const thead = el('thead'); thead.append(hr);
+  table.append(thead, rows);
+  card.append(table);
+  const foot = el('div'), bulk = el('div', 'nt-bulk'); bulk.setAttribute('role', 'toolbar'); bulk.setAttribute('aria-label', 'Selected people');
+  box.append(top, tools, card, foot);
+  body.append(box, bulk);   // outside the box: a size container would hold on to its fixed position
+  let found = [], visible = [];
+
+  const matches = list => {
+    const words = st.q.toLowerCase().split(/\s+/).filter(Boolean);
+    return list.filter(p => (!st.tier || (p.tier || NONE) === st.tier) && (!st.city || (p.city ? p.city.toLowerCase() : NONE) === st.city)
+      && (!st.flag || (p.flag && p.flag.remove)) && (!words.length || (text => words.every(w => text.includes(w)))(netText(p))));
+  };
+  allBox.onchange = () => { visible.forEach(p => (allBox.checked ? st.sel.add(p.item.id) : st.sel.delete(p.item.id))); st.asking = false; draw(); };
+  const pick = (p, on) => { if (on) st.sel.add(p.item.id); else st.sel.delete(p.item.id); st.asking = false; drawPicked(); };
+
+  // Which rows are ticked, and the bar of things to do with them.
+  function drawPicked() {
+    const picked = found.filter(p => p.item && st.sel.has(p.item.id));
+    rows.querySelectorAll('tr[data-key]').forEach(tr => { const on = st.sel.has(tr.dataset.key), c = tr.querySelector('.nt-pick'); tr.classList.toggle('picked', on); if (c) c.checked = on; });
+    const n = visible.filter(p => st.sel.has(p.item.id)).length;
+    allBox.checked = n > 0 && n === visible.length; allBox.indeterminate = n > 0 && n < visible.length; allBox.disabled = !visible.length;
+    bulk.hidden = !picked.length;
+    bulk.replaceChildren();
+    if (!picked.length) return;
+    const people_ = k => `${k} ${k === 1 ? 'person' : 'people'}`, finish = () => { st.sel.clear(); st.asking = false; };
+    const apply = (fields, list, text) => { finish(); netSetWithUndo(d, list.map(p => ({ id: p.item.id, fields })), text); };
+    if (st.asking) {
+      const yes = netBtn('dash-btn danger-fill', `Remove ${picked.length}`, () => { finish(); netCommit(d, { remove: picked.map(p => p.item.id) }).then(ok => { if (ok) toast(`Removed ${people_(picked.length)}.`); }); });
+      bulk.append(el('span', 'nt-bulk-n', `Remove ${people_(picked.length)}? This can't be undone.`), netBtn('dash-btn', 'Cancel', () => { st.asking = false; drawPicked(); }), yes);
+      return;
+    }
+    bulk.append(el('span', 'nt-bulk-n', `${picked.length} selected`));
+    const rest = found.filter(p => p.item);
+    if (picked.length === visible.length && rest.length > picked.length) bulk.append(netBtn('net-textbtn', `Select all ${rest.length}`, () => { rest.forEach(p => st.sel.add(p.item.id)); drawPicked(); }));
+    const waiting = picked.filter(p => p.suggested);
+    if (waiting.length) bulk.append(netBtn('dash-btn primary', waiting.length === picked.length ? 'Confirm' : `Confirm ${waiting.length}`, () => apply({ status: 'Confirmed' }, waiting, `Confirmed ${people_(waiting.length)}.`)));
+    const seg = netSeg('Set tier', netTierOptions(), null, v => apply({ tier: v }, picked, `Moved ${people_(picked.length)} to ${v}.`));
+    const clear = netBtn('dash-btn icon', null, () => { finish(); drawPicked(); }, 'close'); clear.title = 'Clear selection (Esc)'; clear.setAttribute('aria-label', 'Clear selection');
+    bulk.append(seg, netBtn('dash-btn danger', st.view === 'review' ? 'Dismiss' : 'Remove', () => { st.asking = true; drawPicked(); }), clear);
+  }
+
+  function draw() {
+    ths.forEach((th, n) => { if (NET_COLS[n][0] === st.sort) th.setAttribute('aria-sort', st.dir > 0 ? 'ascending' : 'descending'); else th.removeAttribute('aria-sort'); });
+    sortSel.value = st.sort;
+    citySel.classList.toggle('on', !!st.city);
+    pills.querySelectorAll('[data-v]').forEach(b => { b.classList.toggle('on', b.dataset.v === st.tier); b.setAttribute('aria-pressed', b.dataset.v === st.tier); });
+    if (flagBtn) { flagBtn.classList.toggle('on', st.flag); flagBtn.setAttribute('aria-pressed', st.flag); }
+    found = netSorted(matches(base), st.sort, st.dir);
+    // Only what the filters show can stay selected, so a bulk action never reaches someone out of sight.
+    const here = new Set(found.filter(p => p.item).map(p => p.item.id));
+    st.sel.forEach(id => { if (!here.has(id)) st.sel.delete(id); });
+    const people_ = base.length === 1 ? 'person' : 'people';
+    count.textContent = found.length === base.length ? `${base.length}${noun} ${people_}` : `${found.length} of ${base.length}${noun} ${people_}`;
+    rows.replaceChildren(); foot.replaceChildren();
+    const drawn = found.slice(0, st.shown);
+    visible = drawn.filter(p => p.item);
+    if (!found.length) {
+      const tr = el('tr', 'nt-blank'), td = el('td', 'nt-empty'); td.colSpan = NET_COLS.length + 2;
+      td.append(el('div', null, base.length ? 'No one matches.' : st.view === 'review' ? 'Nothing to review. People agents find land here first.' : 'No confirmed people yet.'));
+      const more = st.view === 'all' ? 0 : matches(people).length;
+      if (more) td.append(netBtn('dash-btn', `See ${more} in All`, () => { st.view = 'all'; redrawDash(); }));
+      if (base.length) td.append(netBtn('dash-btn', 'Clear search and filters', () => { Object.assign(st, { q: '', tier: '', city: '', flag: false }); search.value = citySel.value = ''; draw(); search.focus(); }));
+      tr.append(td); rows.append(tr);
+    } else {
+      drawn.forEach(p => {
+        rows.append(netRow(d, p, pick));
+        if (st.flag) {
+          const tr = el('tr', 'nt-flagrow'), td = el('td'), line = el('div', 'nt-flagline'); td.colSpan = NET_COLS.length + 2;
+          line.append(el('span', null, p.flag.text), netFlagActions(d, p, people)); td.append(line); tr.append(td); rows.append(tr);
+        }
+      });
+      foot.append(netShowMore(found.length, drawn.length, n => { st.shown = n; draw(); }));
+    }
+    drawPicked();
+    netMarkRow();
+  }
+  draw();
+}
+function netRow(d, p, pick) {
+  const i = p.item, tr = el('tr'), last = netLastMet(p), key = netKey(p);
+  tr.dataset.key = key;
+  const cell = (k, content, title) => {
+    const td = el('td', 'c-' + k);
+    td.append(content || el('span', 'nt-nil', '—'));
+    if (title || typeof content === 'string') td.title = title || content;
+    tr.append(td);
+    return td;
+  };
+  const quiet = td => { td.onclick = e => e.stopPropagation(); return td; };   // using a control doesn't open the person
+  let box = el('span');
+  if (i) { box = el('input', 'nt-pick'); box.type = 'checkbox'; box.setAttribute('aria-label', `Select ${p.name}`); box.dataset.keep = 'c-' + key; const c = box; c.onchange = () => pick(p, c.checked); }
+  quiet(cell('pick', box));
+
+  const name = el('button', 'nt-name' + (p.vague ? ' vague' : ''), p.name); name.type = 'button'; name.dataset.keep = 'n-' + key;
+  const line = el('div', 'nt-nameline'); line.append(name);
+  if (p.flag) { const f = el('span', 'nt-flag', p.flag.dup ? 'Duplicate?' : p.flag.remove ? 'Remove?' : 'Check'); f.title = p.flag.text; line.append(f); }
+  cell('name', line, p.name).append(el('div', 'nt-sub', [p.tier, p.city, i && (i.org || i.context), p.meetings != null && plural(p.meetings, 'meeting'), last && 'met ' + netDay(last)].filter(Boolean).join(' · ')));
+
+  let tier = '';
+  if (i) {
+    tier = el('select', 'nt-tier' + (p.tier ? ' t' + p.tier.slice(-1) : '')); tier.setAttribute('aria-label', `Tier of ${p.name}`); tier.title = netTierNote(p.tier); tier.dataset.keep = 't-' + key;
+    if (!p.tier) tier.append(new Option('Set tier', ''));
+    NET_TIERS.forEach(([k]) => tier.append(new Option(k, k)));
+    tier.value = p.tier || '';
+    const sel = tier; sel.onchange = () => { if (sel.value) netSetTier(d, p, sel.value); };
+  }
+  quiet(cell('tier', tier));
+
+  if (i) {
+    const city = netBtn('nt-cell', p.city || 'Add city', () => edit()); city.title = p.city ? `${p.city} (click to edit)` : 'Add a city'; city.dataset.keep = 'city-' + key;
+    if (!p.city) city.classList.add('empty');
+    quiet(cell('city', city));
+    const edit = () => {
+      const inp = el('input', 'nt-edit'); inp.value = p.city; inp.maxLength = 80; inp.setAttribute('aria-label', `City of ${p.name}`);
+      let done = false;
+      const finish = save => {
+        if (done) return;
+        done = true;
+        const v = inp.value.trim();
+        inp.replaceWith(city);
+        if (save && v !== p.city) netSet(d, p, netCityPatch(d, p, v));
+      };
+      inp.onkeydown = e => {
+        if (e.isComposing || (e.key !== 'Enter' && e.key !== 'Escape')) return;
+        e.preventDefault(); e.stopPropagation(); finish(e.key === 'Enter'); city.focus({ preventScroll: true });
+      };
+      inp.onblur = () => finish(true);
+      city.replaceWith(inp); inp.focus(); inp.select();
+    };
+  } else cell('city', '');
+  cell('org', (i && (i.org || i.context)) || '');
+  cell('meetings', p.meetings != null && p.meetings.toLocaleString());
+  cell('last', last && netDay(last), last && netAgo(last));
+  cell('known', i && i.known_since && netDay(i.known_since));
+
+  let status;
+  if (!i) { status = netBtn('nt-ok', 'Add', () => netAddPerson(d, p.name), 'plus'); status.title = 'Named in a moment, but not added as a person'; }
+  else if (p.suggested) { status = netBtn('nt-ok', 'Confirm', () => netSetStatus(d, p, 'Confirmed'), 'check'); status.title = 'Suggested. Click to confirm'; status.setAttribute('aria-label', `Confirm ${p.name}`); }
+  else { status = netBtn('nt-status', 'Confirmed', () => netSetStatus(d, p, 'Suggested')); status.title = 'Confirmed. Click to move back to review'; }
+  status.dataset.keep = 's-' + key;
+  quiet(cell('status', status));
+
+  let mail = '';
+  if (p.email && p.email.toLowerCase() !== p.name.toLowerCase()) { mail = el('a', null, p.email); mail.href = 'mailto:' + p.email; mail.onclick = e => e.stopPropagation(); }
+  cell('email', mail, mail ? p.email : '');
+  const log = netBtn('nt-log', 'Log', () => netLog(d, p.name, log)); log.title = `Log something with ${p.name}`; log.dataset.keep = 'l-' + key;
+  quiet(cell('log', log));
+  tr.onclick = () => openNetPerson(d, p);
+  return tr;
+}
+
+// Keys on the Network dashboard: / searches, N adds, Esc closes the front-most thing (then clears the selection).
+document.addEventListener('keydown', e => {
+  const d = dashId && dashById(dashId);
+  if (!d || d.template !== 'network' || e.defaultPrevented || e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === 'Escape') {
+    if (netPop) closeNetPop();
+    else if (netModal) netModal();
+    else if (document.querySelector('.backdrop, .pal-bd')) return;
+    else if (netDrawer) closeNetDrawer();
+    else if (netTable(d).sel.size) { netTable(d).sel.clear(); netTable(d).asking = false; redrawDash(); }
+    else return;
+    e.preventDefault();
+    return;
+  }
+  const t = e.target;
+  if ((t.matches && t.matches('input:not([type="checkbox"]), textarea, select')) || t.isContentEditable || netPop || document.querySelector('.backdrop, .pal-bd')) return;
+  if (e.key === '/') {
+    e.preventDefault();
+    if ((dashState.tab[d.id] || 'table') !== 'table') netTab(d, 'table');
+    const s = editor.querySelector('.nt-search'); if (s) { s.focus(); s.select(); }
+  } else if (e.key.toLowerCase() === 'n' && !e.shiftKey) { e.preventDefault(); netAddPerson(d); }
+});
+
 // ---------- weekly streaks ----------
 // Habits (Habit rows) and the days you did them (Check rows, external_id "check:<habit>:<date>"). Three habits fill
 // themselves in from your daily intention; LinkedIn posts are ticked by Claude's daily refresh; you tick the rest.
@@ -6970,329 +7972,6 @@ async function openStreaks() {
     streakWeekOffset = 0;
     openDash(d.id);
   } catch (e) { toast(e.message); }
-}
-function drawNetwork(body, d, items) {
-  const t = today();
-  const { people, moments } = netModel(items);
-  const placed = people.filter(p => p.tier && !p.suggested);
-  const review = people.filter(p => p.suggested);
-  const unplaced = people.filter(p => !p.tier && !p.suggested);
-  const inTier = k => placed.filter(p => p.tier === k);
-  const year = t.slice(0, 4);
-  if (!items.length) { body.append(emptyState(d, 'No one here yet. Add your inner circle, then let agents fill in the rest as suggestions.', 'Add a person')); return; }
-  const tab = dashState.tab[d.id] || 'table';
-  const bar = el('div', 'dash-toolbar net-tabs');
-  bar.append(segmented([['table', 'Table'], ['tiers', 'Tiers'], ['timeline', `Timeline · ${moments.length}`], ['review', `To review · ${review.length}`]], tab, v => { dashState.tab[d.id] = v; redrawDash(); }));
-  body.append(bar);
-  if (tab === 'table') { drawNetTable(body, d, people); return; }
-
-  body.append(stats([
-    ...NET_TIERS.map(([k, label]) => [k, String(inTier(k).length), label.toLowerCase()]),
-    ['Moments', String(moments.length), `${moments.filter(m => m._date.startsWith(year)).length} in ${year}`],
-    ['To review', String(review.length), review.length ? 'suggested by agents' : 'nothing waiting'],
-  ]));
-  if (tab === 'tiers') {
-    // Rings + recent moments.
-    const ringCard = el('div', 'dash-card');
-    const rh = el('div', 'dash-card-h'); rh.append(el('span', null, 'Your circles'), el('span', 'sub', 'closer = inner ring · ring colour = last moment'));
-    ringCard.append(rh, netRings(d, placed));
-    const recent = el('div', 'dash-card');
-    const mh = el('div', 'dash-card-h'); mh.append(el('span', null, 'Recent moments'), el('span', 'sub', plural(moments.length, 'moment')));
-    recent.append(mh);
-    if (!moments.length) recent.append(el('div', 'dash-none', 'No moments yet. Open someone and log one.'));
-    moments.slice(0, 6).forEach(m => recent.append(netMomentRow(d, m)));
-    const two = el('div', 'dash-two'); two.append(ringCard, recent);
-    body.append(two);
-  }
-
-  if (tab === 'timeline') {
-    if (!moments.length) { body.append(el('div', 'dash-none', 'Nothing logged yet.')); return; }
-    const card = el('div', 'dash-card');
-    let month = '';
-    moments.forEach(m => {
-      const mk = m._date.slice(0, 7);
-      if (mk !== month) {
-        month = mk;
-        const n = moments.filter(x => x._date.startsWith(mk)).length;
-        const h = el('div', 'tx-day'); h.append(el('span', null, parseDay(mk + '-01').toLocaleDateString(undefined, { month: 'long', year: 'numeric' })), el('span', null, plural(n, 'moment')));
-        card.append(h);
-      }
-      card.append(netMomentRow(d, m, true));
-    });
-    body.append(card);
-    return;
-  }
-  if (tab === 'review') {
-    if (!review.length) { body.append(el('div', 'dash-none', 'Nothing to review. People agents find for Tier 2 and 3 land here first.')); return; }
-    const grid = el('div', 'people-grid');
-    review.forEach(p => grid.append(netCard(d, p, true)));
-    body.append(grid);
-    return;
-  }
-  NET_TIERS.forEach(([k, label, sub]) => {
-    const list = inTier(k).sort((a, b) => (b.last || '').localeCompare(a.last || '') || a.name.localeCompare(b.name));
-    const h = el('div', 'dash-group'); h.append(el('span', 'n', `${k} · ${label}`), el('span', 'c', `${sub} · ${list.length}`));
-    body.append(h);
-    if (!list.length) { body.append(el('div', 'dash-none net-none', k === 'Tier 1' ? 'Add the people closest to you.' : 'Empty for now. Agents add people here as suggestions for you to confirm.')); return; }
-    const more = dashState.filter[d.id + ':' + k];
-    const grid = el('div', 'people-grid');
-    list.slice(0, more ? list.length : 24).forEach(p => grid.append(netCard(d, p)));
-    body.append(grid);
-    if (!more && list.length > 24) {
-      const b = el('button', 'dash-btn net-more', `Show all ${list.length}`); b.type = 'button';
-      b.onclick = () => { dashState.filter[d.id + ':' + k] = 1; redrawDash(); };
-      body.append(b);
-    }
-  });
-  if (unplaced.length) {
-    const h = el('div', 'dash-group'); h.append(el('span', 'n', 'Not in a tier yet'), el('span', 'c', 'in moments, but not added as a person'));
-    body.append(h);
-    const grid = el('div', 'people-grid');
-    unplaced.forEach(p => grid.append(netCard(d, p)));
-    body.append(grid);
-  }
-}
-async function netConfirm(d, p) {
-  try {
-    await dashApi(`/${d.id}/items/${p.item.id}`, { method: 'PUT', body: { status: 'Confirmed' } });
-    toast(`Added ${p.name} to ${p.tier || 'your network'}.`);
-    await reloadDash(d.id);
-  } catch (err) { toast(err.message); }
-}
-// The table: everyone on one sortable, searchable list. Click a row to open the person.
-const NET_COLS = [
-  // key, heading, value to sort by, first direction (1 = A to Z / smallest first)
-  ['name', 'Name', p => p.name.toLowerCase(), 1],
-  ['tier', 'Tier', p => p.tier || '', 1],
-  ['city', 'City', p => p.city.toLowerCase(), 1],
-  ['org', 'Org / context', p => String(p.item?.context || '').toLowerCase(), 1],
-  ['meetings', 'Meetings', p => p.meetings ?? '', -1],
-  ['last', 'Last met', p => netLastMet(p), -1],
-  ['known', 'Known since', p => p.item?.known_since || '', 1],
-  ['status', 'Status', p => netStatus(p), 1],
-  ['email', 'Email', p => p.email.toLowerCase(), 1],
-];
-const NET_PAGE = 500;  // rows drawn at once
-const netStatus = p => (!p.item ? 'Not added' : p.suggested ? 'Suggested' : 'Confirmed');
-// The later of "last met" in the notes and the latest moment (planned ones don't count).
-const netLastMet = p => [p.lastMet, ...p.moments.map(m => m._date).filter(x => x <= today())].reduce((a, b) => (b > a ? b : a), '');
-function netSorted(list, key, dir) {
-  const val = NET_COLS.find(c => c[0] === key)[2];
-  const cmp = (a, b) => (typeof a === 'number' && typeof b === 'number' ? a - b : String(a).localeCompare(String(b)));
-  return list.map(p => ({ p, v: val(p) })).sort((a, b) =>
-    (key === 'name' ? a.p.vague - b.p.vague : 0)               // real names before bare emails
-    || (a.v === '') - (b.v === '')                             // blanks last, either way round
-    || cmp(a.v, b.v) * dir
-    || (b.p.meetings || 0) - (a.p.meetings || 0) || a.p.vague - b.p.vague || a.p.name.localeCompare(b.p.name)).map(x => x.p);
-}
-function drawNetTable(body, d, people) {
-  const st = dashState.filter[d.id + ':table'] ||= { q: '', tier: '', city: '', status: '', sort: 'tier', dir: 1, all: false };
-  const box = el('div', 'nt-box'), tools = el('div', 'nt-tools');
-  const search = el('input', 'nt-search'); search.type = 'search'; search.placeholder = 'Search name, email, city, org…'; search.value = st.q;
-  search.setAttribute('aria-label', 'Search people'); search.dataset.keep = 'net-search';
-  search.oninput = () => { st.q = search.value; draw(); };
-  tools.append(search);
-
-  // Filters: each value with how many people have it. NONE = people without one.
-  const NONE = '\u0000';
-  const filters = [];
-  const filter = (key, all, none, of, order) => {
-    const seen = new Map();
-    people.forEach(p => { const v = of(p) || NONE, k = v.toLowerCase(); const x = seen.get(k) || { v, n: 0 }; x.n++; seen.set(k, x); });
-    const sel = el('select', 'nt-sel'); sel.setAttribute('aria-label', 'Filter by ' + key); sel.dataset.keep = 'net-' + key;
-    sel.append(new Option(all, ''));
-    [...seen].sort((a, b) => (a[0] === NONE) - (b[0] === NONE) || order(a[1], b[1])).forEach(([k, x]) => sel.append(new Option(`${k === NONE ? none : x.v} (${x.n})`, k)));
-    if (!seen.has(st[key])) st[key] = '';
-    sel.value = st[key];
-    sel.onchange = () => { st[key] = sel.value; draw(); };
-    filters.push({ key, sel, match: p => !st[key] || (of(p) || NONE).toLowerCase() === st[key] });
-    tools.append(sel);
-  };
-  const az = (a, b) => a.v.localeCompare(b.v);
-  filter('tier', 'All tiers', 'No tier', p => p.tier, az);
-  filter('city', 'All cities', 'No city yet', p => p.city, (a, b) => b.n - a.n || az(a, b));
-  filter('status', 'Any status', '', netStatus, az);
-
-  const setSort = (key, dir) => { st.sort = key; st.dir = dir; draw(); };
-  const sortSel = el('select', 'nt-sel nt-sort'); sortSel.setAttribute('aria-label', 'Sort by'); sortSel.dataset.keep = 'net-sort';
-  NET_COLS.forEach(([k, label]) => sortSel.append(new Option('Sort: ' + label, k)));
-  sortSel.onchange = () => setSort(sortSel.value, NET_COLS.find(c => c[0] === sortSel.value)[3]);
-  const count = el('span', 'nt-count'); count.setAttribute('role', 'status');
-  tools.append(sortSel, count);
-
-  const card = el('div', 'nt-card'), table = el('table', 'nt-table'), hr = el('tr'), rows = el('tbody');
-  const ths = NET_COLS.map(([k, label, , first]) => {
-    const th = el('th', 'c-' + k), b = el('button', null, label); th.scope = 'col'; b.type = 'button'; b.dataset.keep = 'net-th-' + k;
-    b.onclick = () => setSort(k, st.sort === k ? -st.dir : first);
-    th.append(b); hr.append(th);
-    return th;
-  });
-  const thead = el('thead'); thead.append(hr);
-  table.append(thead, rows);
-  card.append(table);
-  const foot = el('div');
-  box.append(tools, card, foot);
-  body.append(box);
-
-  function draw() {
-    ths.forEach((th, n) => { if (NET_COLS[n][0] === st.sort) th.setAttribute('aria-sort', st.dir > 0 ? 'ascending' : 'descending'); else th.removeAttribute('aria-sort'); });
-    sortSel.value = st.sort;
-    filters.forEach(f => f.sel.classList.toggle('on', !!st[f.key]));
-    const words = st.q.toLowerCase().split(/\s+/).filter(Boolean);
-    const found = people.filter(p => {
-      if (!filters.every(f => f.match(p))) return false;
-      if (!words.length) return true;
-      const i = p.item || {}, text = [p.name, p.email, p.city, p.tier, i.context, i.via, i.notes].join(' ').toLowerCase();
-      return words.every(w => text.includes(w));
-    });
-    count.textContent = found.length === people.length ? `${people.length} ${people.length === 1 ? 'person' : 'people'}` : `${found.length} of ${people.length} people`;
-    rows.replaceChildren(); foot.replaceChildren();
-    if (!found.length) {
-      const tr = el('tr'), td = el('td', 'nt-empty', people.length ? 'No one matches.' : 'No people yet, only moments.'); td.colSpan = NET_COLS.length;
-      tr.style.cursor = 'default';
-      if (people.length) {
-        const clr = el('button', 'dash-btn', 'Clear search and filters'); clr.type = 'button';
-        clr.onclick = () => { st.q = search.value = ''; filters.forEach(f => { st[f.key] = f.sel.value = ''; }); draw(); search.focus(); };
-        td.append(el('br'), clr);
-      }
-      tr.append(td); rows.append(tr);
-      return;
-    }
-    const sorted = netSorted(found, st.sort, st.dir);
-    rows.append(...sorted.slice(0, st.all ? sorted.length : NET_PAGE).map(p => netRow(d, p)));
-    if (!st.all && sorted.length > NET_PAGE) {
-      const b = el('button', 'dash-btn net-more', `Show all ${sorted.length}`); b.type = 'button';
-      b.onclick = () => { st.all = true; draw(); };
-      foot.append(b);
-    }
-  }
-  draw();
-}
-function netRow(d, p) {
-  const i = p.item || {}, tr = el('tr'), last = netLastMet(p);
-  const day = s => parseDay(s).toLocaleDateString(undefined, { day: 'numeric', month: 'short', ...(s.slice(0, 4) === today().slice(0, 4) ? {} : { year: 'numeric' }) });
-  const cell = (key, content, title) => {
-    const td = el('td', 'c-' + key);
-    td.append(content || el('span', 'nt-nil', '—'));
-    if (title || typeof content === 'string') td.title = title || content;
-    tr.append(td);
-    return td;
-  };
-  const name = el('button', 'nt-name' + (p.vague ? ' vague' : ''), p.name); name.type = 'button';
-  cell('name', name, p.name).append(el('div', 'nt-sub', [p.city, i.context, p.meetings != null && plural(p.meetings, 'meeting'), last && 'met ' + day(last)].filter(Boolean).join(' · ')));
-  cell('tier', p.tier && el('span', 'nt-tier t' + p.tier.slice(-1), p.tier));
-  cell('city', p.city);
-  cell('org', i.context);
-  cell('meetings', p.meetings != null && p.meetings.toLocaleString());
-  cell('last', last && day(last), last);
-  cell('known', i.known_since && parseDay(i.known_since).toLocaleDateString(undefined, { month: 'short', year: 'numeric' }), i.known_since);
-  const st = cell('status', el('span', 'nt-status' + (p.suggested ? ' wait' : p.item ? '' : ' none'), netStatus(p)), p.item ? '' : 'In a moment, but not added as a person');
-  if (p.suggested) {
-    const ok = el('button', 'nt-ok'); ok.type = 'button'; ok.append(ui('check', 13), el('span', null, 'Confirm')); ok.setAttribute('aria-label', `Confirm ${p.name}`);
-    ok.onclick = e => { e.stopPropagation(); ok.disabled = true; netConfirm(d, p).finally(() => { ok.disabled = false; }); };
-    st.prepend(ok);
-  }
-  let mail = '';
-  if (p.email) { mail = el('a', null, p.email); mail.href = 'mailto:' + p.email; mail.onclick = e => e.stopPropagation(); }
-  cell('email', mail, p.email);
-  tr.onclick = () => openNetPerson(d, p);
-  return tr;
-}
-function netWarmth(p) {
-  const n = p.last ? dayDiff(p.last, today()) : 999;
-  return { n, cls: n <= 30 ? ' warm' : n <= 90 ? ' mild' : ' cold' };
-}
-function netRings(d, placed) {
-  const NS = 'http://www.w3.org/2000/svg';
-  const svgEl = document.createElementNS(NS, 'svg');
-  svgEl.setAttribute('viewBox', '0 0 340 340'); svgEl.setAttribute('class', 'net-rings');
-  const mk = (tag, attrs, parent = svgEl) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.append(e); return e; };
-  const C = 170, R = { 'Tier 1': 58, 'Tier 2': 108, 'Tier 3': 152 }, DOT = { 'Tier 1': 17, 'Tier 2': 12, 'Tier 3': 7 }, CAP = { 'Tier 1': 12, 'Tier 2': 26, 'Tier 3': 64 };
-  Object.values(R).forEach(r => mk('circle', { cx: C, cy: C, r, class: 'nr-ring' }));
-  mk('circle', { cx: C, cy: C, r: 18, class: 'nr-you' });
-  mk('text', { x: C, y: C + 4, class: 'nr-you-t' }).textContent = 'You';
-  NET_TIERS.forEach(([k], ti) => {
-    const list = placed.filter(p => p.tier === k).sort((a, b) => a.name.localeCompare(b.name)).slice(0, CAP[k]);
-    list.forEach((p, i) => {
-      const a = (i / list.length) * Math.PI * 2 - Math.PI / 2 + ti * 0.35;
-      const x = C + R[k] * Math.cos(a), y = C + R[k] * Math.sin(a);
-      const g = mk('g', { class: 'nr-dot' + netWarmth(p).cls });
-      mk('circle', { cx: x, cy: y, r: DOT[k], style: `fill: hsl(${hue(p.name)} 60% 86%); stroke: hsl(${hue(p.name)} 45% 45%)` }, g);
-      if (k !== 'Tier 3') { const tx = mk('text', { x, y: y + (k === 'Tier 1' ? 4 : 3), class: 'nr-t' + (k === 'Tier 2' ? ' sm' : ''), style: `fill: hsl(${hue(p.name)} 45% 28%)` }, g); tx.textContent = initials(p.name); }
-      const tt = document.createElementNS(NS, 'title'); tt.textContent = `${p.name} · ${k}${p.last ? ' · last moment ' + dayLabelShort(p.last) : ''}`; g.append(tt);
-      g.addEventListener('click', () => openNetPerson(d, p));
-    });
-  });
-  return svgEl;
-}
-function netCard(d, p, reviewing) {
-  const i = p.item || {};
-  const c = el('div', 'person-card net-card');
-  const { n, cls } = netWarmth(p);
-  const av = el('div', 'person-av' + (p.moments.length ? cls : ''), initials(p.name));
-  av.style.background = `hsl(${hue(p.name)} 60% 90%)`; av.style.color = `hsl(${hue(p.name)} 45% 32%)`;
-  const b = el('div', 'person-body');
-  const top = el('div', 'person-top'); top.append(el('span', 'person-name', p.name));
-  if (p.tier) top.append(el('span', 'person-rel', p.tier));
-  b.append(top);
-  const known = i.known_since ? dayDiff(i.known_since, today()) : null;
-  const sub = [i.context, p.city, known != null && known >= 0 ? (known >= 365 ? `known ${Math.floor(known / 365)}+ yr` : `known ${Math.max(1, Math.round(known / 30))} mo`) : ''].filter(Boolean).join(' · ');
-  if (sub) b.append(el('div', 'person-when', sub));
-  const last = p.moments[0];
-  if (last) b.append(el('div', 'person-sum', `${n === 0 ? 'Today' : n === 1 ? 'Yesterday' : n < 0 ? dayLabelShort(last._date) : `${n} days ago`} — ${last.moment || last.notes || 'moment'}`));
-  else if (i.notes) b.append(el('div', 'person-sum', i.notes));
-  if (i.via) b.append(el('div', 'person-follow', 'via ' + i.via));
-  if (reviewing) {
-    const why = [i.source && `from ${i.source}`, i._by && i._by !== 'you' ? `suggested by ${whoName(i._by)}` : ''].filter(Boolean).join(' · ');
-    if (why) b.append(el('div', 'person-when', why));
-    const acts = el('div', 'net-acts');
-    const ok = el('button', 'dash-btn primary', 'Confirm'); ok.type = 'button';
-    ok.onclick = e => { e.stopPropagation(); netConfirm(d, p); };
-    const no = el('button', 'dash-btn', 'Dismiss'); no.type = 'button';
-    no.onclick = async e => { e.stopPropagation(); if (!confirm(`Remove the suggestion for ${p.name}?`)) return; try { await dashApi(`/${d.id}/items/${i.id}`, { method: 'DELETE' }); await reloadDash(d.id); } catch (err) { toast(err.message); } };
-    acts.append(ok, no);
-    b.append(acts);
-  }
-  c.append(av, b);
-  c.onclick = () => openNetPerson(d, p);
-  return c;
-}
-function netMomentRow(d, m, long) {
-  const r = el('div', 'tx-row net-moment');
-  const date = el('div', 'net-date');
-  const dt = parseDay(m._date);
-  date.append(el('span', 'd', String(dt.getDate())), el('span', 'm', dt.toLocaleDateString(undefined, { month: 'short' })));
-  const main = el('div', 'tx-main');
-  main.append(el('div', 'tx-t', m.moment || m.notes || 'Moment'),
-    el('div', 'tx-s', [m._names.join(', '), long && m.notes && m.moment ? m.notes : '', m._by && m._by !== 'you' ? `via ${whoName(m._by)}` : ''].filter(Boolean).join(' · ')));
-  r.append(date, main);
-  r.onclick = () => netMomentForm(d, m);
-  return r;
-}
-function openNetPerson(d, p) {
-  const i = p.item || {};
-  const bd = el('div', 'backdrop'), box = el('div', 'sheet dash-sheet');
-  const close = () => bd.remove();
-  bd.onmousedown = e => { if (e.target === bd) close(); };
-  const head = el('div', 'dash-sheet-h');
-  head.append(el('span', null, p.name));
-  const btns = el('span', 'net-acts');
-  const edit = el('button', 'dash-btn', p.item ? 'Edit' : 'Add to a tier'); edit.type = 'button';
-  edit.onclick = () => { close(); netPersonForm(d, p); };
-  const log = el('button', 'dash-btn primary', 'Log a moment'); log.type = 'button';
-  log.onclick = () => { close(); netMomentForm(d, null, { person: p.name }); };
-  btns.append(edit, log);
-  head.append(btns);
-  box.append(head);
-  const facts = [p.tier && `${p.tier}${p.suggested ? ' (suggested)' : ''}`, i.context, p.city, i.known_since && `known since ${parseDay(i.known_since).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}`, i.via && `via ${i.via}`].filter(Boolean);
-  if (facts.length) box.append(el('div', 'net-facts', facts.join(' · ')));
-  if (i.notes) box.append(el('div', 'net-notes', i.notes));
-  if (i.link) { const a = el('a', 'net-link', i.link.replace(/^https?:\/\/(www\.)?/, '')); a.href = i.link; a.target = '_blank'; a.rel = 'noopener'; box.append(a); }
-  const h = el('div', 'dash-group'); h.append(el('span', 'n', 'Moments'), el('span', 'c', plural(p.moments.length, 'moment')));
-  box.append(h);
-  if (!p.moments.length) box.append(el('div', 'dash-none', 'Nothing logged yet.'));
-  p.moments.forEach(m => { const r = netMomentRow(d, m, true); r.onclick = () => { close(); netMomentForm(d, m); }; box.append(r); });
-  bd.append(box); document.body.append(bd);
 }
 
 // ----- add / edit form -----
@@ -7512,6 +8191,8 @@ let fixBtn = null;  // its Fix writing button
 let priorityPage = null;  // page the medal mode was turned on for
 function renderEditor() {
   if (splitId && (splitId === current || !current)) closeSplit();
+  closeNetPop();
+  if (netDrawer && (current || netDrawer.id !== dashId)) closeNetDrawer();
   if (shownPage && shownPage !== current) dropIfEmpty(shownPage);
   shownPage = db.nodes[current] ? current : null;
   if (window.NotesEditor && NotesEditor.space.priority.active && current !== priorityPage) setPriorityMode(false);
