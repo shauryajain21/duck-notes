@@ -1,6 +1,6 @@
 // Menus that pop up while typing:
 //   @  mention an agent (Claude, Quack, Instinct, Grok). Finish the line and press Enter: it becomes a task for them.
-//   :  insert an emoji (":fire" → 🔥).
+//   :  insert an emoji (":fire" → 🔥). "::" picks one for you: see autoemoji.js.
 // A mention is stored in the note's markdown as <span data-mention="claude" data-task="c123"></span>.
 import { Node, Extension } from '@tiptap/core';
 import { Plugin } from '@tiptap/pm/state';
@@ -175,6 +175,14 @@ const EMOJI = [
   ['🗑️', 'trash delete'], ['➡️', 'arrow right'], ['⬅️', 'arrow left'], ['⬆️', 'arrow up'], ['⬇️', 'arrow down'], ['🔄', 'repeat refresh'],
   ['➕', 'plus add'], ['➖', 'minus'], ['💯', 'hundred 100 perfect'], ['🆕', 'new'], ['🆗', 'ok'], ['🟢', 'green circle'], ['🟡', 'yellow circle'], ['🔴', 'red circle'],
 ];
+// The first emoji one of the text's words names ("coffee with Sam" → ☕), or ''.
+export function emojiByWord(text) {
+  for (const w of text.toLowerCase().match(/[a-z]{3,}/g) || []) {
+    const hit = EMOJI.find(([, words]) => words.split(' ').some(x => x === w || x + 's' === w));
+    if (hit) return hit[0];
+  }
+  return '';
+}
 export function emojiMenu(editor) {
   return picker(editor, {
     pattern: /(?:^|\s):([a-z0-9_+-]{1,16})$/i,

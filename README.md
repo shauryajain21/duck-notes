@@ -23,7 +23,7 @@ A personal notes app you host yourself: a calm, Notion-style editor, a ⌘K comm
 - **Focus.** The timer button starts a 25-minute focus on a page; leaving asks if it's needed or a distraction. Or lock a page for 15–60 minutes.
 - **Scratchpad** (⌘J or ⌘K). Jot a task or thought with a deadline or "someday"; Claude files it into the right section.
 - **Ask an agent inline.** Type `@` to mention Claude, Quack, Instinct or Grok, finish the line and press Enter: it becomes their task. Claude and Quack pick tasks up on their own; Instinct and Grok only when connected over MCP.
-- **Shortcuts.** ⌘[ / ⌘] back and forward, ⌃Tab recent pages, ⌘⇧C (or ⌃⌘C) copy page link, ⌘R red text, `:` for emoji.
+- **Shortcuts.** ⌘[ / ⌘] back and forward, ⌃Tab recent pages, ⌘⇧C (or ⌃⌘C) copy page link, ⌘R red text, `:` for emoji (`:fire`), `::` in front of a line or phrase to have a fitting emoji picked for you.
 - **Daily brief.** Each morning a Claude Code task writes a page tagged #brief with what matters today (Slack, email, calendar, meetings), with a callout on what you spent yesterday from the Money dashboard; it shows at the top of Home.
 - **Claude works on tasks right away.** With the Mac helper installed, assigning text to Claude (or replying to its task) starts a Claude Code run within seconds, on your Claude plan. It can read (never change) your Slack, Gmail, Calendar, Drive, Notion, Attio, Linkup and meeting notes from Claude Meetings and Wispr Flow.
 - **Quack, the built-in agent.** Assign a task to Quack and it works on it from the server, even with your Mac off: web search, reading pages, running code, writing under the line (needs `OPENAI_API_KEY`).

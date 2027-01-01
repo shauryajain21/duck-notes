@@ -16,6 +16,7 @@ import { Details, DetailsSummary, DetailsContent } from '@tiptap/extension-detai
 import { Image } from './image.js';
 import { LinkChip, isShopUrl } from './links.js';
 import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table';
+import { AutoEmoji, emojiHooks } from './autoemoji.js';
 import { AgentMention, SubListChoice, mentionMenu, emojiMenu } from './pickers.js';
 import { BLOCKS, turnInto, currentBlock, attachSelectionToolbar, attachTouchToolbar, slashMenu, assistHooks } from './formatting.js';
 import { AgentCallout, UserCallout, agentLogo, agentLabel, agentName } from './callout.js';
@@ -312,6 +313,7 @@ window.NotesEditor = {
   agentName,
   space: { kinds: SPACE, priority, medalSvg, medals, nextMedal, clearMedals },
   assist: assistHooks,
+  emoji: emojiHooks,
   comments: { hooks: commentHooks, ranges: commentRanges, add: addCommentMark, remove: removeCommentMark, anchorByQuote, focus: focusComment },
   create(element, markdown, onChange, opts = {}) {
     const editor = new Editor({
@@ -356,6 +358,7 @@ window.NotesEditor = {
         TableCell,
         AgentMention,
         SubListChoice,
+        AutoEmoji,
         ProductList,
         ProductCard,
         PasteLinks,

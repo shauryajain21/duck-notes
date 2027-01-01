@@ -431,6 +431,8 @@
   .prose .mention[data-agent="grok"] { background: rgba(60, 60, 60, .1); color: var(--ink); }
   .prose .mention.sent { cursor: pointer; }
   .prose .mention.ProseMirror-selectednode { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .emoji-wait { color: var(--muted); } .emoji-wait.busy { animation: emojiwait 1s ease-in-out infinite alternate; }
+  @keyframes emojiwait { to { opacity: .3; } }
   .bm-emoji { font-size: 17px; justify-content: center; }
   .cp-text .md-list { margin: 3px 0; padding-left: 18px; }
   .cp-text .md-list li { margin: 1px 0; }
@@ -2148,6 +2150,7 @@ async function chartFromSelection(editor) {
   } catch (e) { toast(e.message); }
 }
 if (window.NotesEditor && NotesEditor.assist) NotesEditor.assist.chart = chartFromSelection;
+if (window.NotesEditor && NotesEditor.emoji) NotesEditor.emoji.failed = () => toast("Couldn't pick an emoji. Type : and a word to choose one.");
 
 // Reformat: Claude restructures the page so it reads clearly (keeps every fact; Undo puts it back).
 async function reformatPage(btn) {
@@ -2962,7 +2965,7 @@ function openSettings() {
 
     const kb = section('Shortcuts');
     const keys = el('div', 'set-keys');
-    [['⌘K', 'Search & commands'], ['⌘N', 'New page'], ['⌘J', 'Scratchpad'], ['⌘\\', 'Split view'], ['⌥-click', 'Open a page beside'], ['⌘[ ⌘]', 'Back / forward'], ['⌃Tab', 'Recent pages'], ['⌘⇧C', 'Copy page link'], ['⌘,', 'Settings']].forEach(([k, d]) => { const r = el('div', 'set-key'); r.append(el('kbd', null, k), el('span', null, d)); keys.append(r); });
+    [['⌘K', 'Search & commands'], ['⌘N', 'New page'], ['⌘J', 'Scratchpad'], ['⌘\\', 'Split view'], ['⌥-click', 'Open a page beside'], ['⌘[ ⌘]', 'Back / forward'], ['⌃Tab', 'Recent pages'], ['⌘⇧C', 'Copy page link'], ['⌘,', 'Settings'], ['::', 'Pick an emoji for a line']].forEach(([k, d]) => { const r = el('div', 'set-key'); r.append(el('kbd', null, k), el('span', null, d)); keys.append(r); });
     kb.append(keys);
     body.scrollTop = keep;
   };
